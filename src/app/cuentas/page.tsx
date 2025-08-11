@@ -12,6 +12,7 @@ import { Edit, Table, Trash2 } from "lucide-react";
 import Spinner from "@/components/feedback/Spinner";
 import FormCuentas, { IFormCuentas } from "@/features/cuentas/FormCuentas";
 import { useCuentasStore } from "@/stores/cuentaStore";
+import Lista from "@/components/ui/Lista";
 
 export default function Cuentas() {
   const confirm = useConfirm();
@@ -31,13 +32,15 @@ export default function Cuentas() {
     traerCuentas();
   }, []);
 
-  const itemsFiltrados = useMemo(() => {
+  const cuentasFiltradas = useMemo(() => {
     if (!cuentas) return [];
     return cuentas.filter((cuenta) => {
       return (
-        String(cuenta.numero_cuenta).includes(search.toLowerCase()) ||
+        String(cuenta.numero_cuenta.toLowerCase()).includes(
+          search.toLowerCase()
+        ) ||
         String(cuenta.codigo_puc).includes(search.toLowerCase()) ||
-        String(cuenta.nombre_banco).includes(search.toLowerCase())
+        String(cuenta.nombre_banco.toLowerCase()).includes(search.toLowerCase())
       );
     });
   }, [cuentas, search]);
@@ -97,90 +100,20 @@ export default function Cuentas() {
         </div>
       </div>
 
-      {cuentas?.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-10 text-gray-500">
-          <Table size={60} className="mb-4" />
-          <p className="text-xl font-medium">No hay cuentas registrados.</p>
-          <p className="text-md mt-2">¡Añade las cuentas de tu restaurante!</p>
-        </div>
-      ) : (
-        <div
-          className="overflow-x-auto rounded-lg shadow-md border border-gray-100 mb-8"
-          style={{ backgroundColor: FONDO_COMPONENTES }}
-        >
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead
-              className="bg-gray-50"
-              style={{ backgroundColor: FONDO_COMPONENTES }}
-            >
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Banco
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Numero de Cuenta
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Tipo de Cuenta
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Clave
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {itemsFiltrados.map((item) => (
-                <tr
-                  key={item.id}
-                  className="hover:bg-gray-50 transition-colors duration-150"
-                >
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {item.nombre_banco}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {item.numero_cuenta}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {item.tipo_cuenta}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {item.codigo_puc}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                    <button
-                      onClick={() => {
-                        setSelectedId(item.id || "0");
-                        setModalVisible(true);
-                      }}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 border"
-                      style={{
-                        backgroundColor: FONDO,
-                        color: ORANGE,
-                        borderColor: ORANGE,
-                      }}
-                      title="Editar cuenta"
-                    >
-                      <Edit size={16} className="opacity-90" />
-                    </button>
-
-                    <button
-                      onClick={() => handleDelete(item.id || "0")}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white"
-                      style={{
-                        backgroundColor: ORANGE,
-                        boxShadow: "0 2px 6px rgba(245, 101, 101, 0.25)",
-                      }}
-                      title="Eliminar cuenta"
-                    >
-                      <Trash2 size={16} className="opacity-90" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <Lista
+        datos={cuentasFiltradas}
+        columnas={[
+          { header: "Banco", accessor: "nombre_banco" },
+          { header: "Numero de cuenta", accessor: "numero_cuenta" },
+          { header: "Tipo de cuenta", accessor: "tipo_cuenta" },
+          { header: "Clave", accessor: "codigo_puc" },
+        ]}
+        onEdit={(item) => {
+          setSelectedId(item.id);
+          setModalVisible(true);
+        }}
+        onDelete={(item) => handleDelete(item.id)}
+      />
       <FormCuentas
         isOpen={modalVisible}
         onClose={handleCloseForm}

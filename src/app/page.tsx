@@ -1,51 +1,51 @@
 "use client";
 
-// import { useEffect, useState } from "react";
-// import { useRouter } from "next/navigation";
-// import {
-//   FONDO,
-//   ORANGE,
-//   FONDO_COMPONENTES,
-//   COLOR_INPUT_BG,
-// } from "../styles/colors";
-// import { useAuthStore } from "../stores/authStore";
-// import Spinner from "../components/feedback/Spinner";
-// import { Eye, EyeClosed } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  FONDO,
+  ORANGE,
+  FONDO_COMPONENTES,
+  COLOR_INPUT_BG,
+} from "../styles/colors";
+import { useAuthStore } from "../stores/authStore";
+import Spinner from "../components/feedback/Spinner";
+import { Eye, EyeClosed } from "lucide-react";
 
 export default function Home() {
-  // const router = useRouter();
-  // const { isAuthenticated, loginAsync } = useAuthStore();
+  const router = useRouter();
+  const { isAuthenticated, loginAsync } = useAuthStore();
 
-  // const [email, setEmail] = useState("");
-  // const [password, setPassword] = useState("");
-  // const [showPassword, setShowPassword] = useState(false);
-  // const [error, setError] = useState<string | null>(null);
-  // const [loading, setLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
-  // useEffect(() => {
-  //   if (isAuthenticated && !loading) {
-  //     router.push("/dashboard");
-  //   }
-  // }, [isAuthenticated, loading]);
+  useEffect(() => {
+    if (isAuthenticated && !loading) {
+      router.push("/dashboard");
+    }
+  }, [isAuthenticated, loading]);
 
-  // const handleSubmit = async (e: React.FormEvent) => {
-  //   e.preventDefault();
-  //   setError(null);
-  //   setLoading(true);
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
 
-  //   try {
-  //     await loginAsync(email, password);
-  //   } catch (err: any) {
-  //     setError(err.message || "Ocurrió un error inesperado.");
-  //     setLoading(false); // <- importantísimo
-  //   }
-  // };
+    try {
+      await loginAsync(email, password);
+    } catch (err: any) {
+      setError(err.message || "Ocurrió un error inesperado.");
+      setLoading(false); // <- importantísimo
+    }
+  };
 
   return (
     <>
-      {/* {loading && <Spinner />} */}
-      <h1>Hola</h1>
-      {/* <div
+      {loading && <Spinner />}
+
+      <div
         className="flex items-center justify-center min-h-screen font-lato"
         style={{ backgroundColor: FONDO }}
       >
@@ -53,6 +53,7 @@ export default function Home() {
           className="flex shadow-soft-lg rounded-[24px] overflow-hidden"
           style={{ backgroundColor: FONDO_COMPONENTES }}
         >
+          {/* Imagen Izquierda */}
           <div className="hidden md:block w-80 h-full relative">
             <img
               src="https://images.unsplash.com/photo-1590846406792-0adc7f938f1d?q=80&w=685&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
@@ -61,6 +62,7 @@ export default function Home() {
             />
           </div>
 
+          {/* Formulario Derecha */}
           <div className="p-8 w-96 flex flex-col justify-center">
             <h2 className="text-2xl font-semibold text-gray-900 text-center mb-8">
               Bienvenido
@@ -128,7 +130,7 @@ export default function Home() {
             </form>
           </div>
         </div>
-      </div> */}
+      </div>
     </>
   );
 }

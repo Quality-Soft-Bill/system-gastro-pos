@@ -57,7 +57,7 @@ export const useAuthStore = create<AuthState>((set, get) => {
 
     loginAsync: async (username, password) => {
       set({ loading: true, isAuthReady: false });
-      console.log(username, password);
+      // console.log(username, password);
       try {
         const res = await fetch(`${RUTA}/auth/login`, {
           method: "POST",

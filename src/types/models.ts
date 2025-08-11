@@ -26,6 +26,12 @@ export enum EstadoMesa {
   MANTENIMIENTO = "MANTENIMIENTO",
 }
 
+export const ESTADOS_MESA: EstadoMesa[] = [
+  EstadoMesa.LIBRE,
+  EstadoMesa.OCUPADA,
+  EstadoMesa.MANTENIMIENTO,
+];
+
 export interface Proveedor {
   id: string;
   nombre: string;

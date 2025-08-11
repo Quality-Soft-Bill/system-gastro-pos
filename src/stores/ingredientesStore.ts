@@ -8,11 +8,12 @@ export type IIngredientes = {
   id: string;
   nombre: string;
   unidad_medida: string;
-  stock_actual: string;
-  stock_minimo: string;
-  costo_unitario: string;
+  stock_actual: number;
+  stock_minimo: number;
+  costo_unitario: number;
   observaciones: string;
   created_at: Date;
+  volumen_por_unidad?: number;
 };
 
 type IngredientesState = {
@@ -22,6 +23,7 @@ type IngredientesState = {
   crearIngrediente: (data: IIngredientesFormData) => Promise<void>;
   actualizarIngrediente: (data: IIngredientesFormData) => Promise<void>;
   eliminarIngrediente: (id: string) => Promise<void>;
+  subirExcel: (file: File) => Promise<{ success: boolean; errors?: string[] }>;
 };
 
 function limpiarDecimalesIngrediente(ingrediente: any): any {
@@ -40,7 +42,6 @@ function limpiarDecimalesIngrediente(ingrediente: any): any {
     }
   }
 
-  // También puedes limpiar campos del establecimiento si lo deseas
   if (
     copia.establecimiento &&
     copia.establecimiento.impuesto_porcentaje?.endsWith(".00")
@@ -70,7 +71,6 @@ export const useIngredientesStore = create<IngredientesState>((set, get) => ({
       });
 
       const data = await res.json();
-      console.log(data);
       if (!res.ok) {
         throw new Error(data.message);
       }
@@ -166,7 +166,6 @@ export const useIngredientesStore = create<IngredientesState>((set, get) => ({
         },
       });
 
-      // Verificamos si hay contenido en la respuesta
       let responseData = null;
       const contentLength = res.headers.get("Content-Length");
       const isJsonResponse = res.headers
@@ -189,6 +188,48 @@ export const useIngredientesStore = create<IngredientesState>((set, get) => ({
       const mensajeDelDev = "No se pudo eliminar el ingrediente";
       console.error(mensajeDelDev, error);
       toast.error(error.message || mensajeDelDev);
+      set({ loading: false });
+    }
+  },
+  subirExcel: async (file: File) => {
+    set({ loading: true });
+    const token = getTokenFromCookies();
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch(`${RUTA}/ingredientes/subir-excel`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      const responseData = await res.json();
+
+      if (!res.ok) {
+        if (responseData.errors && Array.isArray(responseData.errors)) {
+          const errorMessages = responseData.errors.map(
+            (err: any) => `Fila ${err.row}: ${err.error}`
+          );
+          errorMessages.forEach((msg: string) => toast.error(msg));
+          return { success: false, errors: errorMessages };
+        }
+        throw new Error(responseData.message || "Error al subir el archivo.");
+      }
+
+      await get().traerIngredientes();
+      toast.success(
+        responseData.message || "Ingredientes importados exitosamente."
+      );
+      return { success: true };
+    } catch (error: any) {
+      const mensajeDelDev = "Error al subir el archivo de Excel";
+      console.error(mensajeDelDev, error);
+      toast.error(error.message || mensajeDelDev);
+      return { success: false, errors: [error.message || mensajeDelDev] };
+    } finally {
       set({ loading: false });
     }
   },

@@ -2,9 +2,9 @@
 import BotonRestaurante from "@/components/ui/Boton";
 import InputField from "@/components/ui/InputField";
 import { useAuthStore } from "@/stores/authStore";
-import { useConfiguracionStore } from "@/stores/configuracionStore";
+import { useConfiguracionStore, IConfiguracionPedidos } from "@/stores/configuracionStore";
 import { useRolesStore } from "@/stores/rolesStore";
-import { ORANGE } from "@/styles/colors";
+import { COLOR_TEXTO, ORANGE } from "@/styles/colors";
 import { Trash2 } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
@@ -35,9 +35,12 @@ export default function Configuracion() {
     crearMedioDePago,
     eliminarMedioDePago,
     traerMediosDePago,
+    traerConfiguracionEstablecimiento,
+    crearOActualizarConfiguracionPedidos, 
+    configuracionPedidos, 
   } = useConfiguracionStore();
+  
   const { user } = useAuthStore();
-  const { traerConfiguracionEstablecimiento } = useConfiguracionStore();
   const [form, setForm] = useState<FormState>({
     limite_cancelacion_preparacion_minutos: 0,
     limite_cancelacion_enviado_cocina_minutos: 0,
@@ -46,23 +49,30 @@ export default function Configuracion() {
     maximoCuentas: "",
     electronica: false,
   });
-  const [esEfectivo, setEsEfectivo] = useState(false);
-  const establecimientoId = user?.establecimiento_id;
 
-  const [errors, setErrors] = useState<FormErrors>({
-    minutos: false,
-    mesas: false,
-    maximoCuentas: false,
-  });
+  const [esEfectivo, setEsEfectivo] = useState(false);
+  const [errors, setErrors] = useState<FormErrors>({});
   const [nuevoMedio, setNuevoMedio] = useState<string>("");
+
   useEffect(() => {
     traerMediosDePago();
   }, []);
+  useEffect(() => {
+    if (user?.establecimiento_id) {
+      traerConfiguracionEstablecimiento();
+    }
+  }, [user]);
 
   useEffect(() => {
-    if (!user?.establecimiento_id) return;
-    traerConfiguracionEstablecimiento(user?.establecimiento_id);
-  }, [user]);
+    if (configuracionPedidos) {
+      setForm((prev) => ({
+        ...prev,
+        limite_cancelacion_preparacion_minutos: configuracionPedidos.limite_cancelacion_preparacion_minutos,
+        limite_cancelacion_enviado_cocina_minutos: configuracionPedidos.limite_cancelacion_enviado_cocina_minutos,
+        limite_edicion_pedido_minutos: configuracionPedidos.limite_edicion_pedido_minutos,
+      }));
+    }
+  }, [configuracionPedidos]);
 
   const onUpdate = (updatedFields: Partial<FormState>) => {
     setForm((prev) => ({ ...prev, ...updatedFields }));
@@ -75,15 +85,22 @@ export default function Configuracion() {
 
   const validateForm = () => {
     const newErrors: FormErrors = {};
-    if (!form.mesas) newErrors.mesas = true;
-    if (!form.maximoCuentas) newErrors.maximoCuentas = true;
+    if (form.limite_cancelacion_preparacion_minutos < 0) newErrors.minutos = true;
+    if (form.limite_cancelacion_enviado_cocina_minutos < 0) newErrors.minutos = true;
+    if (form.limite_edicion_pedido_minutos < 0) newErrors.minutos = true;    
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (validateForm()) {
-      toast.success("Formulario válido");
+      const dataToUpdate: IConfiguracionPedidos = {
+        limite_cancelacion_preparacion_minutos: form.limite_cancelacion_preparacion_minutos,
+        limite_cancelacion_enviado_cocina_minutos: form.limite_cancelacion_enviado_cocina_minutos,
+        limite_edicion_pedido_minutos: form.limite_edicion_pedido_minutos,
+      };
+      
+      await crearOActualizarConfiguracionPedidos(dataToUpdate);
     } else {
       toast.error("Hay errores en el formulario");
     }
@@ -91,20 +108,24 @@ export default function Configuracion() {
 
   const agregarMedio = () => {
     const trimmed = nuevoMedio.trim();
-    if (!trimmed) return;
+    if (!trimmed) {
+      toast.error("El nombre no puede estar vacío");
+      return;
+    }
     const yaExiste = mediosDePago.some(
-      (medio) => medio.nombre.trim().toLowerCase() === trimmed
+      (medio) => medio.nombre.trim().toLowerCase() === trimmed.toLowerCase()
     );
     if (yaExiste) {
       toast.error("Ya existe ese medio de pago");
       return;
     }
     const data = {
-      nombre: nuevoMedio,
+      nombre: trimmed,
       es_efectivo: esEfectivo,
-      activo: true,
     };
     crearMedioDePago(data);
+    setNuevoMedio(""); 
+    setEsEfectivo(false); 
   };
 
   const eliminarMedio = (id: string) => {
@@ -126,7 +147,7 @@ export default function Configuracion() {
         <div className="flex gap-4">
           <div className="flex flex-col w-[50%]">
             <InputField
-              label="Limite de cancelacion preparacion en minutos"
+              label="Límite de cancelación preparación en minutos"
               type="number"
               value={form.limite_cancelacion_preparacion_minutos}
               onChange={(e) =>
@@ -138,7 +159,7 @@ export default function Configuracion() {
               }
             />
             <InputField
-              label="Limite de cancelacion ya enviado a cocina en minutos"
+              label="Límite de cancelación ya enviado a cocina en minutos"
               type="number"
               value={form.limite_cancelacion_enviado_cocina_minutos}
               onChange={(e) =>
@@ -150,7 +171,7 @@ export default function Configuracion() {
               }
             />
             <InputField
-              label="Limite de edicion pedido en minutos"
+              label="Límite de edición pedido en minutos"
               type="number"
               value={form.limite_edicion_pedido_minutos}
               onChange={(e) =>
@@ -168,8 +189,6 @@ export default function Configuracion() {
               error={errors.maximoCuentas}
             />
           </div>
-
-          {/* Medios de Pago */}
           <div className="bg-white p-4 rounded-xl w-[50%] shadow-sm">
             <h2 className="text-lg font-semibold mb-2">Medios de Pago</h2>
             <div className="flex gap-2 mb-3 items-center">
@@ -194,16 +213,16 @@ export default function Configuracion() {
               {mediosDePago.map((medio) => (
                 <li
                   key={medio.id}
-                  className="flex justify-between items-center bg-gray-100 px-4 py-2 rounded-lg"
-                >
-                  <div>
-                    <span>{medio.nombre}</span>
-                    {medio.es_efectivo && (
-                      <span className="ml-2 text-xs text-green-600 font-semibold">
-                        (Efectivo)
-                      </span>
-                    )}
-                  </div>
+className="flex justify-between items-center bg-gray-100 px-4 py-2 rounded-lg"
+        >
+          <div style={{ color: COLOR_TEXTO }}> 
+            <span>{medio.nombre}</span>
+            {medio.es_efectivo && (
+              <span className="ml-2 text-xs text-green-600 font-semibold">
+                (Efectivo)
+              </span>
+            )}
+          </div>
                   <button
                     onClick={() => eliminarMedio(medio.id)}
                     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white"

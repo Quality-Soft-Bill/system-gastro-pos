@@ -10,6 +10,7 @@ import Spinner from "@/components/feedback/Spinner";
 import { useProveedoresStore } from "@/stores/proveedoresStore";
 import { IProveedorForm } from "@/types/models";
 import FormProveedores from "@/features/proveedores/FormProveedores";
+import Lista from "@/components/ui/Lista";
 
 export default function Proveedores() {
   const confirm = useConfirm();
@@ -19,6 +20,7 @@ export default function Proveedores() {
     eliminarProveedor,
     actualizarProveedor,
     crearProveedor,
+    loading,
   } = useProveedoresStore();
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedId, setSelectedId] = useState<string>("");
@@ -90,92 +92,24 @@ export default function Proveedores() {
         </div>
       </div>
 
-      {proveedores.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-10 text-gray-500">
-          <Table size={60} className="mb-4" />
-          <p className="text-xl font-medium">No hay proveedores registrados.</p>
-          <p className="text-md mt-2">
-            ¡Añade los proveedores de tu restaurante!
-          </p>
-        </div>
-      ) : (
-        <div
-          className="overflow-x-auto rounded-lg shadow-md border border-gray-100 mb-8"
-          style={{ backgroundColor: FONDO_COMPONENTES }}
-        >
-          <table className="min-w-full divide-y divide-gray-200">
-            <thead
-              className="bg-gray-50"
-              style={{ backgroundColor: FONDO_COMPONENTES }}
-            >
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Nombre
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Telefono
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Email
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Contacto
-                </th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-200">
-              {proveedoresFiltrados.map((prov) => (
-                <tr
-                  key={prov.id}
-                  className="hover:bg-gray-50 transition-colors duration-150"
-                >
-                  <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                    {prov.nombre}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {prov.telefono}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {prov.email}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                    {prov.contacto}
-                  </td>
-                  <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium space-x-2">
-                    <button
-                      onClick={() => {
-                        setSelectedId(prov.id);
-                        setModalVisible(true);
-                      }}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 border"
-                      style={{
-                        backgroundColor: FONDO,
-                        color: ORANGE,
-                        borderColor: ORANGE,
-                      }}
-                      title="Editar Proveedor"
-                    >
-                      <Edit size={16} className="opacity-90" />
-                    </button>
-
-                    <button
-                      onClick={() => handleDeleteProveedor(prov.id)}
-                      className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold text-white"
-                      style={{
-                        backgroundColor: ORANGE,
-                        boxShadow: "0 2px 6px rgba(245, 101, 101, 0.25)",
-                      }}
-                      title="Eliminar Proveedor"
-                    >
-                      <Trash2 size={16} className="opacity-90" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <Lista
+        datos={proveedoresFiltrados}
+        columnas={[
+          { header: "Nombre", accessor: "nombre" },
+          { header: "Telefono", accessor: "telefono" },
+          { header: "Email", accessor: "email" },
+          { header: "Contacto", accessor: "contacto" },
+        ]}
+        onEdit={(item) => {
+          setSelectedId(item.id);
+          setModalVisible(true);
+        }}
+        onDelete={(item) => handleDeleteProveedor(item.id)}
+        mensajeVacio={{
+          titulo: "No hay proveedores registrados.",
+          subtitulo: "¡Añade los proveedores de tu restaurante!",
+        }}
+      />
       <FormProveedores
         isOpen={modalVisible}
         onClose={handleCloseForm}
@@ -188,6 +122,7 @@ export default function Proveedores() {
             : undefined
         }
       />
+      {loading && <Spinner />}
     </div>
   );
 }

@@ -1,5 +1,3 @@
-
-
 "use client";
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
@@ -92,86 +90,45 @@ export default function AdminCategoriaManagementPage() {
     });
   }, [categorias, search]);
 
-  // const handleSaveCategoria = async () => {
-  //   if (!nombre) {
-  //     toast.error("Por favor, completa el nombre de la categoría.");
-  //     return;
-  //   }
+  const handleSaveCategoria = async () => {
+    if (!nombre) {
+      toast.error("Por favor, completa el nombre de la categoría.");
+      return;
+    }
 
-  //   // let imagen_url_subida: string | undefined;
-  //   // // 1. Si hay imagen la subimos
-  //   // if (image) {
-  //   //   const url = await subirImagen(image);
-  //   //   console.log("La url que devuelve el back: ", url);
-  //   //   imagen_url_subida = url;
-  //   // }
+    let imagenUrlFinal = categoriaSeleccionada?.imagen_url;
 
-  //   // 2. Construir datos para crear o actualizar
-  //   const categoriaData: ICategoria = {
-  //     nombre,
-  //     descripcion: descripcion,
-  //     // imagen_url: imagen_url_subida || imagen_url,
-  //     imagen_url:
-  //       "https://www.saborusa.com/ni/wp-content/uploads/sites/19/2019/11/Calma-tus-antojos-con-deliciosas-y-rapidas-recetas-Foto-destacada.png",
-  //   };
+    if (image) {
+      const url = await subirImagen(image);
+      if (url) {
+        imagenUrlFinal = url;
+      } else {
+        toast.error("Error al subir la imagen. No se guardará la categoría.");
+        return;
+      }
+    }
 
-  //   try {
-  //     if (isEditing && categoriaSeleccionada?.id) {
-  //       await updateCategoria(categoriaSeleccionada.id, categoriaData);
-  //     } else {
-  //       await createCategoria(categoriaData);
-  //     }
+    const categoriaData: ICategoria = {
+      nombre,
+      descripcion: descripcion,
+      imagen_url: imagenUrlFinal,
+    };
 
-  //     resetForm();
-  //     setModalVisible(false);
-  //   } catch (error: any) {
-  //     toast.error("Error al guardar la categoría");
-  //     console.error("Error al guardar:", error);
-  //   }
-  // };
+    try {
+      if (isEditing && categoriaSeleccionada?.id) {
+        await updateCategoria(categoriaSeleccionada.id, categoriaData);
+      } else {
+        await createCategoria(categoriaData);
+      }
 
-
-  
-  const handleSaveCategoria = async () => {
-    if (!nombre) {
-      toast.error("Por favor, completa el nombre de la categoría.");
-      return;
-    }
-
-    let imagenUrlFinal = categoriaSeleccionada?.imagen_url;
-
-    if (image) {
-      const url = await subirImagen(image);
-      if (url) {
-        imagenUrlFinal = url;
-      } else {
-        toast.error("Error al subir la imagen. No se guardará la categoría.");
-        return;
-      }
-    }
-
-    const categoriaData: ICategoria = {
-      nombre,
-      descripcion: descripcion,
-      imagen_url: imagenUrlFinal,
-    };
-
-    try {
-      if (isEditing && categoriaSeleccionada?.id) {
-        await updateCategoria(categoriaSeleccionada.id, categoriaData);
-      } else {
-        await createCategoria(categoriaData);
-      }
-
-      resetForm();
-      setModalVisible(false);
-      toast.success("Categoría guardada exitosamente.");
-    } catch (error: any) {
-      toast.error("Error al guardar la categoría");
-      console.error("Error al guardar:", error);
-    }
-  };
-
+      resetForm();
+      setModalVisible(false);
+      toast.success("Categoría guardada exitosamente.");
+    } catch (error: any) {
+      toast.error("Error al guardar la categoría");
+      console.error("Error al guardar:", error);
+    }
+  };
 
   const handleDeleteCategoria = async (categoriaId: string | undefined) => {
     if (!categoriaId) {
@@ -353,4 +310,3 @@ export default function AdminCategoriaManagementPage() {
     </div>
   );
 }
-

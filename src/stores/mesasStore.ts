@@ -5,18 +5,12 @@ import toast from "react-hot-toast";
 import { getTokenFromCookies } from "@/helpers/cookies";
 import { Mesa, EstadoMesa } from "@/types/models";
 
-export interface CreateMesaDto {
+export interface IMesa {
   establecimiento_id: string;
+  id: string;
   numero: string;
   capacidad: number;
   estado: EstadoMesa;
-  ubicacion_descripcion?: string;
-}
-
-export interface UpdateMesaDto {
-  numero?: string;
-  capacidad?: number;
-  estado?: EstadoMesa; // Usamos el enum EstadoMesa
   ubicacion_descripcion?: string;
 }
 
@@ -27,11 +21,8 @@ type MesasState = {
   error: string | null;
   fetchMesas: () => Promise<void>;
   fetchMesaById: (id: string) => Promise<Mesa | undefined>;
-  createMesa: (mesaData: CreateMesaDto) => Promise<Mesa | undefined>;
-  updateMesa: (
-    id: string,
-    mesaData: UpdateMesaDto
-  ) => Promise<Mesa | undefined>;
+  createMesa: (mesaData: IMesa) => Promise<Mesa | undefined>;
+  updateMesa: (mesaData: IMesa) => Promise<Mesa | undefined>;
   deleteMesa: (id: string) => Promise<boolean>;
 };
 
@@ -72,7 +63,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
     }
   },
 
-  fetchMesaById: async (id: string) => {
+  fetchMesaById: async (id) => {
     set({ loading: true, error: null });
     const token = getTokenFromCookies();
     if (!token) {
@@ -109,7 +100,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
     }
   },
 
-  createMesa: async (mesaData: CreateMesaDto) => {
+  createMesa: async (mesaData) => {
     set({ loading: true, error: null });
     const token = getTokenFromCookies();
     if (!token) {
@@ -118,6 +109,9 @@ export const useMesasStore = create<MesasState>((set, get) => ({
       return;
     }
 
+    const { id, ...mesaSinId } = mesaData;
+    console.warn(mesaSinId);
+
     try {
       const res = await fetch(`${RUTA}/mesas`, {
         method: "POST",
@@ -125,7 +119,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(mesaData),
+        body: JSON.stringify(mesaSinId),
       });
 
       const data = await res.json();
@@ -147,7 +141,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
     }
   },
 
-  updateMesa: async (id: string, mesaData: UpdateMesaDto) => {
+  updateMesa: async (mesaData) => {
     set({ loading: true, error: null });
     const token = getTokenFromCookies();
     if (!token) {
@@ -155,23 +149,24 @@ export const useMesasStore = create<MesasState>((set, get) => ({
       set({ loading: false, error: "No token" });
       return;
     }
+    const { id, establecimiento_id, ...mesaSinId } = mesaData;
+
+    console.warn(mesaSinId);
 
     try {
-      const res = await fetch(`${RUTA}/mesas/${id}`, {
+      const res = await fetch(`${RUTA}/mesas/${mesaData.id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(mesaData),
+        body: JSON.stringify(mesaSinId),
       });
 
       const data = await res.json();
-
+      console.log(data);
       if (!res.ok) {
-        throw new Error(
-          data.message || `Error al actualizar mesa con ID ${id}`
-        );
+        throw new Error(data.message);
       }
 
       await get().fetchMesas();
@@ -179,10 +174,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
       toast.success("Mesa actualizada exitosamente.");
       return data;
     } catch (error: any) {
-      console.error(`Actualización de mesa (${id}) fallida:`, error);
-      toast.error(
-        error.message || `No se pudo actualizar la mesa con ID ${id}`
-      );
+      toast.error(error.message);
       set({
         loading: false,
         error: error.message || "Error al actualizar mesa",

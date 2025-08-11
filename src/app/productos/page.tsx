@@ -2,14 +2,15 @@
 import { useConfirm } from "@/components/feedback/confirmModal";
 import Spinner from "@/components/feedback/Spinner";
 import BotonRestaurante from "@/components/ui/Boton";
+import ImportarArchivos from "@/components/ui/ImportarArchivo";
 import FormProducto, { IFormProducto } from "@/features/Menu/FormProducto";
 import { limpiarDecimalesCero } from "@/helpers/limpiarDecimales";
 import { useAuthStore } from "@/stores/authStore";
 import { useEstablecimientosStore } from "@/stores/establecimientosStore";
 import { Producto, useProductosStore } from "@/stores/productosStore";
-import { setMaxIdleHTTPParsers } from "http";
 import React, { useState, useMemo, useEffect } from "react";
 import toast from "react-hot-toast";
+import ExcelUploaderModal from "@/components/modals/ExcelUploaderModal";
 
 export default function Menu() {
   const confirm = useConfirm();
@@ -20,16 +21,21 @@ export default function Menu() {
     actualizarProducto,
     eliminarProducto,
     traerProductoPorID,
+    subirExcel,
     loading,
   } = useProductosStore();
+
   const [search, setSearch] = useState<string>("");
   const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
-  const [selectedId, setSelectedId] = useState<string>("");
   const [producto, setProducto] = useState<Producto | null>(null);
+
+  // ✅ Nuevo estado para el modal de Excel
+  const [excelModalVisible, setExcelModalVisible] = useState(false);
 
   useEffect(() => {
     traerProductos();
   }, []);
+
   const productosFiltrados = useMemo(() => {
     if (!productos) return [];
     return productos.filter((emp) => {
@@ -40,7 +46,6 @@ export default function Menu() {
   const handleCloseForm = () => {
     setIsFormOpen(false);
     setProducto(null);
-    setSelectedId("");
   };
 
   const handleOpenNuevoProducto = () => {
@@ -62,7 +67,6 @@ export default function Menu() {
       toast.error("No hay id");
       return;
     }
-
     const confirmado = await confirm({
       title: "¿Estás seguro de que deseas eliminar este Producto?",
       description: " Esta acción no se puede deshacer.",
@@ -73,14 +77,19 @@ export default function Menu() {
       eliminarProducto(productoId);
     }
   };
-  const openProductByID = async (id: string) => {
-    const producto = await traerProductoPorID(id);
-    if (producto) {
-      setProducto(producto);
+
+  const openProductByID = async (prod: Producto) => {
+    const productoCompleto = await traerProductoPorID(prod.id, prod.tipo);
+    if (productoCompleto) {
+      setProducto(productoCompleto);
       setIsFormOpen(true);
     } else {
       toast.error("No se pudo cargar la informacion del producto");
     }
+  };
+
+  const handleUploadExcel = async (file: File) => {
+    return subirExcel(file);
   };
 
   return (
@@ -95,12 +104,25 @@ export default function Menu() {
             placeholder="Buscar productos..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm  text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-300"
+          />
+          <BotonRestaurante
+            onClick={() => setExcelModalVisible(true)}
+            label="Subir Excel"
+            variacion="claro"
           />
           <BotonRestaurante
             label="Nuevo Producto"
             onClick={handleOpenNuevoProducto}
           />
+          {/* <ImportarArchivos
+            labelBoton="Importar"
+            message="Selecciona un archivo Exel o SVG para importar productos"
+            onSave={(file) => {
+              toast.error("Funcion en desarrollo");
+              console.log("Archivo importado:", file);
+            }}
+          /> */}
         </div>
       </header>
       {productosFiltrados.length === 0 ? (
@@ -115,7 +137,7 @@ export default function Menu() {
               className="bg-white rounded-2xl shadow-md hover:shadow-xl transition-shadow cursor-pointer overflow-hidden flex flex-col"
               onClick={(e) => {
                 e.stopPropagation();
-                openProductByID(prod.id);
+                openProductByID(prod);
               }}
             >
               {prod.imagen_url && (
@@ -125,7 +147,6 @@ export default function Menu() {
                   className="h-40 w-full object-cover"
                 />
               )}
-
               <div className="p-4 flex flex-col flex-1 justify-between">
                 <div className="space-y-1">
                   <p className="text-lg font-semibold text-gray-900">
@@ -134,22 +155,27 @@ export default function Menu() {
                   <p className="text-sm text-gray-500 line-clamp-2">
                     {prod.descripcion}
                   </p>
+                                                     {" "}
                   <p className="text-sm font-medium text-green-600">
-                    {/* Quitamos el .00 del precio */}$
-                    {parseFloat(prod.precio).toString()}
+                                       {" "}
+                    {`$ ${
+                      prod.tipo === "configurable"
+                        ? parseFloat(prod.precio_base || "0").toString()
+                        : parseFloat(prod.precio || "0").toString()
+                    }`}
+                                     {" "}
                   </p>
                   <p className="text-xs text-gray-400 italic">
-                    {prod.categoria?.nombre || "Sin categoría"}
+                    {prod.categoria || "Sin categoría"}
                   </p>
                 </div>
-
                 <div className="flex justify-end mt-4 gap-4">
                   <BotonRestaurante
                     label="Editar"
                     variacion="claro"
                     onClick={(e) => {
                       e.stopPropagation();
-                      openProductByID(prod.id);
+                      openProductByID(prod);
                     }}
                   />
                   <BotonRestaurante
@@ -172,6 +198,15 @@ export default function Menu() {
         onClose={handleCloseForm}
         onSave={handleSaveProducto}
         producto={producto}
+      />
+      <ExcelUploaderModal
+        isOpen={excelModalVisible}
+        onClose={() => setExcelModalVisible(false)}
+        onUpload={handleUploadExcel}
+        loading={loading}
+        title="Importar Productos desde Excel"
+        description="Sube un archivo de Excel para agregar o actualizar tus productos y sus recetas de forma masiva. Asegúrate de usar la plantilla correcta."
+        templatePath="/plantilla_productos.xlsx"
       />
     </div>
   );

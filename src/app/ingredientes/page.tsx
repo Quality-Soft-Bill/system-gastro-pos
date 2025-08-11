@@ -8,8 +8,20 @@ import FormIngredientes, {
 } from "@/features/ingredientes/FormIngredientes";
 import { useConfirm } from "@/components/feedback/confirmModal";
 import { useIngredientesStore } from "@/stores/ingredientesStore";
-import { Edit, Table, Trash2 } from "lucide-react";
+import { Edit, Table, Trash2, Upload } from "lucide-react";
 import Spinner from "@/components/feedback/Spinner";
+import ExcelUploaderModal from "@/components/modals/ExcelUploaderModal";
+import ImportarArchivos from "@/components/ui/ImportarArchivo";
+import toast from "react-hot-toast";
+
+interface Ingrediente {
+  id: string;
+  nombre: string;
+  unidad_medida: string;
+  stock_actual: number;
+  stock_minimo: number;
+  costo_unitario: number;
+}
 
 export default function Ingredientes() {
   const confirm = useConfirm();
@@ -19,10 +31,13 @@ export default function Ingredientes() {
     crearIngrediente,
     eliminarIngrediente,
     actualizarIngrediente,
+    subirExcel,
     loading,
   } = useIngredientesStore();
+
   const [modalVisible, setModalVisible] = useState(false);
-  const [selectedId, setSelectedId] = useState<string>("");
+  const [excelModalVisible, setExcelModalVisible] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState<string>("");
 
   useEffect(() => {
@@ -31,19 +46,20 @@ export default function Ingredientes() {
 
   const ingredientesFiltrados = useMemo(() => {
     if (!ingredientes) return [];
-    return ingredientes.filter((ingr) => {
+    return ingredientes.filter((ingr: Ingrediente) => {
       const full = `${ingr.nombre}`.toLowerCase();
+      const query = search.toLowerCase();
       return (
-        full.includes(search.toLowerCase()) ||
-        ingr.nombre.toLowerCase().includes(search.toLowerCase()) ||
-        ingr.unidad_medida.toLowerCase().includes(search.toLowerCase())
+        full.includes(query) ||
+        ingr.nombre.toLowerCase().includes(query) ||
+        ingr.unidad_medida.toLowerCase().includes(query)
       );
     });
   }, [ingredientes, search]);
 
   const handleCloseForm = () => {
     setModalVisible(false);
-    setSelectedId("");
+    setSelectedId(null);
   };
 
   const handleDeleteIngrediente = async (ingredienteID: string) => {
@@ -67,6 +83,11 @@ export default function Ingredientes() {
       crearIngrediente(data);
     }
   };
+
+  const handleUploadExcel = async (file: File) => {
+    return subirExcel(file);
+  };
+
   return (
     <div
       className="p-6 bg-gray-50 min-h-[calc(100vh-4rem)] font-lato"
@@ -83,20 +104,26 @@ export default function Ingredientes() {
             placeholder="Buscar ingredientes..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm  text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-300"
+          />
+
+          <BotonRestaurante
+            onClick={() => setExcelModalVisible(true)}
+            label="Subir Excel"
+            variacion="claro"
           />
           <BotonRestaurante
             onClick={(e) => {
               e.stopPropagation();
               setModalVisible(true);
-              setSelectedId("");
+              setSelectedId(null);
             }}
             label="Nuevo Ingrediente"
           />
         </div>
       </div>
 
-      {ingredientes.length === 0 ? (
+      {(ingredientes?.length ?? 0) === 0 ? (
         <div className="flex flex-col items-center justify-center py-10 text-gray-500">
           <Table size={60} className="mb-4" />
           <p className="text-xl font-medium">
@@ -132,10 +159,13 @@ export default function Ingredientes() {
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Costo Unitario
                 </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Acciones
+                </th>
               </tr>
             </thead>
             <tbody className="bg-white divide-y divide-gray-200">
-              {ingredientesFiltrados.map((ingr) => (
+              {ingredientesFiltrados.map((ingr: Ingrediente) => (
                 <tr
                   key={ingr.id}
                   className="hover:bg-gray-50 transition-colors duration-150"
@@ -190,18 +220,27 @@ export default function Ingredientes() {
           </table>
         </div>
       )}
+
       <FormIngredientes
         isOpen={modalVisible}
         onClose={handleCloseForm}
-        onSave={(data) => {
-          handleGuardarIngrediente(data);
-        }}
+        onSave={handleGuardarIngrediente}
         ingrediente={
           selectedId
             ? ingredientes.find((ingr) => ingr.id === selectedId)
             : undefined
         }
       />
+      <ExcelUploaderModal
+        isOpen={excelModalVisible}
+        onClose={() => setExcelModalVisible(false)}
+        onUpload={handleUploadExcel}
+        loading={loading}
+        title="Importar Ingredientes desde Excel"
+        description="Sube un archivo de Excel para agregar o actualizar tus ingredientes de forma masiva. Asegúrate de usar la plantilla correcta para evitar errores."
+        templatePath="/plantilla_ingredientes.xlsx"
+      />
+
       {loading && <Spinner />}
     </div>
   );

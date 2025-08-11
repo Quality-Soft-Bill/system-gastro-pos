@@ -11,7 +11,7 @@ import { useConfiguracionStore } from "@/stores/configuracionStore";
 import Checkbox from "@/components/ui/CheckBox";
 
 export type IFormCuentas = {
-  id?: string;
+  id: string;
   nombre_banco: string;
   medio_pago_asociado_id: string;
   activa: boolean;

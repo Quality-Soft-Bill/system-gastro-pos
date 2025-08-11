@@ -20,29 +20,16 @@ import {
   CreditCardIcon,
   Ticket,
   ReceiptText,
+  PersonStandingIcon,
+  UserRound,
+  FilePenLine,
+  Box,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useAuthStore } from "@/stores/authStore";
 import { useRouter } from "next/navigation";
-
-const routes = [
-  { label: "Dashboard", href: "/dashboard", icon: Home },
-  { label: "Mesas", href: "/mesas", icon: Table },
-  { label: "Categorias", href: "/categorias", icon: Pizza },
-  { label: "Ingredientes", href: "/ingredientes", icon: Apple },
-  { label: "Empleados", href: "/empleados", icon: Users },
-  { label: "Productos", href: "/productos", icon: Utensils },
-  { label: "Configuración", href: "/configuracion", icon: Settings },
-  { label: "Proveedores", href: "/proveedores", icon: Truck },
-  { label: "Cuentas", href: "/cuentas", icon: CreditCardIcon },
-  { label: "Pedidos", href: "/pedidos", icon: Ticket },
-  {
-    label: "Facturación electrónica",
-    href: "https://quality-bill.netlify.app/login/",
-    icon: ReceiptText,
-    external: true,
-  },
-];
+import { getTokenFromCookies } from "@/helpers/cookies";
+import toast from "react-hot-toast";
 
 export default function TopBar() {
   const router = useRouter();
@@ -67,6 +54,26 @@ export default function TopBar() {
   }, []);
 
   if (path === "/") return null;
+
+  const routes = [
+    { label: "Dashboard", href: "/dashboard", icon: Home },
+    { label: "Mesas", href: "/mesas", icon: Table },
+    { label: "Categorias", href: "/categorias", icon: Pizza },
+    { label: "Ingredientes", href: "/ingredientes", icon: Apple },
+    { label: "Empleados", href: "/empleados", icon: Users },
+    { label: "Productos", href: "/productos", icon: Utensils },
+    { label: "Configuración", href: "/configuracion", icon: Settings },
+    { label: "Proveedores", href: "/proveedores", icon: Truck },
+    { label: "Cuentas", href: "/cuentas", icon: CreditCardIcon },
+    { label: "Caja", href: "/cierre-de-caja", icon: Box },
+    { label: "Pedidos", href: "/pedidos", icon: Ticket },
+    {
+      label: "Facturación electrónica",
+      href: `https://quality-bill.netlify.app/redireccion/`,
+      icon: ReceiptText,
+      external: true,
+    },
+  ];
 
   return (
     <header
@@ -116,7 +123,6 @@ export default function TopBar() {
                       : "text-white"
                   }
                   group-hover:text-orange-500`}
-                  title={label}
                 >
                   <Icon size={20} />
                 </div>

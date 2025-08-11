@@ -12,9 +12,9 @@ export type IIngredientesFormData = {
   id?: string;
   nombre: string;
   unidad_medida: string;
-  stock_actual: string;
-  stock_minimo: string;
-  costo_unitario: string;
+  stock_actual: number; 
+  stock_minimo: number; 
+  costo_unitario: number; 
   observaciones: string;
 };
 
@@ -46,9 +46,9 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
     id: "",
     nombre: "",
     unidad_medida: "",
-    stock_actual: "",
-    stock_minimo: "",
-    costo_unitario: "",
+    stock_actual: 0,
+    stock_minimo: 0,
+    costo_unitario: 0,
     observaciones: "",
   });
   const [errors, setErrors] = useState<Errors>({
@@ -80,9 +80,9 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
         id: "",
         nombre: "",
         unidad_medida: "",
-        stock_actual: "",
-        stock_minimo: "",
-        costo_unitario: "",
+        stock_actual: 0,
+        stock_minimo: 0,
+        costo_unitario: 0,
         observaciones: "",
       });
     }
@@ -115,9 +115,9 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
     const newErrors: Errors = {
       unidad_medida: formData.unidad_medida === "",
       nombre: formData.nombre.trim() === "",
-      stock_actual: formData.stock_actual.trim() === "",
-      stock_minimo: formData.stock_minimo.trim() === "",
-      costo_unitario: formData.costo_unitario.trim() === "",
+      stock_actual: Number(formData.stock_actual) <= 0,
+      stock_minimo: Number(formData.stock_actual) <= 0,
+      costo_unitario: Number(formData.stock_actual) <= 0,
       observaciones: formData.observaciones.trim() === "",
     };
     setErrors(newErrors);

@@ -2,7 +2,6 @@ import { create } from "zustand";
 import toast from "react-hot-toast";
 import { getTokenFromCookies } from "@/helpers/cookies";
 import { RUTA } from "@/helpers/rutas";
-import { IIngredientesFormData } from "@/features/ingredientes/FormIngredientes";
 import { IFormProducto } from "@/features/Menu/FormProducto";
 import { limpiarDecimalesCero } from "@/helpers/limpiarDecimales";
 
@@ -12,20 +11,18 @@ export interface Producto {
   categoria_id: string;
   nombre: string;
   descripcion: string;
-  precio: string;
   imagen_url: string;
   activo: boolean;
+  iva: boolean;
+  ic: boolean;
+  inc: boolean;
   created_at: string;
   updated_at: string;
-  categoria: {
-    id: string;
-    establecimiento_id: string;
-    nombre: string;
-    imagen_url: string | null;
-    created_at: string;
-    updated_at: string;
-  };
-  receta: {
+  categoria: string;
+  tipo: "simple" | "configurable";
+  precio?: string;
+  precio_base?: string;
+  receta?: {
     id: string;
     producto_id: string;
     ingrediente_id: string;
@@ -46,6 +43,7 @@ export interface Producto {
       updated_at: string;
     };
   }[];
+  opciones?: any[];
 }
 
 type ProductosState = {
@@ -55,29 +53,71 @@ type ProductosState = {
   crearProducto: (data: IFormProducto) => Promise<void>;
   actualizarProducto: (data: IFormProducto) => Promise<void>;
   eliminarProducto: (id: string) => Promise<void>;
-  traerProductoPorID: (id: string) => Promise<Producto | null>;
+  traerProductoPorID: (
+    id: string,
+    tipo: "simple" | "configurable"
+  ) => Promise<Producto | null>;
+  subirExcel: (file: File) => Promise<{ success: boolean; errors?: string[] }>;
 };
 
-//Esto es necesario para mandar solo data necesaria al back
-function limpiarProductoParaActualizar(dataOriginal: IFormProducto) {
-  return {
-    categoria_id: dataOriginal.categoria_id,
-    nombre: dataOriginal.nombre,
-    descripcion: dataOriginal.descripcion,
-    precio: parseFloat(dataOriginal.precio),
-    imagen_url: dataOriginal.imagen_url,
-    activo: dataOriginal.activo,
-    receta: dataOriginal.receta.map((item) => ({
+// Función de ayuda para limpiar y formatear los datos
+function limpiarProductoParaEnviar(data: IFormProducto) {
+  const baseData = {
+    id: data.id,
+    categoria_id: data.categoria_id,
+    nombre: data.nombre,
+    descripcion: data.descripcion,
+    imagen_url: data.imagen_url,
+    activo: data.activo,
+    iva: data.iva,
+    ic: data.ic,
+    inc: data.inc,
+  };
+
+  if (data.tipo === "simple") {
+    const receta = data.receta?.map((item) => ({
       ingrediente_id: item.ingrediente_id,
       cantidad_necesaria: parseFloat(item.cantidad_necesaria),
-    })),
-  };
+    }));
+
+    return {
+      ...baseData,
+      precio: parseFloat(data.precio as string),
+      receta: receta || [],
+    };
+  }
+
+  if (data.tipo === "configurable") {
+    const precioBase = data.precio_base ? parseFloat(data.precio_base) : 0;
+
+    const opciones = data.opciones?.map((opcion) => ({
+      ...opcion,
+      valores: opcion.valores?.map((valor) => ({
+        ...valor,
+        precio: parseFloat(valor.precio),
+        receta: valor.receta?.map((recetaItem) => ({
+          ...recetaItem,
+          cantidad_necesaria: parseFloat(recetaItem.cantidad_necesaria),
+        })),
+      })),
+    }));
+
+    const configurableData: any = {
+      ...baseData,
+      opciones: opciones || [],
+    };
+
+    if (!isNaN(precioBase)) {
+      configurableData.precio_base = precioBase;
+    }
+
+    return configurableData;
+  }
 }
 
 export const useProductosStore = create<ProductosState>((set, get) => ({
   loading: false,
   productos: [],
-
   traerProductos: async () => {
     set({ loading: true });
     const token = getTokenFromCookies();
@@ -89,13 +129,10 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
           Authorization: `Bearer ${token}`,
         },
       });
-
       const responseData = await res.json();
       if (!res.ok) {
         throw new Error(responseData.message);
       }
-      // console.log(responseData);
-
       set({ productos: responseData.data, loading: false });
     } catch (error: any) {
       const mensajeDelDev = "No se pudo traer los productos";
@@ -104,49 +141,56 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
       set({ loading: false });
     }
   },
-
-  traerProductoPorID: async (id) => {
+  traerProductoPorID: async (id, tipo) => {
     set({ loading: true });
     const token = getTokenFromCookies();
+    const url =
+      tipo === "configurable"
+        ? `${RUTA}/productos/configurable/${id}`
+        : `${RUTA}/productos/${id}`;
+
     try {
-      const res = await fetch(`${RUTA}/productos/${id}`, {
+      const res = await fetch(url, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
       });
-
       const responseData = await res.json();
-      console.log("Producto por id", responseData);
+      // console.log(responseData);
+
       if (!res.ok) {
         throw new Error(responseData.message);
       }
-
       set({ loading: false });
       return limpiarDecimalesCero(responseData.data);
     } catch (error: any) {
-      const mensajeDelDev = "No se pudo traer los productos";
+      const mensajeDelDev = "No se pudo cargar la informacion del producto";
       console.error(mensajeDelDev, error);
       toast.error(error.message || mensajeDelDev);
       set({ loading: false });
       return null;
     }
   },
-
   crearProducto: async (data) => {
     set({ loading: true });
     const token = getTokenFromCookies();
-    const { id, ...ProductoSinId } = data;
-    console.warn("Lo que le mando para crear el producto", ProductoSinId);
+    const { id, ...productoSinId } = data;
+    const dataParaEnviar = limpiarProductoParaEnviar(
+      productoSinId as IFormProducto
+    );
+    const url = (dataParaEnviar as any).precio
+      ? `${RUTA}/productos`
+      : `${RUTA}/productos/configurable`;
     try {
-      const res = await fetch(`${RUTA}/productos`, {
+      const res = await fetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(ProductoSinId),
+        body: JSON.stringify(dataParaEnviar),
       });
 
       const responseData = await res.json();
@@ -168,11 +212,14 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
   actualizarProducto: async (data) => {
     set({ loading: true });
     const token = getTokenFromCookies();
-    const cleanData = limpiarProductoParaActualizar(data);
+    const cleanData = limpiarProductoParaEnviar(data);
+    const url = (cleanData as any).precio
+      ? `${RUTA}/productos/${data.id}`
+      : `${RUTA}/productos/configurable/${data.id}`;
 
     console.warn("Lo que mando al ACTUALIZAR: ", cleanData);
     try {
-      const res = await fetch(`${RUTA}/productos/${data.id}`, {
+      const res = await fetch(url, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -180,15 +227,12 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
         },
         body: JSON.stringify(cleanData),
       });
-
       const responseData = await res.json();
       if (!res.ok) {
         throw new Error(responseData.message);
       }
       await get().traerProductos();
-
       toast.success("Producto actualizado exitosamente");
-
       set({ loading: false });
     } catch (error: any) {
       const mensajeDelDev = "No se pudo actualizar el producto";
@@ -225,13 +269,55 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
       }
 
       await get().traerProductos();
-      toast.success("Ingrediente eliminado exitosamente");
+      toast.success("Producto eliminado exitosamente");
 
       set({ loading: false });
     } catch (error: any) {
       const mensajeDelDev = "No se pudo eliminar el producto";
       console.error(mensajeDelDev, error);
       toast.error(error.message || mensajeDelDev);
+      set({ loading: false });
+    }
+  },
+
+  subirExcel: async (file: File) => {
+    set({ loading: true });
+    const token = getTokenFromCookies();
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const res = await fetch(`${RUTA}/productos/subir-excel`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      const responseData = await res.json();
+
+      if (!res.ok) {
+        if (responseData.errors && Array.isArray(responseData.errors)) {
+          const errorMessages = responseData.errors.map(
+            (err: any) => `Fila ${err.row}: ${err.error}`
+          );
+          errorMessages.forEach((msg: string) => toast.error(msg));
+          return { success: false, errors: errorMessages };
+        }
+        throw new Error(responseData.message || "Error al subir el archivo.");
+      }
+      await get().traerProductos();
+      toast.success(
+        responseData.message || "Productos importados exitosamente."
+      );
+      return { success: true };
+    } catch (error: any) {
+      const mensajeDelDev = "Error al subir el archivo de Excel";
+      console.error(mensajeDelDev, error);
+      toast.error(error.message || mensajeDelDev);
+      return { success: false, errors: [error.message || mensajeDelDev] };
+    } finally {
       set({ loading: false });
     }
   },
