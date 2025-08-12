@@ -30,15 +30,17 @@ export default function Home() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    setLoading(true);
+    router.push("/dashboard");
 
-    try {
-      await loginAsync(email, password);
-    } catch (err: any) {
-      setError(err.message || "Ocurrió un error inesperado.");
-      setLoading(false); // <- importantísimo
-    }
+    // setError(null);
+    // setLoading(true);
+
+    // try {
+    //   await loginAsync(email, password);
+    // } catch (err: any) {
+    //   setError(err.message || "Ocurrió un error inesperado.");
+    //   setLoading(false); // <- importantísimo
+    // }
   };
 
   return (

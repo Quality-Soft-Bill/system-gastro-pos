@@ -5,7 +5,7 @@ export function getTokenFromCookies(): string | null {
 
   if (!token && typeof window !== "undefined") {
     //Si no lo encuentra redirecciona a /
-    window.location.href = "/";
+    // window.location.href = "/";
   }
 
   return token || null; //Lo devuelve
