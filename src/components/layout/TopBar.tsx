@@ -67,13 +67,53 @@ export default function TopBar() {
     { label: "Cuentas", href: "/cuentas", icon: CreditCardIcon },
     { label: "Caja", href: "/cierre-de-caja", icon: Box },
     { label: "Pedidos", href: "/pedidos", icon: Ticket },
+    // {
+    //   label: "Facturación electrónica",
+    //   action: () => {
+    //     const RUTA_POS = "https://gastro-pos.netlify.app/"; //RESTAURANTE
+    //     // const RUTA_POS = "https://localhost:3001/"; //RESTAURANTE
+    //     const RUTA_FACTURADOR = "https://quality-bill.netlify.app/"; //FACTURADOR
+    //     // const RUTA_FACTURADOR = "http://localhost:3000/"; //FACTURADOR
+    //     const token = getTokenNoRedirect();
+
+    //     if (!token) {
+    //       toast.error("No hay token");
+    //       return;
+    //     }
+
+    //     const nuevaVentana = window.open(
+    //       `${RUTA_FACTURADOR}/redireccion`,
+    //       "_blank"
+    //     );
+
+    //     // Listener para recibir mensaje de la ventana de facturación
+    //     const handleMessage = (event: MessageEvent) => {
+    //       if (event.origin !== RUTA_POS) return;
+
+    //       if (event.data?.token) {
+    //         document.cookie = `token=${event.data.token}; path=/; secure; samesite=strict`;
+    //         window.removeEventListener("message", handleMessage);
+    //         router.push("/dashboard");
+    //         nuevaVentana?.close();
+    //       }
+    //     };
+
+    //     window.addEventListener("message", handleMessage);
+
+    //     // Mandar token con delay para que la ventana cargue
+    //     setTimeout(() => {
+    //       nuevaVentana?.postMessage({ gastroToken: token }, RUTA_FACTURADOR);
+    //     }, 2000);
+    //   },
+    //   icon: ReceiptText,
+    // },
     {
       label: "Facturación electrónica",
       action: () => {
-        const RUTA_POS = "https://gastro-pos.netlify.app/"; //RESTAURANTE
-        // const RUTA_POS = "https://localhost:3001/"; //RESTAURANTE
-        const RUTA_FACTURADOR = "https://quality-bill.netlify.app/"; //FACTURADOR
-        // const RUTA_FACTURADOR = "http://localhost:3000/"; //FACTURADOR
+        const RUTA_POS = "https://gastro-pos.netlify.app/"; // RESTAURANTE
+        // const RUTA_POS = "https://localhost:3001/"; // RESTAURANTE
+        const RUTA_FACTURADOR = "https://quality-bill.netlify.app"; // FACTURADOR
+        // const RUTA_FACTURADOR = "http://localhost:3000/"; // FACTURADOR
         const token = getTokenNoRedirect();
 
         if (!token) {
@@ -81,10 +121,9 @@ export default function TopBar() {
           return;
         }
 
-        const nuevaVentana = window.open(
-          `${RUTA_FACTURADOR}/redireccion`,
-          "_blank"
-        );
+        // Abre directamente en /login
+        const nuevaVentana = window.open(`${RUTA_FACTURADOR}/login`, "_blank"); //POR AHORA NOMAS
+        // const nuevaVentana = window.open(`${RUTA_FACTURADOR}/redireccion`, "_blank");//POR AHORA NOMAS
 
         // Listener para recibir mensaje de la ventana de facturación
         const handleMessage = (event: MessageEvent) => {
