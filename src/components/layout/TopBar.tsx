@@ -53,7 +53,7 @@ export default function TopBar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  if (path === "/") return null;
+  if (path === "/" || path === "/terminos") return null;
 
   const routes: Route[] = [
     { label: "Dashboard", href: "/dashboard", icon: Home },

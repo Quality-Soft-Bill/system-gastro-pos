@@ -10,7 +10,7 @@ import {
 } from "../styles/colors";
 import { useAuthStore } from "../stores/authStore";
 import Spinner from "../components/feedback/Spinner";
-import { Eye, EyeClosed } from "lucide-react";
+import { Eye, EyeClosed, EyeOff } from "lucide-react";
 
 export default function Home() {
   const router = useRouter();
@@ -50,84 +50,112 @@ export default function Home() {
         style={{ backgroundColor: FONDO }}
       >
         <div
-          className="flex shadow-soft-lg rounded-[24px] overflow-hidden"
+          className="flex rounded-[24px] overflow-hidden shadow-[0_10px_40px_rgba(0,0,0,0.1)]"
           style={{ backgroundColor: FONDO_COMPONENTES }}
         >
-          {/* Imagen Izquierda */}
-          <div className="hidden md:block w-80 h-full relative">
+          {/* Imagen izquierda */}
+          <div className="hidden md:block w-[320px] h-auto">
             <img
               src="https://images.unsplash.com/photo-1590846406792-0adc7f938f1d?q=80&w=685&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-              alt="Imagen Representativa"
+              alt="login"
               className="w-full h-full object-cover"
             />
           </div>
 
-          {/* Formulario Derecha */}
-          <div className="p-8 w-96 flex flex-col justify-center">
-            <h2 className="text-2xl font-semibold text-gray-900 text-center mb-8">
-              Bienvenido
-            </h2>
-            <form onSubmit={handleSubmit} className="space-y-6">
+          {/* Formulario */}
+          <div className="p-8 w-[420px] flex flex-col justify-center">
+            <h1 className="text-[28px] font-semibold text-[#333] text-center mb-[2px]">
+              Gastro POS
+            </h1>
+
+            <div className="flex flex-col items-center justify-center mb-8 gap-2">
+              <span className="text-[14px] text-[#666]">
+                Desarrollado por Quality Soft Service
+              </span>
+              <img
+                src="icon.png"
+                alt="Logo"
+                className="w-[30px] h-[30px] object-contain"
+              />
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-7">
               <div>
-                <label className="block text-base font-medium text-gray-600 mb-2">
+                <label
+                  className="block text-[16px] font-medium text-[#555] mb-2.5"
+                  htmlFor="email"
+                >
                   Usuario
                 </label>
                 <input
+                  id="email"
                   type="text"
                   placeholder="nombre@lacava.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="h-10 w-full px-4 border rounded-[25px] text-sm text-gray-900 box-border"
+                  required
+                  className="w-full h-[48px] px-[18px] rounded-[25px] text-[15px] text-[#2A2A2A] box-border"
                   style={{
-                    borderColor: ORANGE,
+                    border: `1px solid ${ORANGE}`,
                     backgroundColor: COLOR_INPUT_BG,
                   }}
-                  required
                 />
               </div>
 
-              <div>
-                <label className="block text-base font-medium text-gray-600 mb-2">
+              <div className="relative">
+                <label
+                  className="block text-[16px] font-medium text-[#555] mb-2.5"
+                  htmlFor="password"
+                >
                   Contraseña
                 </label>
-                <div className="relative">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="h-10 w-full px-4 pr-10 border rounded-[25px] text-sm text-gray-900 box-border"
-                    style={{
-                      borderColor: ORANGE,
-                      backgroundColor: COLOR_INPUT_BG,
-                    }}
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword((prev) => !prev)}
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-600 hover:text-gray-800 focus:outline-none"
-                  >
-                    {showPassword ? <Eye size={20} /> : <EyeClosed size={20} />}
-                  </button>
-                </div>
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  className="w-full h-[48px] px-[18px] pr-[40px] rounded-[25px] text-[15px] text-[#2A2A2A] box-border"
+                  style={{
+                    border: `1px solid ${ORANGE}`,
+                    backgroundColor: COLOR_INPUT_BG,
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  title={
+                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                  }
+                  className="absolute right-4 top-14.5 transform -translate-y-1/2 text-[20px] text-orange-500 flex items-center justify-center w-6 h-6 cursor-pointer"
+                  style={{ color: ORANGE }}
+                >
+                  {showPassword ? <Eye size={20} /> : <EyeOff size={20} />}
+                </button>
               </div>
 
               <button
                 type="submit"
-                className="w-full h-10 mt-2 rounded-[25px] font-medium text-sm shadow-soft-md hover:shadow-soft-md-h transition-shadow flex items-center justify-center disabled:opacity-50"
-                style={{
-                  backgroundColor: ORANGE,
-                  color: "#ffffff",
-                }}
+                className="w-full h-[46px] mt-3 rounded-[25px] font-semibold text-[16px] text-white cursor-pointer shadow-[0_4px_10px_rgba(0,0,0,0.1)] transition-shadow hover:shadow-[0_6px_14px_rgba(0,0,0,0.15)] border-none"
+                style={{ backgroundColor: ORANGE }}
               >
                 Ingresar
               </button>
 
               {error && (
-                <p className="text-sm text-red-500 text-center mt-2">{error}</p>
+                <p className="text-red-600 text-center mt-4 text-sm">{error}</p>
               )}
             </form>
+
+            <div className="mt-6 text-center">
+              <a
+                onClick={() => router.push("/terminos")}
+                className="text-[14px] text-orange-500 underline cursor-pointer select-none"
+              >
+                Términos y Condiciones
+              </a>
+            </div>
           </div>
         </div>
       </div>

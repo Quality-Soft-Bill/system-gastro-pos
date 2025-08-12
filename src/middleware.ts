@@ -5,7 +5,7 @@ import type { NextRequest } from "next/server";
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  if (pathname === "/") return NextResponse.next();
+  if (pathname === "/" || pathname === "/terminos") return NextResponse.next();
 
   const token = request.cookies.get("token")?.value;
 
