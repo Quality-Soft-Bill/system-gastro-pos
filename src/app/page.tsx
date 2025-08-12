@@ -11,6 +11,7 @@ import {
 import { useAuthStore } from "../stores/authStore";
 import Spinner from "../components/feedback/Spinner";
 import { Eye, EyeClosed, EyeOff } from "lucide-react";
+import Image from "next/image";
 
 export default function Home() {
   const router = useRouter();
@@ -73,7 +74,7 @@ export default function Home() {
                 Desarrollado por Quality Soft Service
               </span>
               <img
-                src="icon.png"
+                src="https://qualitysoft.netlify.app/_next/image/?url=%2Fimages%2FLOGO%20QUALITY%20REDONDO.png&w=64&q=75"
                 alt="Logo"
                 className="w-[30px] h-[30px] object-contain"
               />
