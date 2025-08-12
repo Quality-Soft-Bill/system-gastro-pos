@@ -1,13 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   Home,
   Settings,
   Users,
-  Menu,
-  Layers,
   Search,
   Bell,
   User,
@@ -20,26 +18,28 @@ import {
   CreditCardIcon,
   Ticket,
   ReceiptText,
-  PersonStandingIcon,
-  UserRound,
-  FilePenLine,
   Box,
 } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useAuthStore } from "@/stores/authStore";
-import { useRouter } from "next/navigation";
 import { getTokenFromCookies } from "@/helpers/cookies";
 import toast from "react-hot-toast";
+import { getTokenNoRedirect } from "@/helpers/getTokenSinRedireccion";
+
+// Tipos para rutas
+type Route =
+  | { label: string; href: string; icon: any; external?: boolean }
+  | { label: string; action: () => void; icon: any; external?: boolean };
 
 export default function TopBar() {
   const router = useRouter();
   const { user } = useAuthStore();
-
   const path = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const logout = useAuthStore((state) => state.logout);
 
+  // Cerrar menú si se hace click fuera
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -55,7 +55,7 @@ export default function TopBar() {
 
   if (path === "/") return null;
 
-  const routes = [
+  const routes: Route[] = [
     { label: "Dashboard", href: "/dashboard", icon: Home },
     { label: "Mesas", href: "/mesas", icon: Table },
     { label: "Categorias", href: "/categorias", icon: Pizza },
@@ -69,9 +69,43 @@ export default function TopBar() {
     { label: "Pedidos", href: "/pedidos", icon: Ticket },
     {
       label: "Facturación electrónica",
-      href: `https://quality-bill.netlify.app/redireccion/`,
+      action: () => {
+        const RUTA_POS = "https://gastro-pos.netlify.app/"; //RESTAURANTE
+        // const RUTA_POS = "https://localhost:3001/"; //RESTAURANTE
+        const RUTA_FACTURADOR = "https://quality-bill.netlify.app/"; //FACTURADOR
+        // const RUTA_FACTURADOR = "http://localhost:3000/"; //FACTURADOR
+        const token = getTokenNoRedirect();
+
+        if (!token) {
+          toast.error("No hay token");
+          return;
+        }
+
+        const nuevaVentana = window.open(
+          `${RUTA_FACTURADOR}/redireccion`,
+          "_blank"
+        );
+
+        // Listener para recibir mensaje de la ventana de facturación
+        const handleMessage = (event: MessageEvent) => {
+          if (event.origin !== RUTA_POS) return;
+
+          if (event.data?.token) {
+            document.cookie = `token=${event.data.token}; path=/; secure; samesite=strict`;
+            window.removeEventListener("message", handleMessage);
+            router.push("/dashboard");
+            nuevaVentana?.close();
+          }
+        };
+
+        window.addEventListener("message", handleMessage);
+
+        // Mandar token con delay para que la ventana cargue
+        setTimeout(() => {
+          nuevaVentana?.postMessage({ gastroToken: token }, RUTA_FACTURADOR);
+        }, 2000);
+      },
       icon: ReceiptText,
-      external: true,
     },
   ];
 
@@ -87,48 +121,57 @@ export default function TopBar() {
         <span className="text-xl font-bold tracking-wide">Gastro POS</span>
 
         <nav className="flex items-center space-x-4">
-          {routes.map(({ label, href, icon: Icon, external }) => {
-            if (external) {
+          {routes.map((route) => {
+            if ("action" in route) {
+              // Botón con action
+              return (
+                <button
+                  key={route.label}
+                  onClick={route.action}
+                  className="group relative"
+                  title={route.label}
+                >
+                  <div className="p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 text-white group-hover:text-orange-500">
+                    <route.icon size={20} />
+                  </div>
+                </button>
+              );
+            }
+
+            if (route.external) {
+              // Enlace externo
               return (
                 <a
-                  key={href}
-                  href={href}
+                  key={route.href}
+                  href={route.href}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="group relative"
                 >
-                  <div
-                    className={`p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110
-                  text-white
-                  group-hover:text-orange-500`}
-                    title={label}
-                  >
-                    <Icon size={20} />
+                  <div className="p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 text-white group-hover:text-orange-500">
+                    <route.icon size={20} />
                   </div>
-                  <span className="absolute bottom-0 transform translate-y-full left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 bg-black text-white text-xs rounded py-1 px-2 whitespace-nowrap z-10 transition-opacity">
-                    {label}
-                  </span>
                 </a>
               );
             }
 
-            const active = path.startsWith(href);
+            // Enlace interno
+            const active = path.startsWith(route.href);
             return (
-              <Link key={href} href={href} className="group relative">
+              <Link
+                key={route.href}
+                href={route.href}
+                className="group relative"
+              >
                 <div
-                  className={`p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110
-                  ${
+                  className={`p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 ${
                     active
                       ? "bg-white bg-opacity-10 text-orange-500"
                       : "text-white"
-                  }
-                  group-hover:text-orange-500`}
+                  } group-hover:text-orange-500`}
                 >
-                  <Icon size={20} />
+                  <route.icon size={20} />
                 </div>
-                <span className="absolute bottom-0 transform translate-y-full left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 bg-black text-white text-xs rounded py-1 px-2 whitespace-nowrap z-10 transition-opacity">
-                  {label}
-                </span>
               </Link>
             );
           })}
@@ -152,9 +195,6 @@ export default function TopBar() {
             >
               <Icon size={20} />
             </button>
-            <span className="absolute bottom-0 transform translate-y-full left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 bg-black text-white text-xs rounded py-1 px-2 whitespace-nowrap z-10 transition-opacity">
-              {title}
-            </span>
           </div>
         ))}
 

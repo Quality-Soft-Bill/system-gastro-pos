@@ -1,5 +1,4 @@
 // src/stores/authStore.ts
-import { RUTA } from "@/helpers/rutas";
 import toast from "react-hot-toast";
 import { create } from "zustand";
 import Cookies from "js-cookie";
@@ -27,6 +26,8 @@ type AuthState = {
   loginAsync: (username: string, password: string) => Promise<void>;
   initializeAuth: () => void;
 };
+
+const RUTA = process.env.API_EMPRESA_URL;
 
 export const useAuthStore = create<AuthState>((set, get) => {
   return {
