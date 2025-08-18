@@ -317,7 +317,7 @@ export default function TerminosYCondiciones() {
           }}
         >
           <li>
-            <strong>Correo electrónico:</strong> envios@qualitysoftservice.com
+            <strong>Correo electrónico:</strong> soporte@qualitysoftservices.com
           </li>
           <li>
             <strong>Teléfono:</strong> +57 310-3188070
@@ -328,32 +328,6 @@ export default function TerminosYCondiciones() {
           Gracias por confiar en "Quality Soft Service" para sus necesidades en
           el sector constructor. Su privacidad es nuestra prioridad.
         </p>
-
-        {/* <button
-          style={{
-            backgroundColor: '#00A7E1',
-            color: 'white',
-            width: 112,
-            height: 32,
-            marginTop: 40,
-            padding: '0 16px',
-            fontWeight: 600,
-            borderRadius: 9999,
-            fontSize: 12,
-            lineHeight: '14.63px',
-            cursor: 'pointer',
-            border: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            transition: 'background-color 0.3s ease'
-          }}
-          onClick={() => navigate('/')}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#008ec1')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#00A7E1')}
-        >
-          Aceptar
-        </button> */}
       </div>
     </div>
   );

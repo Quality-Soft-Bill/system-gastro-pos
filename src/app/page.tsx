@@ -11,7 +11,9 @@ import {
 import { useAuthStore } from "../stores/authStore";
 import Spinner from "../components/feedback/Spinner";
 import { Eye, EyeClosed, EyeOff } from "lucide-react";
+import icon from "../assets/icon.png";
 import Image from "next/image";
+import Checkbox from "@/components/ui/CheckBox";
 
 export default function Home() {
   const router = useRouter();
@@ -22,6 +24,7 @@ export default function Home() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(true);
 
   useEffect(() => {
     if (isAuthenticated && !loading) {
@@ -55,7 +58,7 @@ export default function Home() {
           style={{ backgroundColor: FONDO_COMPONENTES }}
         >
           {/* Imagen izquierda */}
-          <div className="hidden md:block w-[320px] h-auto">
+          <div className="hidden md:block w-[320px] h-auto relative">
             <img
               src="https://images.unsplash.com/photo-1590846406792-0adc7f938f1d?q=80&w=685&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
               alt="login"
@@ -65,19 +68,28 @@ export default function Home() {
 
           {/* Formulario */}
           <div className="p-8 w-[420px] flex flex-col justify-center">
-            <h1 className="text-[28px] font-semibold text-[#333] text-center mb-[2px]">
+            <h1 className="text-[28px] font-semibold text-[#333] text-center">
               Gastro POS
             </h1>
 
-            <div className="flex flex-col items-center justify-center mb-8 gap-2">
+            <div className="flex flex-col items-center justify-center gap-2 mb-4">
               <span className="text-[14px] text-[#666]">
-                Desarrollado por Quality Soft Service
+                Construya con liquidez. Facture con Quality
               </span>
-              <img
-                src="https://qualitysoft.netlify.app/_next/image/?url=%2Fimages%2FLOGO%20QUALITY%20REDONDO.png&w=64&q=75"
+              <Image
+                src={icon}
                 alt="Logo"
-                className="w-[30px] h-[30px] object-contain"
+                width={30}
+                height={30}
+                className="object-contain"
               />
+              {/* <Image
+                src={icon}
+                alt="Logo"
+                width={30}
+                height={30}
+                className="object-contain"
+              /> */}
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-7">
@@ -138,7 +150,10 @@ export default function Home() {
 
               <button
                 type="submit"
-                className="w-full h-[46px] mt-3 rounded-[25px] font-semibold text-[16px] text-white cursor-pointer shadow-[0_4px_10px_rgba(0,0,0,0.1)] transition-shadow hover:shadow-[0_6px_14px_rgba(0,0,0,0.15)] border-none"
+                disabled={!acceptedTerms}
+                className={`w-full h-[46px] mt-3 rounded-[25px] font-semibold text-[16px] text-white cursor-pointer shadow-[0_4px_10px_rgba(0,0,0,0.1)] transition-shadow hover:shadow-[0_6px_14px_rgba(0,0,0,0.15)] border-none ${
+                  !acceptedTerms ? "opacity-50 cursor-not-allowed" : ""
+                }`}
                 style={{ backgroundColor: ORANGE }}
               >
                 Ingresar
@@ -149,13 +164,33 @@ export default function Home() {
               )}
             </form>
 
-            <div className="mt-6 text-center">
-              <a
-                onClick={() => router.push("/terminos")}
-                className="text-[14px] text-orange-500 underline cursor-pointer select-none"
+            {/* Checkbox Aceptar Términos */}
+            <div className="flex items-center gap-2 mt-4  justify-center mb-4">
+              <Checkbox
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e)}
+              />
+              <label
+                htmlFor="acceptTerms"
+                className="text-[14px] text-[#555] select-none"
               >
-                Términos y Condiciones
-              </a>
+                Acepto los{" "}
+                <span
+                  onClick={() => router.push("/terminos")}
+                  className="text-orange-500 underline cursor-pointer"
+                >
+                  Términos y Condiciones
+                </span>
+              </label>
+            </div>
+            {/* <p className="text-[12px] text-[#999] text-center mt-6">
+              Construya con liquidez. Facture con Quality
+            </p> */}
+
+            <div className="flex flex-col items-center justify-center gap-2">
+              <p className="text-[12px] text-[#999] text-center">
+                Desarrollado por Quality Soft Service
+              </p>
             </div>
           </div>
         </div>
