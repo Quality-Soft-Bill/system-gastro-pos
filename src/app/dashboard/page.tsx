@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { FONDO, FONDO_COMPONENTES, ORANGE } from "@/styles/colors";
+import InstallationSection from "@/features/InstalationSection";
 const dashboardItems = [
   {
     label: "Gestión de Usuarios",
@@ -168,6 +169,7 @@ export default function AdminDashboardPage() {
           }
         })}
       </div>
+      <InstallationSection />
     </div>
   );
 }
