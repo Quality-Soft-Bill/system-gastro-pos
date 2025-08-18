@@ -20,8 +20,8 @@ type IngredientesState = {
   loading: boolean;
   ingredientes: IIngredientes[];
   traerIngredientes: () => Promise<void>;
-  crearIngrediente: (data: IIngredientesFormData) => Promise<void>;
-  actualizarIngrediente: (data: IIngredientesFormData) => Promise<void>;
+  crearIngrediente: (data: IIngredientesFormData) => Promise<boolean>;
+  actualizarIngrediente: (data: IIngredientesFormData) => Promise<boolean>;
   eliminarIngrediente: (id: string) => Promise<void>;
   subirExcel: (file: File) => Promise<{ success: boolean; errors?: string[] }>;
 };
@@ -113,11 +113,13 @@ export const useIngredientesStore = create<IngredientesState>((set, get) => ({
 
       set({ loading: false });
       toast.success("Ingrediente creado exitosamente");
+      return true;
     } catch (error: any) {
       const mensajeDelDev = "No se pudo crear el ingrediente";
       console.error(mensajeDelDev, error);
       toast.error(error.message || mensajeDelDev);
       set({ loading: false });
+      return false;
     }
   },
 
@@ -145,11 +147,13 @@ export const useIngredientesStore = create<IngredientesState>((set, get) => ({
       toast.success("Ingrediente actualizado exitosamente");
 
       set({ loading: false });
+      return true;
     } catch (error: any) {
       const mensajeDelDev = "No se pudo actualizar el ingrediente";
       console.error(mensajeDelDev, error);
       toast.error(error.message || mensajeDelDev);
       set({ loading: false });
+      return false;
     }
   },
 

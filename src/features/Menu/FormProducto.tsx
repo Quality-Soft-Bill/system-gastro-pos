@@ -10,7 +10,8 @@ import SimpleSelect from "@/components/ui/SimpleSelect";
 import Checkbox from "@/components/ui/CheckBox";
 import InputImagen from "@/components/ui/InputImagen";
 import { useSubidaDeImagenes } from "@/stores/subidaDeImagenes";
-import { Producto } from "@/stores/productosStore";
+import { Producto, useProductosStore } from "@/stores/productosStore";
+import Spinner from "@/components/feedback/Spinner";
 
 export type IReceta = {
   ingrediente_id: string;
@@ -67,8 +68,8 @@ export type IFormProducto = IFormProductoSimple | IFormProductoConfigurable;
 
 //Para arreglar la forma en la que se traen los datos del back
 const mapProductoFromBack = (productoBack: any): IFormProducto => {
-  if (productoBack.tipo === "simple") {
-    // Mapea producto simple
+  const esSimple = !productoBack.opciones; // si no tiene opciones, asumimos simple
+  if (esSimple) {
     return {
       id: productoBack.id,
       categoria_id: productoBack.categoria_id,
@@ -85,7 +86,6 @@ const mapProductoFromBack = (productoBack: any): IFormProducto => {
       tipo: "simple",
     };
   } else {
-    // Producto configurable
     return {
       id: productoBack.id,
       categoria_id: productoBack.categoria_id,
@@ -121,16 +121,16 @@ interface ModalFormProps {
   isOpen: boolean;
   producto: Producto | null;
   onClose: () => void;
-  onSave: (data: IFormProducto) => void | Promise<void>;
 }
 
 const FormProducto: React.FC<ModalFormProps> = ({
   isOpen,
   producto,
   onClose,
-  onSave,
 }) => {
   const { subirImagen } = useSubidaDeImagenes();
+  const { crearProducto, actualizarProducto, loading } = useProductosStore();
+
   const { fetchCategorias, selectCategorias } = useCategoriasStore();
   const { traerIngredientes, ingredientes } = useIngredientesStore();
 
@@ -197,34 +197,20 @@ const FormProducto: React.FC<ModalFormProps> = ({
   }, []);
 
   useEffect(() => {
-    console.log("Producto front; ", producto);
+    // console.log("Producto FRONT FORM; ", producto);
   }, [producto]);
 
   useEffect(() => {
     if (producto) {
-      if (producto.tipo === "simple") {
-        setTipoProducto("SIMPLE");
-        setFormDataSimple(mapProductoFromBack(producto) as IFormProductoSimple);
-        setFormDataConfigurable({
-          id: "",
-          categoria_id: "",
-          imagen: null,
-          nombre: "",
-          descripcion: "",
-          precio_base: "",
-          imagen_url: "",
-          activo: true,
-          iva: false,
-          ic: false,
-          inc: false,
-          opciones: [],
-          tipo: "configurable",
-        });
-      } else {
+      const esConfigurable =
+        !!producto.opciones && producto.opciones.length > 0;
+
+      if (esConfigurable) {
         setTipoProducto("CONFIGURABLE");
         setFormDataConfigurable(
           mapProductoFromBack(producto) as IFormProductoConfigurable
         );
+        // Reset form simple
         setFormDataSimple({
           id: "",
           categoria_id: "",
@@ -240,8 +226,28 @@ const FormProducto: React.FC<ModalFormProps> = ({
           receta: [],
           tipo: "simple",
         });
+      } else {
+        setTipoProducto("SIMPLE");
+        setFormDataSimple(mapProductoFromBack(producto) as IFormProductoSimple);
+        // Reset form configurable
+        setFormDataConfigurable({
+          id: "",
+          categoria_id: "",
+          imagen: null,
+          nombre: "",
+          descripcion: "",
+          precio_base: "",
+          imagen_url: "",
+          activo: true,
+          iva: false,
+          ic: false,
+          inc: false,
+          opciones: [],
+          tipo: "configurable",
+        });
       }
     } else {
+      // Default si no hay producto
       setTipoProducto("SIMPLE");
       setFormDataSimple({
         id: "",
@@ -343,6 +349,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
     }
 
     setErrors(newErrors);
+    // console.log(newErrors);
     if (Object.values(newErrors).some(Boolean)) {
       toast.error("Por favor completa todos los campos requeridos.");
       return;
@@ -372,9 +379,18 @@ const FormProducto: React.FC<ModalFormProps> = ({
       delete finalData.imagen;
     }
 
-    onSave(finalData);
-    handleCancel();
-    // onClose();
+    let respuesta = false;
+    if (producto) {
+      respuesta = await actualizarProducto(finalData);
+    } else {
+      respuesta = await crearProducto(finalData);
+    }
+
+    if (respuesta) {
+      handleCancel();
+    } else {
+      return;
+    }
   };
 
   const handleSimpleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -692,7 +708,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
           {tipoProducto === "SIMPLE" ? (
             <>
               <InputField
-                label="Precio"
+                label="Precio DE EL SIMPLE"
                 name="precio"
                 type="number"
                 value={formDataSimple.precio ?? ""}
@@ -902,6 +918,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
           )}
 
           <InputImagen
+            imagenUrl={formDataSimple.imagen_url}
             setArchivo={(value) => {
               if (tipoProducto === "SIMPLE") {
                 setFormDataSimple((prev) => ({ ...prev, imagen: value }));
@@ -928,6 +945,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
             />
           </footer>
         </form>
+        {loading && <Spinner />}
       </div>
     </div>
   );

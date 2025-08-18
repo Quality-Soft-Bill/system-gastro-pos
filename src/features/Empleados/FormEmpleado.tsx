@@ -9,6 +9,8 @@ import { useEstablecimientosStore } from "@/stores/establecimientosStore";
 import { useRolesStore } from "@/stores/rolesStore";
 import Checkbox from "@/components/ui/CheckBox";
 import { useConfirm } from "@/components/feedback/confirmModal";
+import { useEmpleadosStore } from "@/stores/empleadosStore";
+import Spinner from "@/components/feedback/Spinner";
 
 export type EmpleadoFormData = {
   id?: string;
@@ -27,7 +29,6 @@ interface ModalFormProps {
   isOpen: boolean;
   empleado?: EmpleadoFormData;
   onClose: () => void;
-  onSave: (data: EmpleadoFormData) => void | Promise<void>;
 }
 
 interface Errors {
@@ -43,10 +44,9 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
   isOpen,
   empleado,
   onClose,
-  onSave,
 }) => {
   const confirm = useConfirm();
-
+  const { crearEmpleado, actualizarEmpleado, loading } = useEmpleadosStore();
   const { fetchEstablecimientos, establecimientos } =
     useEstablecimientosStore();
   const { fetchRoles, roles } = useRolesStore();
@@ -116,7 +116,7 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
     setFormData((prev) => ({ ...prev, ...updatedFields }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     // Validación básica
     const newErrors: Errors = {
@@ -152,8 +152,19 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
       rolName: rolSeleccionado.nombre,
     };
 
-    onSave(dataConRolId);
-    onClose();
+    //===========
+    let respuesta = false;
+    if (empleado) {
+      respuesta = await actualizarEmpleado(dataConRolId);
+    } else {
+      respuesta = await crearEmpleado(dataConRolId);
+    }
+
+    if (respuesta) {
+      handleCancel();
+    } else {
+      return;
+    }
   };
 
   const handlePasswordFocus = async () => {
@@ -174,6 +185,18 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
   };
 
   const handleCancel = () => {
+    setFormData({
+      id: "",
+      establecimiento_id: "",
+      rol_id: "",
+      nombre: "",
+      password: "",
+      apellido: "",
+      username: "",
+      activo: true,
+      created_at: "",
+      updated_at: "",
+    });
     onClose();
   };
 
@@ -289,6 +312,7 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
             />
           </footer>
         </form>
+        {loading && <Spinner />}
       </div>
     </div>
   );

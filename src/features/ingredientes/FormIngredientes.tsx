@@ -7,14 +7,16 @@ import BotonRestaurante from "@/components/ui/Boton";
 import SimpleSelect from "@/components/ui/SimpleSelect";
 import { useDatosExtraStore } from "@/stores/datosExtraStore";
 import SelectConSearch from "@/components/ui/SelectConSearch";
+import { useIngredientesStore } from "@/stores/ingredientesStore";
+import Spinner from "@/components/feedback/Spinner";
 
 export type IIngredientesFormData = {
   id?: string;
   nombre: string;
   unidad_medida: string;
-  stock_actual: number; 
-  stock_minimo: number; 
-  costo_unitario: number; 
+  stock_actual: number;
+  stock_minimo: number;
+  costo_unitario: number;
   observaciones: string;
 };
 
@@ -22,7 +24,7 @@ interface ModalFormProps {
   isOpen: boolean;
   ingrediente?: IIngredientesFormData;
   onClose: () => void;
-  onSave: (data: IIngredientesFormData) => void | Promise<void>;
+  // onSave: (data: IIngredientesFormData) => void | Promise<void>;
 }
 
 interface Errors {
@@ -38,9 +40,11 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
   isOpen,
   ingrediente,
   onClose,
-  onSave,
+  // onSave,
 }) => {
   const { fetchUnidadesDeMedida, unidadesDeMedida } = useDatosExtraStore();
+  const { actualizarIngrediente, crearIngrediente, loading } =
+    useIngredientesStore();
   // Estado inicial, usa datos existentes o defaults
   const [formData, setFormData] = useState<IIngredientesFormData>({
     id: "",
@@ -108,7 +112,7 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     // Validación básica
@@ -116,20 +120,41 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
       unidad_medida: formData.unidad_medida === "",
       nombre: formData.nombre.trim() === "",
       stock_actual: Number(formData.stock_actual) <= 0,
-      stock_minimo: Number(formData.stock_actual) <= 0,
-      costo_unitario: Number(formData.stock_actual) <= 0,
+      stock_minimo: Number(formData.stock_minimo) <= 0,
+      costo_unitario: Number(formData.costo_unitario) <= 0,
       observaciones: formData.observaciones.trim() === "",
     };
     setErrors(newErrors);
+
     if (Object.values(newErrors).some(Boolean)) {
       toast.error("Por favor completa todos los campos requeridos.");
       return;
     }
-    onSave(formData);
-    onClose();
+
+    let respuesta = false;
+    if (ingrediente) {
+      respuesta = await actualizarIngrediente(formData);
+    } else {
+      respuesta = await crearIngrediente(formData);
+    }
+
+    if (respuesta) {
+      handleCancel();
+    } else {
+      return;
+    }
   };
 
   const handleCancel = () => {
+    setFormData({
+      id: "",
+      nombre: "",
+      unidad_medida: "",
+      stock_actual: 0,
+      stock_minimo: 0,
+      costo_unitario: 0,
+      observaciones: "",
+    });
     onClose();
   };
 
@@ -216,6 +241,7 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
             />
           </footer>
         </form>
+        {loading && <Spinner />}
       </div>
     </div>
   );

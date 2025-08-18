@@ -17,8 +17,6 @@ export default function Menu() {
   const {
     traerProductos,
     productos,
-    crearProducto,
-    actualizarProducto,
     eliminarProducto,
     traerProductoPorID,
     subirExcel,
@@ -51,15 +49,6 @@ export default function Menu() {
   const handleOpenNuevoProducto = () => {
     setProducto(null);
     setIsFormOpen(true);
-  };
-
-  const handleSaveProducto = async (data: IFormProducto) => {
-    const isEditing = Boolean(data.id);
-    if (isEditing) {
-      actualizarProducto(data);
-    } else {
-      crearProducto(data);
-    }
   };
 
   const handleDeleteProducto = async (productoId: string | undefined) => {
@@ -196,7 +185,6 @@ export default function Menu() {
       <FormProducto
         isOpen={isFormOpen}
         onClose={handleCloseForm}
-        onSave={handleSaveProducto}
         producto={producto}
       />
       <ExcelUploaderModal

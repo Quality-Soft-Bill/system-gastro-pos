@@ -12,6 +12,7 @@ import { useConfirm } from "@/components/feedback/confirmModal";
 import InputField from "@/components/ui/InputField";
 import InputImagen from "@/components/ui/InputImagen";
 import { useSubidaDeImagenes } from "@/stores/subidaDeImagenes";
+import Spinner from "@/components/feedback/Spinner";
 
 export default function AdminCategoriaManagementPage() {
   const confirm = useConfirm();
@@ -305,6 +306,7 @@ export default function AdminCategoriaManagementPage() {
               />
             </footer>
           </div>
+          {categoriasLoading && <Spinner />}
         </div>
       )}
     </div>

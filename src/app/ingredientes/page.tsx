@@ -11,9 +11,6 @@ import { useIngredientesStore } from "@/stores/ingredientesStore";
 import { Edit, Table, Trash2, Upload } from "lucide-react";
 import Spinner from "@/components/feedback/Spinner";
 import ExcelUploaderModal from "@/components/modals/ExcelUploaderModal";
-import ImportarArchivos from "@/components/ui/ImportarArchivo";
-import toast from "react-hot-toast";
-
 interface Ingrediente {
   id: string;
   nombre: string;
@@ -28,9 +25,7 @@ export default function Ingredientes() {
   const {
     traerIngredientes,
     ingredientes,
-    crearIngrediente,
     eliminarIngrediente,
-    actualizarIngrediente,
     subirExcel,
     loading,
   } = useIngredientesStore();
@@ -72,15 +67,6 @@ export default function Ingredientes() {
 
     if (confirmado) {
       eliminarIngrediente(ingredienteID);
-    }
-  };
-
-  const handleGuardarIngrediente = async (data: IIngredientesFormData) => {
-    const isEditing = Boolean(data.id);
-    if (isEditing) {
-      actualizarIngrediente(data);
-    } else {
-      crearIngrediente(data);
     }
   };
 
@@ -224,7 +210,7 @@ export default function Ingredientes() {
       <FormIngredientes
         isOpen={modalVisible}
         onClose={handleCloseForm}
-        onSave={handleGuardarIngrediente}
+        // onSave={handleGuardarIngrediente}
         ingrediente={
           selectedId
             ? ingredientes.find((ingr) => ingr.id === selectedId)

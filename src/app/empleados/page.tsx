@@ -13,14 +13,8 @@ import toast from "react-hot-toast";
 export default function Empleados() {
   const confirm = useConfirm();
 
-  const {
-    traerEmpleados,
-    empleados,
-    crearEmpleado,
-    actualizarEmpleado,
-    eliminarEmpleados,
-    loading,
-  } = useEmpleadosStore();
+  const { traerEmpleados, empleados, eliminarEmpleados, loading } =
+    useEmpleadosStore();
   const [search, setSearch] = useState<string>("");
   const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
   const [selectedId, setSelectedId] = useState<string>("");
@@ -42,14 +36,14 @@ export default function Empleados() {
     setIsFormOpen(false);
     setSelectedId("");
   };
-  const handleSaveEmpleado = async (data: EmpleadoFormData) => {
-    const isEditing = Boolean(data.id);
-    if (isEditing) {
-      actualizarEmpleado(data);
-    } else {
-      crearEmpleado(data);
-    }
-  };
+  // const handleSaveEmpleado = async (data: EmpleadoFormData) => {
+  //   const isEditing = Boolean(data.id);
+  //   if (isEditing) {
+  //     actualizarEmpleado(data);
+  //   } else {
+  //     crearEmpleado(data);
+  //   }
+  // };
 
   const handleEliminarEmpleado = async (id: string) => {
     const confirmado = await confirm({
@@ -150,13 +144,10 @@ export default function Empleados() {
           ))}
         </div>
       )}
-      {/* {loading && <Spinner />} */}
+      {loading && <Spinner />}
       <FormEmpleadoRestaurante
         isOpen={isFormOpen}
         onClose={handleCloseForm}
-        onSave={(data) => {
-          handleSaveEmpleado(data);
-        }}
         empleado={
           selectedId
             ? empleados.find((emp) => emp.id === selectedId)

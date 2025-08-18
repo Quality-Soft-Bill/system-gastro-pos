@@ -11,28 +11,43 @@ const InputImagen: React.FC<InputImagenProps> = ({ setArchivo, imagenUrl }) => {
     imagenUrl || null
   );
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const inputId = useId(); // Genera un ID único para esta instancia
+  const inputId = `input-imagen-${useId()}`; // Garantiza que el ID sea válido
 
-  // Si cambia la imagenUrl de props, actualizamos la previsualización
+  // Actualiza la previsualización si cambia la prop imagenUrl
   useEffect(() => {
-    if (imagenUrl) {
-      setPreviewUrl(imagenUrl);
-    }
+    setPreviewUrl(imagenUrl || null);
   }, [imagenUrl]);
+
+  // Limpiar URL temporal al desmontar o cambiar imagen
+  useEffect(() => {
+    return () => {
+      if (previewUrl && previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = event.target.files?.[0] || null;
+
     if (selectedFile) {
       setArchivo(selectedFile);
-      // Actualizamos la URL de la previsualización con el objeto URL
+
+      // Limpiar URL previa si existía
+      if (previewUrl && previewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(previewUrl);
+      }
+
+      // Crear nueva URL de previsualización
       setPreviewUrl(URL.createObjectURL(selectedFile));
+    } else {
+      setArchivo(null);
+      setPreviewUrl(imagenUrl || null);
     }
   };
 
   const handleImageClick = () => {
-    if (previewUrl) {
-      setIsModalOpen(true);
-    }
+    if (previewUrl) setIsModalOpen(true);
   };
 
   return (
@@ -60,7 +75,7 @@ const InputImagen: React.FC<InputImagenProps> = ({ setArchivo, imagenUrl }) => {
             onClick={handleImageClick}
             src={previewUrl}
             alt="Preview"
-            className="object-cover w-full h-full"
+            className="object-cover w-full h-full cursor-pointer"
           />
         ) : (
           <span className="text-gray-500">Sin imagen</span>
@@ -70,7 +85,7 @@ const InputImagen: React.FC<InputImagenProps> = ({ setArchivo, imagenUrl }) => {
       {/* Modal de imagen ampliada */}
       {isModalOpen && previewUrl && (
         <div
-          className="fixed inset-0 flex items-center justify-center z-50"
+          className="fixed inset-0 flex items-center justify-center z-50 bg-black/50"
           onClick={() => setIsModalOpen(false)}
         >
           <div className="relative max-w-3xl h-[80%]">

@@ -105,22 +105,28 @@ const FormProveedores: React.FC<ModalFormProps> = ({
   };
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+
     // Validación básica
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/; // Validación básica de email
     const newErrors: Errors = {
       nombre: formData.nombre.trim() === "",
       contacto: formData.contacto.trim() === "",
       nit: formData.nit.trim() === "",
       telefono: formData.telefono.trim() === "",
-      email: formData.email.trim() === "",
+      email: formData.email.trim() === "" || !emailRegex.test(formData.email),
     };
+
     setErrors(newErrors);
+
     if (Object.values(newErrors).some(Boolean)) {
-      toast.error("Por favor completa todos los campos requeridos.");
+      toast.error(
+        "Por favor completa todos los campos requeridos con información válida."
+      );
       return;
     }
+
     onSave(formData);
     resetData();
-
     onClose();
   };
 
@@ -168,6 +174,7 @@ const FormProveedores: React.FC<ModalFormProps> = ({
           <InputField
             label="telefono"
             name="telefono"
+            type="number"
             value={formData.telefono}
             onChange={handleChange}
             error={errors.telefono}
@@ -186,6 +193,20 @@ const FormProveedores: React.FC<ModalFormProps> = ({
             onChange={handleChange}
             error={errors.email}
           />
+          {errors.email ? (
+            <p
+              style={{
+                color: "#f56565",
+                fontSize: 12,
+                marginTop: 4,
+                fontFamily: "Lato, sans-serif",
+              }}
+            >
+              El Email debe ser valido
+            </p>
+          ) : (
+            ""
+          )}
           <footer className="flex justify-end space-x-3 mt-6">
             <BotonRestaurante
               label="Cancelar"

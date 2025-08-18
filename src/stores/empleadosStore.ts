@@ -35,8 +35,8 @@ export type Empleado = {
 type EmpleadosState = {
   empleados: Empleado[];
   loading: boolean;
-  crearEmpleado: (data: EmpleadoFormData) => Promise<void>;
-  actualizarEmpleado: (data: EmpleadoFormData) => Promise<void>;
+  crearEmpleado: (data: EmpleadoFormData) => Promise<boolean>;
+  actualizarEmpleado: (data: EmpleadoFormData) => Promise<boolean>;
   traerEmpleados: () => Promise<void>;
   eliminarEmpleados: (id: string) => Promise<void>;
 };
@@ -101,10 +101,12 @@ export const useEmpleadosStore = create<EmpleadosState>((set, get) => ({
 
       toast.success("Empleado creado exitosamente");
       set({ loading: false });
+      return true;
     } catch (error: any) {
       console.error("Error al crear el empleado", error);
       toast.error(error.message || "No se pudo crear el empleado");
       set({ loading: false });
+      return false;
     }
   },
 
@@ -143,11 +145,13 @@ export const useEmpleadosStore = create<EmpleadosState>((set, get) => ({
 
       toast.success("Empleado actualizado exitosamente");
       set({ loading: false });
+      return true;
     } catch (error: any) {
       const mensajeDev = "Error al actualizar el empleado";
       console.error(mensajeDev, error);
       toast.error(error.message || mensajeDev);
       set({ loading: false });
+      return false;
     }
   },
 

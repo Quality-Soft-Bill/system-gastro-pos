@@ -50,8 +50,8 @@ type ProductosState = {
   loading: boolean;
   productos: Producto[];
   traerProductos: () => Promise<void>;
-  crearProducto: (data: IFormProducto) => Promise<void>;
-  actualizarProducto: (data: IFormProducto) => Promise<void>;
+  crearProducto: (data: IFormProducto) => Promise<boolean>;
+  actualizarProducto: (data: IFormProducto) => Promise<boolean>;
   eliminarProducto: (id: string) => Promise<void>;
   traerProductoPorID: (
     id: string,
@@ -158,7 +158,6 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
         },
       });
       const responseData = await res.json();
-      // console.log(responseData);
 
       if (!res.ok) {
         throw new Error(responseData.message);
@@ -201,11 +200,13 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
 
       set({ loading: false });
       toast.success("Producto creado exitosamente");
+      return true;
     } catch (error: any) {
       const mensajeDelDev = "No se pudo crear el Producto";
       console.error(mensajeDelDev, error);
       toast.error(error.message || mensajeDelDev);
       set({ loading: false });
+      return false;
     }
   },
 
@@ -213,6 +214,8 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
     set({ loading: true });
     const token = getTokenFromCookies();
     const cleanData = limpiarProductoParaEnviar(data);
+    delete (cleanData as any).id;
+
     const url = (cleanData as any).precio
       ? `${RUTA}/productos/${data.id}`
       : `${RUTA}/productos/configurable/${data.id}`;
@@ -234,11 +237,13 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
       await get().traerProductos();
       toast.success("Producto actualizado exitosamente");
       set({ loading: false });
+      return true;
     } catch (error: any) {
       const mensajeDelDev = "No se pudo actualizar el producto";
       console.error(mensajeDelDev, error);
       toast.error(error.message || mensajeDelDev);
       set({ loading: false });
+      return false;
     }
   },
 
