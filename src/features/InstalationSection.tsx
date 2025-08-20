@@ -1,11 +1,24 @@
+import { useEffect, useState } from "react";
 import { LaptopMinimal, TabletSmartphone } from "lucide-react";
+import { getLatestReleaseDownloadUrl } from "@/helpers/getLatestExe";
 
 const FONDO_INSTALACION = "#fdede6";
 const ICONO_COLOR = "#ed4e05";
 
 const InstallationSection = () => {
+  const [downloadUrl, setDownloadUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchDownloadUrl = async () => {
+      const url = await getLatestReleaseDownloadUrl();
+      setDownloadUrl(url);
+    };
+
+    fetchDownloadUrl();
+  }, []);
+
   return (
-    <div className="max-w-6xl mx-auto my-12 p-8 rounded-3xl ">
+    <div className="max-w-6xl mx-auto my-12 p-8 rounded-3xl">
       <h2
         className="text-3xl font-semibold text-center mb-8"
         style={{ color: ICONO_COLOR }}
@@ -26,7 +39,7 @@ const InstallationSection = () => {
             del restaurante para que el sistema funcione correctamente.
           </p>
           <a
-            href="/descargas/RestauranteAppSetup.exe"
+            href={downloadUrl || "#"}
             download
             className="px-6 py-3 bg-orange-600 text-white rounded-lg font-semibold hover:bg-orange-700 transition-colors"
           >
