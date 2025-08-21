@@ -71,8 +71,8 @@ export default function TopBar() {
     {
       label: "Facturación electrónica",
       action: () => {
-        const RUTA_FACTURADOR = "http://localhost:3001"; // Facturador
-        // const RUTA_FACTURADOR = "https://facturando.qualitysoftservices.com"; // Facturador
+        // const RUTA_FACTURADOR = "http://localhost:3001"; // Facturador
+        const RUTA_FACTURADOR = "https://facturando.qualitysoftservices.com"; // Facturador
 
         const token = getTokenNoRedirect();
 
