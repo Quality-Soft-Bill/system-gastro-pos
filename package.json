@@ -13,6 +13,7 @@
     "@fontsource/geist-sans": "^5.2.5",
     "@fontsource/lato": "^5.2.6",
     "@netlify/plugin-nextjs": "^5.11.6",
+    "@radix-ui/react-tooltip": "^1.2.8",
     "browser-image-compression": "^2.0.2",
     "framer-motion": "^12.23.0",
     "js-cookie": "^3.0.5",

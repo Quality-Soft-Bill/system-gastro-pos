@@ -1,5 +1,6 @@
 "use client";
 
+import * as Tooltip from "@radix-ui/react-tooltip";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -67,53 +68,12 @@ export default function TopBar() {
     { label: "Cuentas", href: "/cuentas", icon: CreditCardIcon },
     { label: "Caja", href: "/cierre-de-caja", icon: Box },
     { label: "Pedidos", href: "/pedidos", icon: Ticket },
-    // {
-    //   label: "Facturación electrónica",
-    //   action: () => {
-    //     const RUTA_POS = "https://gastro-pos.netlify.app/"; //RESTAURANTE
-    //     // const RUTA_POS = "https://localhost:3001/"; //RESTAURANTE
-    //     const RUTA_FACTURADOR = "https://quality-bill.netlify.app/"; //FACTURADOR
-    //     // const RUTA_FACTURADOR = "http://localhost:3000/"; //FACTURADOR
-    //     const token = getTokenNoRedirect();
-
-    //     if (!token) {
-    //       toast.error("No hay token");
-    //       return;
-    //     }
-
-    //     const nuevaVentana = window.open(
-    //       `${RUTA_FACTURADOR}/redireccion`,
-    //       "_blank"
-    //     );
-
-    //     // Listener para recibir mensaje de la ventana de facturación
-    //     const handleMessage = (event: MessageEvent) => {
-    //       if (event.origin !== RUTA_POS) return;
-
-    //       if (event.data?.token) {
-    //         document.cookie = `token=${event.data.token}; path=/; secure; samesite=strict`;
-    //         window.removeEventListener("message", handleMessage);
-    //         router.push("/dashboard");
-    //         nuevaVentana?.close();
-    //       }
-    //     };
-
-    //     window.addEventListener("message", handleMessage);
-
-    //     // Mandar token con delay para que la ventana cargue
-    //     setTimeout(() => {
-    //       nuevaVentana?.postMessage({ gastroToken: token }, RUTA_FACTURADOR);
-    //     }, 2000);
-    //   },
-    //   icon: ReceiptText,
-    // },
     {
       label: "Facturación electrónica",
       action: () => {
-        const RUTA_POS = "https://gastro-pos.netlify.app/"; // RESTAURANTE
-        // const RUTA_POS = "https://localhost:3001/"; // RESTAURANTE
-        const RUTA_FACTURADOR = "https://quality-bill.netlify.app"; // FACTURADOR
-        // const RUTA_FACTURADOR = "http://localhost:3000/"; // FACTURADOR
+        // const RUTA_FACTURADOR = "http://localhost:3001"; // Facturador
+        const RUTA_FACTURADOR = "https://quality-bill.netlify.app"; // Facturador
+
         const token = getTokenNoRedirect();
 
         if (!token) {
@@ -121,28 +81,36 @@ export default function TopBar() {
           return;
         }
 
-        // Abre directamente en /login
-        const nuevaVentana = window.open(`${RUTA_FACTURADOR}/login`, "_blank"); //POR AHORA NOMAS
-        // const nuevaVentana = window.open(`${RUTA_FACTURADOR}/redireccion`, "_blank");//POR AHORA NOMAS
+        // Abrir ventana del facturador
+        const nuevaVentana = window.open(
+          `${RUTA_FACTURADOR}/redireccion`,
+          "_blank"
+        );
 
-        // Listener para recibir mensaje de la ventana de facturación
+        if (!nuevaVentana) {
+          toast.error("No se pudo abrir la ventana del facturador");
+          return;
+        }
+
+        // Escuchar mensaje de handshake
         const handleMessage = (event: MessageEvent) => {
-          if (event.origin !== RUTA_POS) return;
+          if (event.origin !== RUTA_FACTURADOR) return;
+
+          if (event.data?.ready) {
+            // Enviar token solo cuando el facturador indique que está listo
+            nuevaVentana.postMessage({ gastroToken: token }, RUTA_FACTURADOR);
+          }
 
           if (event.data?.token) {
-            document.cookie = `token=${event.data.token}; path=/; secure; samesite=strict`;
+            // Recibimos token del facturador
+            document.cookie = `token=${event.data.token}; path=/;`;
             window.removeEventListener("message", handleMessage);
-            router.push("/dashboard");
-            nuevaVentana?.close();
+            router.push("/gestionDeFacturasElectronicas");
+            nuevaVentana.close();
           }
         };
 
         window.addEventListener("message", handleMessage);
-
-        // Mandar token con delay para que la ventana cargue
-        setTimeout(() => {
-          nuevaVentana?.postMessage({ gastroToken: token }, RUTA_FACTURADOR);
-        }, 2000);
       },
       icon: ReceiptText,
     },
@@ -162,56 +130,76 @@ export default function TopBar() {
         <nav className="flex items-center space-x-4">
           {routes.map((route) => {
             if ("action" in route) {
-              // Botón con action
               return (
-                <button
-                  key={route.label}
-                  onClick={route.action}
-                  className="group relative"
-                  title={route.label}
-                >
-                  <div className="p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 text-white group-hover:text-orange-500">
-                    <route.icon size={20} />
-                  </div>
-                </button>
+                <Tooltip.Root key={route.label} delayDuration={0}>
+                  <Tooltip.Trigger asChild>
+                    <button onClick={route.action} className="group relative">
+                      <div className="p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 text-white group-hover:text-orange-500">
+                        <route.icon size={20} />
+                      </div>
+                    </button>
+                  </Tooltip.Trigger>
+                  <Tooltip.Content
+                    className="bg-black text-white text-sm px-2 py-1 rounded shadow-lg"
+                    sideOffset={5}
+                  >
+                    {route.label}
+                    <Tooltip.Arrow className="fill-black" />
+                  </Tooltip.Content>
+                </Tooltip.Root>
               );
             }
 
             if (route.external) {
-              // Enlace externo
               return (
-                <a
-                  key={route.href}
-                  href={route.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group relative"
-                >
-                  <div className="p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 text-white group-hover:text-orange-500">
-                    <route.icon size={20} />
-                  </div>
-                </a>
+                <Tooltip.Root key={route.href} delayDuration={0}>
+                  <Tooltip.Trigger asChild>
+                    <a
+                      href={route.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group relative"
+                    >
+                      <div className="p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 text-white group-hover:text-orange-500">
+                        <route.icon size={20} />
+                      </div>
+                    </a>
+                  </Tooltip.Trigger>
+                  <Tooltip.Content
+                    className="bg-black text-white text-sm px-2 py-1 rounded shadow-lg"
+                    sideOffset={5}
+                  >
+                    {route.label}
+                    <Tooltip.Arrow className="fill-black" />
+                  </Tooltip.Content>
+                </Tooltip.Root>
               );
             }
 
-            // Enlace interno
             const active = path.startsWith(route.href);
             return (
-              <Link
-                key={route.href}
-                href={route.href}
-                className="group relative"
-              >
-                <div
-                  className={`p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 ${
-                    active
-                      ? "bg-white bg-opacity-10 text-orange-500"
-                      : "text-white"
-                  } group-hover:text-orange-500`}
+              <Tooltip.Root key={route.href} delayDuration={0}>
+                <Tooltip.Trigger asChild>
+                  <Link href={route.href} className="group relative">
+                    <div
+                      className={`p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 ${
+                        active
+                          ? "bg-white bg-opacity-10 text-orange-500"
+                          : "text-white"
+                      } group-hover:text-orange-500`}
+                    >
+                      <route.icon size={20} />
+                    </div>
+                  </Link>
+                </Tooltip.Trigger>
+                <Tooltip.Content
+                  className="bg-black text-white text-sm px-2 py-1 rounded shadow-lg"
+                  sideOffset={5}
                 >
-                  <route.icon size={20} />
-                </div>
-              </Link>
+                  {route.label}
+                  <Tooltip.Arrow className="fill-black" />
+                </Tooltip.Content>
+              </Tooltip.Root>
             );
           })}
         </nav>
@@ -227,24 +215,40 @@ export default function TopBar() {
           { title: "Buscar", Icon: Search },
           { title: "Notificaciones", Icon: Bell },
         ].map(({ title, Icon }, idx) => (
-          <div key={idx} className="relative group">
-            <button
-              className="p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 text-white group-hover:text-orange-500"
-              title={title}
+          <Tooltip.Root key={idx} delayDuration={0}>
+            <Tooltip.Trigger asChild>
+              <button className="p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 text-white group-hover:text-orange-500">
+                <Icon size={20} />
+              </button>
+            </Tooltip.Trigger>
+            <Tooltip.Content
+              className="bg-black text-white text-sm px-2 py-1 rounded shadow-lg"
+              sideOffset={5}
             >
-              <Icon size={20} />
-            </button>
-          </div>
+              {title}
+              <Tooltip.Arrow className="fill-black" />
+            </Tooltip.Content>
+          </Tooltip.Root>
         ))}
 
         <div className="relative" ref={profileRef}>
-          <button
-            className="p-2 rounded-full hover:bg-white hover:bg-opacity-10 transition-transform transform duration-200 hover:scale-110 text-white hover:text-orange-500"
-            onClick={() => setMenuOpen((prev) => !prev)}
-            title="Perfil"
-          >
-            <User size={20} />
-          </button>
+          <Tooltip.Root delayDuration={0}>
+            <Tooltip.Trigger asChild>
+              <button
+                className="p-2 rounded-full hover:bg-white hover:bg-opacity-10 transition-transform transform duration-200 hover:scale-110 text-white hover:text-orange-500"
+                onClick={() => setMenuOpen((prev) => !prev)}
+              >
+                <User size={20} />
+              </button>
+            </Tooltip.Trigger>
+            <Tooltip.Content
+              className="bg-black text-white text-sm px-2 py-1 rounded shadow-lg"
+              sideOffset={5}
+            >
+              Perfil
+              <Tooltip.Arrow className="fill-black" />
+            </Tooltip.Content>
+          </Tooltip.Root>
 
           {menuOpen && (
             <div className="absolute right-0 mt-2 w-40 bg-white text-black rounded shadow-md z-50">
