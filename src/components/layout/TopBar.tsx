@@ -71,8 +71,8 @@ export default function TopBar() {
     {
       label: "Facturación electrónica",
       action: () => {
-        // const RUTA_FACTURADOR = "http://localhost:3001"; // Facturador
-        const RUTA_FACTURADOR = "https://quality-bill.netlify.app"; // Facturador
+        const RUTA_FACTURADOR = "http://localhost:3001"; // Facturador
+        // const RUTA_FACTURADOR = "https://facturando.qualitysoftservices.com"; // Facturador
 
         const token = getTokenNoRedirect();
 
@@ -94,19 +94,25 @@ export default function TopBar() {
 
         // Escuchar mensaje de handshake
         const handleMessage = (event: MessageEvent) => {
-          if (event.origin !== RUTA_FACTURADOR) return;
+          if (!event.origin.includes(RUTA_FACTURADOR)) return;
 
-          if (event.data?.ready) {
-            // Enviar token solo cuando el facturador indique que está listo
-            nuevaVentana.postMessage({ gastroToken: token }, RUTA_FACTURADOR);
-          }
+          try {
+            // Facturador listo para recibir el token
+            if (event.data?.ready) {
+              console.log(
+                "Facturador listo, enviando token del usuario...",
+                token
+              );
+              nuevaVentana.postMessage({ gastroToken: token }, RUTA_FACTURADOR);
 
-          if (event.data?.token) {
-            // Recibimos token del facturador
-            document.cookie = `token=${event.data.token}; path=/;`;
+              // Cerramos listener porque ya no necesitamos recibir nada
+              window.removeEventListener("message", handleMessage);
+            }
+          } catch (err) {
+            console.error("Error enviando token al facturador:", err);
+            toast.error("Error enviando token");
             window.removeEventListener("message", handleMessage);
-            router.push("/gestionDeFacturasElectronicas");
-            nuevaVentana.close();
+            nuevaVentana?.close();
           }
         };
 
