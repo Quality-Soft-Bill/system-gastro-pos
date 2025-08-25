@@ -19,7 +19,7 @@ export default function AdminCategoriaManagementPage() {
 
   const router = useRouter();
   const { subirImagen } = useSubidaDeImagenes();
-  const { user, isAuthReady } = useAuthStore();
+  const { user  } = useAuthStore();
   const establecimientoId = user?.establecimiento_id;
 
   const {
@@ -55,14 +55,14 @@ export default function AdminCategoriaManagementPage() {
   }, [modalVisible]);
 
   useEffect(() => {
-    if (isAuthReady) {
+    if (establecimientoId) {
       loadCategoriasData();
-    } else if (isAuthReady && !establecimientoId) {
+    } else if ( !establecimientoId) {
       toast.error(
         "No se pudo obtener el ID del establecimiento para cargar las categorías."
       );
     }
-  }, [isAuthReady, establecimientoId, loadCategoriasData]);
+  }, [ establecimientoId, loadCategoriasData]);
   const resetForm = () => {
     setNombre("");
     setDescripcion("");
@@ -148,7 +148,7 @@ export default function AdminCategoriaManagementPage() {
       deleteCategoria(categoriaId);
     }
   };
-  if (!isAuthReady) {
+  if (!user) {
     return (
       <div
         className="flex flex-col items-center justify-center min-h-screen"

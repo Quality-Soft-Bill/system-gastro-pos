@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import toast from "react-hot-toast";
-import { getTokenFromCookies } from "@/helpers/cookies";
 import { RUTA } from "@/helpers/rutas";
 import { IProveedor, IProveedorForm } from "@/types/models";
+import { useAuthStore } from "./authStore";
 
 type ProveedoresState = {
   loading: boolean;
@@ -19,7 +19,7 @@ export const useProveedoresStore = create<ProveedoresState>((set, get) => ({
 
   traerProveedores: async () => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     try {
       const res = await fetch(`${RUTA}/proveedores`, {
         method: "GET",
@@ -45,7 +45,7 @@ export const useProveedoresStore = create<ProveedoresState>((set, get) => ({
 
   crearProveedor: async (data) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     const { id, ...ProveedoresinId } = data;
     console.warn("Lo que le mando para crear el Proveedor", ProveedoresinId);
     try {
@@ -76,7 +76,7 @@ export const useProveedoresStore = create<ProveedoresState>((set, get) => ({
 
   actualizarProveedor: async (data) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     const { id, ...ProveedorsinId } = data;
 
     console.warn("Lo que le mando para crear el Proveedor", ProveedorsinId);
@@ -109,7 +109,7 @@ export const useProveedoresStore = create<ProveedoresState>((set, get) => ({
 
   eliminarProveedor: async (id) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
 
     try {
       const res = await fetch(`${RUTA}/proveedores/${id}`, {

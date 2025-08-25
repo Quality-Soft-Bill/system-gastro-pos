@@ -3,8 +3,8 @@
 import { RUTA } from "@/helpers/rutas";
 import { create } from "zustand";
 import toast from "react-hot-toast";
-import { getTokenFromCookies } from "@/helpers/cookies";
 import { Mesa, EstadoMesa } from "@/types/models";
+import { useAuthStore } from "./authStore";
 
 // Interfaz para el cajero
 export type IMesasLibres = {
@@ -41,7 +41,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
 
   fetchMesas: async () => {
     set({ loading: true, error: null });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -70,7 +70,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
 
   fetchMesaById: async (id) => {
     set({ loading: true, error: null });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -103,7 +103,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
 
   createMesa: async (mesaData) => {
     set({ loading: true, error: null });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -137,7 +137,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
 
   updateMesa: async (mesaData) => {
     set({ loading: true, error: null });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -173,7 +173,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
 
   deleteMesa: async (id: string) => {
     set({ loading: true, error: null });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -207,7 +207,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
 
   traerMesasLibres: async () => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false });
@@ -245,272 +245,3 @@ export const useMesasStore = create<MesasState>((set, get) => ({
   },
 }));
 
-
-
-// // src/stores/mesasStore.ts
-// import { RUTA } from "@/helpers/rutas";
-// import { create } from "zustand";
-// import toast from "react-hot-toast";
-// import { getTokenFromCookies } from "@/helpers/cookies";
-// import { Mesa, EstadoMesa } from "@/types/models";
-
-// export interface IMesa {
-//   establecimiento_id: string;
-//   id: string;
-//   numero: string;
-//   capacidad: number;
-//   estado: EstadoMesa;
-//   ubicacion_descripcion?: string;
-// }
-
-// // Tipado para el estado de la store de mesas
-// type MesasState = {
-//   loading: boolean;
-//   mesas: Mesa[];
-//   error: string | null;
-//   fetchMesas: () => Promise<void>;
-//   fetchMesaById: (id: string) => Promise<Mesa | undefined>;
-//   createMesa: (mesaData: IMesa) => Promise<Mesa | undefined>;
-//   updateMesa: (mesaData: IMesa) => Promise<Mesa | undefined>;
-//   deleteMesa: (id: string) => Promise<boolean>;
-//   traerMesas: () => Promise<void>|undefined;
-// };
-
-// export const useMesasStore = create<MesasState>((set, get) => ({
-//   loading: false,
-//   mesas: [],
-//   error: null,
-
-//   fetchMesas: async () => {
-//     set({ loading: true, error: null });
-//     const token = getTokenFromCookies();
-//     if (!token) {
-//       toast.error("No hay token de autenticación disponible.");
-//       set({ loading: false, error: "No token" });
-//       return;
-//     }
-
-//     try {
-//       const res = await fetch(`${RUTA}/mesas`, {
-//         method: "GET",
-//         headers: {
-//           "Content-Type": "application/json",
-//           Authorization: `Bearer ${token}`,
-//         },
-//       });
-//       const data = await res.json();
-//       console.log(data);
-//       if (!res.ok) {
-//         throw new Error(data.message);
-//       }
-
-//       set({ mesas: data.data, loading: false });
-//     } catch (error: any) {
-//       const mensajeDelDev = "No se pudo traer las mesas";
-//       console.error(mensajeDelDev, error);
-//       toast.error(error.message || mensajeDelDev);
-//       set({ loading: false });
-//     }
-//   },
-
-//   fetchMesaById: async (id) => {
-//     set({ loading: true, error: null });
-//     const token = getTokenFromCookies();
-//     if (!token) {
-//       toast.error("No hay token de autenticación disponible.");
-//       set({ loading: false, error: "No token" });
-//       return;
-//     }
-
-//     try {
-//       const res = await fetch(`${RUTA}/mesas/${id}`, {
-//         method: "GET",
-//         headers: {
-//           "Content-Type": "application/json",
-//           Authorization: `Bearer ${token}`,
-//         },
-//       });
-
-//       const data = await res.json();
-
-//       if (!res.ok) {
-//         throw new Error(data.message || `Error al obtener mesa con ID ${id}`);
-//       }
-
-//       set({ loading: false });
-//       return data;
-//     } catch (error: any) {
-//       console.error(`Fetch mesa por ID (${id}) fallido:`, error);
-//       toast.error(error.message || `No se pudo cargar la mesa con ID ${id}`);
-//       set({
-//         loading: false,
-//         error: error.message || "Error al cargar mesa por ID",
-//       });
-//       return undefined;
-//     }
-//   },
-
-//   createMesa: async (mesaData) => {
-//     set({ loading: true, error: null });
-//     const token = getTokenFromCookies();
-//     if (!token) {
-//       toast.error("No hay token de autenticación disponible.");
-//       set({ loading: false, error: "No token" });
-//       return;
-//     }
-
-//     const { id, ...mesaSinId } = mesaData;
-//     console.warn(mesaSinId);
-
-//     try {
-//       const res = await fetch(`${RUTA}/mesas`, {
-//         method: "POST",
-//         headers: {
-//           "Content-Type": "application/json",
-//           Authorization: `Bearer ${token}`,
-//         },
-//         body: JSON.stringify(mesaSinId),
-//       });
-
-//       const data = await res.json();
-
-//       if (!res.ok) {
-//         throw new Error(data.message || "Error al crear mesa");
-//       }
-
-//       await get().fetchMesas();
-
-//       toast.success("Mesa creada exitosamente.");
-//       set({ loading: false });
-//       return data;
-//     } catch (error: any) {
-//       console.error("Creación de mesa fallida:", error);
-//       toast.error(error.message || "No se pudo crear la mesa");
-//       set({ loading: false, error: error.message || "Error al crear mesa" });
-//       return undefined;
-//     }
-//   },
-
-//   updateMesa: async (mesaData) => {
-//     set({ loading: true, error: null });
-//     const token = getTokenFromCookies();
-//     if (!token) {
-//       toast.error("No hay token de autenticación disponible.");
-//       set({ loading: false, error: "No token" });
-//       return;
-//     }
-//     const { id, establecimiento_id, ...mesaSinId } = mesaData;
-
-//     console.warn(mesaSinId);
-
-//     try {
-//       const res = await fetch(`${RUTA}/mesas/${mesaData.id}`, {
-//         method: "PATCH",
-//         headers: {
-//           "Content-Type": "application/json",
-//           Authorization: `Bearer ${token}`,
-//         },
-//         body: JSON.stringify(mesaSinId),
-//       });
-
-//       const data = await res.json();
-//       console.log(data);
-//       if (!res.ok) {
-//         throw new Error(data.message);
-//       }
-
-//       await get().fetchMesas();
-//       set({ loading: false });
-//       toast.success("Mesa actualizada exitosamente.");
-//       return data;
-//     } catch (error: any) {
-//       toast.error(error.message);
-//       set({
-//         loading: false,
-//         error: error.message || "Error al actualizar mesa",
-//       });
-//       return undefined;
-//     }
-//   },
-
-//   deleteMesa: async (id: string) => {
-//     set({ loading: true, error: null });
-//     const token = getTokenFromCookies();
-//     if (!token) {
-//       toast.error("No hay token de autenticación disponible.");
-//       set({ loading: false, error: "No token" });
-//       return false;
-//     }
-
-//     try {
-//       const res = await fetch(`${RUTA}/mesas/${id}`, {
-//         method: "DELETE",
-//         headers: {
-//           "Content-Type": "application/json",
-//           Authorization: `Bearer ${token}`,
-//         },
-//       });
-
-//       if (!res.ok) {
-//         const errorData = await res.json();
-//         throw new Error(
-//           errorData.message || `Error al eliminar mesa con ID ${id}`
-//         );
-//       }
-
-//       await get().fetchMesas();
-
-//       toast.success("Mesa eliminada exitosamente.");
-//       set({ loading: false });
-
-//       return true;
-//     } catch (error: any) {
-//       console.error(`Eliminación de mesa (${id}) fallida:`, error);
-//       toast.error(error.message || `No se pudo eliminar la mesa con ID ${id}`);
-//       set({ loading: false, error: error.message || "Error al eliminar mesa" });
-//       return false;
-//     }
-//   },
-
-// traerMesas: async () => {
-//     const token = getTokenFromCookies();
-//     if (!token) {
-//       toast.error("No hay token de autenticación disponible.");
-//       set({ loading: false });
-//       return;
-//     }
-
-//     set({ loading: true });
-
-//     try {
-//       const res = await fetch(`${RUTA}/mesas`, {
-//         method: 'GET',
-//         headers: {
-//           'Content-Type': 'application/json',
-//           Authorization: `Bearer ${token}`
-//         }
-//       });
-
-//       const responseData = await res.json();
-//       if (!res.ok) {
-//         throw new Error(responseData.message);
-//       }
-//       const mesasLibres = responseData.data.filter((mesa: any) => mesa.estado === 'LIBRE');
-//       const mesasFormateadas = mesasLibres.map((mesa: any) => ({
-//         id: mesa.id,
-//         nombre: mesa.numero
-//       }));
-      
-//       set({
-//         mesas: mesasFormateadas,
-//         loading: false
-//       });
-//     } catch (error: any) {
-//       const mensajeDev = 'Fetch mesas fallido:';
-//       console.error(mensajeDev, error);
-//       toast.error(error.message || mensajeDev);
-//       set({ loading: false });
-//     }
-//   }
-
-// }));

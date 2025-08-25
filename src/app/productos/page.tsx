@@ -149,8 +149,8 @@ export default function Menu() {
                                        {" "}
                     {`$ ${
                       prod.tipo === "configurable"
-                        ? parseFloat(prod.precio_base || "0").toString()
-                        : parseFloat(prod.precio || "0").toString()
+                        ? parseFloat(String(prod.precio_base ?? "0")).toString()
+                        : parseFloat(String(prod.precio ?? "0")).toString()
                     }`}
                                      {" "}
                   </p>

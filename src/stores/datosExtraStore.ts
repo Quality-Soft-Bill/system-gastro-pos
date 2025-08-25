@@ -1,6 +1,6 @@
 import { RUTA } from "@/helpers/rutas";
 import { create } from "zustand";
-import { getTokenFromCookies } from "@/helpers/cookies";
+import { useAuthStore } from "./authStore";
 
 export type Select = {
   id: string;
@@ -18,7 +18,7 @@ export const useDatosExtraStore = create<DatosExtraState>((set) => ({
   unidadesDeMedida: [],
 
   fetchUnidadesDeMedida: async () => {
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     set({ loading: true });
 
     try {

@@ -25,7 +25,7 @@ export default function Mesas() {
   const [capacidad, setCapacidad] = useState("");
   const [estado, setEstado] = useState<EstadoMesa>(EstadoMesa.LIBRE);
 
-  const { user, isAuthReady } = useAuthStore();
+  const { user } = useAuthStore();
   const establecimientoId = user?.establecimiento_id;
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);

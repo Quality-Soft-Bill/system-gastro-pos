@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import toast from "react-hot-toast";
-import { getTokenFromCookies } from "@/helpers/cookies";
 import { RUTA } from "@/helpers/rutas";
 import { compressImage } from "@/helpers/CompressImage";
+import { useAuthStore } from "./authStore";
 
 type SubidaDeImagenesState = {
   loading: boolean;
@@ -15,7 +15,7 @@ export const useSubidaDeImagenes = create<SubidaDeImagenesState>(
 
     subirImagen: async (imagen) => {
       set({ loading: true });
-      const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
       console.log(imagen);
 
       const originalName = imagen.name; 

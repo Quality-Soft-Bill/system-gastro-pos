@@ -5,7 +5,6 @@ import BotonRestaurante from "@/components/ui/Boton";
 import FormEmpleadoRestaurante, {
   EmpleadoFormData,
 } from "@/features/Empleados/FormEmpleado";
-import { getTokenFromCookies } from "@/helpers/cookies";
 import { Empleado, useEmpleadosStore } from "@/stores/empleadosStore";
 import { ORANGE } from "@/styles/colors";
 import React, { useState, useMemo, useEffect } from "react";

@@ -1,8 +1,8 @@
 import { RUTA } from "@/helpers/rutas";
 import { create } from "zustand";
 import toast from "react-hot-toast";
-import { getTokenFromCookies } from "@/helpers/cookies";
 import { EmpleadoFormData } from "@/features/Empleados/FormEmpleado";
+import { useAuthStore } from "./authStore";
 
 export type Empleado = {
   id: string;
@@ -47,7 +47,7 @@ export const useEmpleadosStore = create<EmpleadosState>((set, get) => ({
   traerEmpleados: async () => {
     set({ loading: true });
 
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
 
     try {
       const res = await fetch(`${RUTA}/usuarios`, {
@@ -73,7 +73,7 @@ export const useEmpleadosStore = create<EmpleadosState>((set, get) => ({
 
   crearEmpleado: async (formData) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     const {
       id,
       establecimiento_id,
@@ -112,7 +112,7 @@ export const useEmpleadosStore = create<EmpleadosState>((set, get) => ({
 
   actualizarEmpleado: async (formData) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
 
     // Clonamos formData y eliminamos las props que no deben enviarse
     const {
@@ -157,7 +157,7 @@ export const useEmpleadosStore = create<EmpleadosState>((set, get) => ({
 
   eliminarEmpleados: async (id) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
 
     try {
       const res = await fetch(`${RUTA}/usuarios/${id}`, {

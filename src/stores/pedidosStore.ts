@@ -1,9 +1,8 @@
 import { create } from "zustand";
 import toast from "react-hot-toast";
-import { getTokenFromCookies } from "@/helpers/cookies";
 import { RUTA } from "@/helpers/rutas";
+import { useAuthStore } from "./authStore";
 
-// Tipos de datos para los pedidos
 export type IItemsPedidos = {
   id: string;
   nombre: string;
@@ -41,10 +40,9 @@ export type IPedidos = {
   descuentos_aplicados: string;
   notas?: string;
   pedidoItems: IItemsPedidos[];
-  created_at: Date; // Agregamos created_at para la ordenación
+  created_at: Date; 
 };
 
-// Tipo para el estado de la store
 type PedidosState = {
   loading: boolean;
   pedidos: IPedidos[];
@@ -70,7 +68,6 @@ const transformarPedido = (dataOriginal: IFormPedidos) => {
   };
 };
 
-// Transforma la data del back-end para el front-end
 export const formatearPedidos = (dataOriginal: any[]): IPedidos[] => {
   return dataOriginal.map((pedido) => ({
     id: pedido.id,
@@ -96,14 +93,14 @@ export const formatearPedidos = (dataOriginal: any[]): IPedidos[] => {
   }));
 };
 
-// Store de Zustand
 export const usePedidosStore = create<PedidosState>((set, get) => ({
   loading: false,
   pedidos: [],
 
   traerPedidos: async () => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+        const token = useAuthStore.getState().token; 
+    
 
     try {
       const res = await fetch(`${RUTA}/pedidos`, {
@@ -138,7 +135,8 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
   },
 
   crearPedido: async (data) => {
-    const token = getTokenFromCookies();
+        const token = useAuthStore.getState().token; 
+
     set({ loading: true });
     const payload = transformarPedido(data);
     
@@ -172,7 +170,8 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
   },
 
   actualizarPedido: async (data) => {
-    const token = getTokenFromCookies();
+        const token = useAuthStore.getState().token; 
+
     set({ loading: true });
     const payload = transformarPedido(data);
     
@@ -191,7 +190,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         throw new Error(responseData.message);
       }
       
-      toast.success(responseData.message); // El toast debe mostrar un mensaje, no el objeto entero.
+      toast.success(responseData.message); 
       await get().traerPedidos();
       set({ loading: false });
     } catch (error: any) {
@@ -203,61 +202,3 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
   },
 }));
 
-
-// import { create } from "zustand";
-// import toast from "react-hot-toast";
-// import { getTokenFromCookies } from "@/helpers/cookies";
-// import { RUTA } from "@/helpers/rutas";
-
-// export type IPedidos = {
-//   id: string;
-//   nombre: string;
-//   unidad_medida: string;
-//   stock_actual: string;
-//   stock_minimo: string;
-//   costo_unitario: string;
-//   observaciones: string;
-//   created_at: Date;
-// };
-
-// type PedidosState = {
-//   loading: boolean;
-//   pedidos: IPedidos[];
-//   traerPedidos: () => Promise<void>;
-// };
-
-// export const usePedidosStore = create<PedidosState>((set, get) => ({
-//   loading: false,
-//   pedidos: [],
-
-//   traerPedidos: async () => {
-//     set({ loading: true });
-//     const token = getTokenFromCookies();
-
-//     try {
-//       const res = await fetch(`${RUTA}/pedidos`, {
-//         method: "GET",
-//         headers: {
-//           "Content-Type": "application/json",
-//           Authorization: `Bearer ${token}`,
-//         },
-//       });
-
-//       const responseData = await res.json();
-//       console.log(responseData);
-//       if (!res.ok) {
-//         throw new Error(responseData.message);
-//       }
-//       const PedidosOrdenados = responseData.data.sort(
-//         (a: IPedidos, b: IPedidos) =>
-//           new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-//       );
-//       set({ pedidos: PedidosOrdenados, loading: false });
-//     } catch (error: any) {
-//       const mensajeDelDev = "No se pudo traer los Pedidos";
-//       console.error(mensajeDelDev, error);
-//       toast.error(error.message || mensajeDelDev);
-//       set({ loading: false });
-//     }
-//   },
-// }));

@@ -1,8 +1,8 @@
 import { RUTA } from "@/helpers/rutas";
 import { create } from "zustand";
 import toast from "react-hot-toast";
-import { getTokenFromCookies } from "@/helpers/cookies";
 import { IFormCuentas } from "@/features/cuentas/FormCuentas";
+import { useAuthStore } from "./authStore";
 
 type CuentasState = {
   loading: boolean;
@@ -19,7 +19,7 @@ export const useCuentasStore = create<CuentasState>((set, get) => ({
 
   traerCuentas: async () => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
 
     try {
       const res = await fetch(`${RUTA}/cuentas-bancarias`, {
@@ -51,7 +51,7 @@ export const useCuentasStore = create<CuentasState>((set, get) => ({
 
   crearCuenta: async (data) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     const { id, codigo_puc, ...cuentaSinBasura } = data;
     console.warn("RAW PARA CREAR: ", cuentaSinBasura);
     try {
@@ -83,7 +83,7 @@ export const useCuentasStore = create<CuentasState>((set, get) => ({
 
   actualizarCuenta: async (data) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     const { id, codigo_puc, medio_pago_asociado_id, ...cuentaSinBasura } = data;
     console.warn("RAW PARA ACTUALIZAR: ", cuentaSinBasura);
     try {
@@ -114,7 +114,7 @@ export const useCuentasStore = create<CuentasState>((set, get) => ({
   },
   eliminarCuenta: async (id: string) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
 
     try {
       const res = await fetch(`${RUTA}/cuentas-bancarias/${id}`, {

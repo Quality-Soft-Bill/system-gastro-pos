@@ -1,10 +1,10 @@
 import { create } from "zustand";
 import toast from "react-hot-toast";
-import { getTokenFromCookies } from "@/helpers/cookies";
 import { RUTA } from "@/helpers/rutas";
 import { IFormProducto } from "@/features/Menu/FormProducto";
 import { limpiarDecimalesCero } from "@/helpers/limpiarDecimales";
 import { ISelectCategorias } from "./categoriasStore";
+import { useAuthStore } from "./authStore";
 
 export interface IProductoConfigurableCompleto {
   id: string;
@@ -138,7 +138,8 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
 
   traerCategorias: async () => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+        const token = useAuthStore.getState().token; 
+    
     try {
       const res = await fetch(`${RUTA}/categorias`, {
         method: "GET",
@@ -169,7 +170,8 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
 
   traerProductos: async () => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+        const token = useAuthStore.getState().token; 
+
     try {
       const res = await fetch(`${RUTA}/productos`, {
         method: "GET",
@@ -198,7 +200,8 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
 
   traerProductoPorID: async (id, tipo) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+        const token = useAuthStore.getState().token; 
+
     const url =
       tipo === "configurable"
         ? `${RUTA}/productos/configurable/${id}`
@@ -235,7 +238,8 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
 
   crearProducto: async (data) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+        const token = useAuthStore.getState().token; 
+
     const { id, ...productoSinId } = data;
     const dataParaEnviar = limpiarProductoParaEnviar(
       productoSinId as IFormProducto
@@ -272,7 +276,8 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
 
   actualizarProducto: async (data) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+        const token = useAuthStore.getState().token; 
+
     const cleanData = limpiarProductoParaEnviar(data);
     delete (cleanData as any).id;
 
@@ -309,7 +314,8 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
 
   eliminarProducto: async (id) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+        const token = useAuthStore.getState().token; 
+
 
     try {
       const res = await fetch(`${RUTA}/productos/${id}`, {
@@ -347,7 +353,8 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
 
   subirExcel: async (file: File) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+        const token = useAuthStore.getState().token; 
+
     const formData = new FormData();
     formData.append("file", file);
 
@@ -389,7 +396,8 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
 
   traerProductoConfigurable: async (id: string) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+        const token = useAuthStore.getState().token; 
+
     try {
       const res = await fetch(`${RUTA}/productos/configurable/${id}`, {
         method: "GET",

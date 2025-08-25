@@ -1,7 +1,7 @@
 import { RUTA } from "@/helpers/rutas";
 import { create } from "zustand";
 import toast from "react-hot-toast";
-import { getTokenFromCookies } from "@/helpers/cookies";
+import { useAuthStore } from "./authStore";
 
 // Tipado para un establecimiento
 export type Establecimiento = {
@@ -28,7 +28,7 @@ export const useEstablecimientosStore = create<EstablecimientosState>(
     establecimientos: [],
 
     fetchEstablecimientos: async () => {
-      const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
       set({ loading: true });
 
       try {

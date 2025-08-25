@@ -1,8 +1,8 @@
 import { create } from "zustand";
 import toast from "react-hot-toast";
-import { getTokenFromCookies } from "@/helpers/cookies";
 import { RUTA } from "@/helpers/rutas";
 import { IIngredientesFormData } from "@/features/ingredientes/FormIngredientes";
+import { useAuthStore } from "./authStore";
 
 export type IIngredientes = {
   id: string;
@@ -59,7 +59,7 @@ export const useIngredientesStore = create<IngredientesState>((set, get) => ({
 
   traerIngredientes: async () => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
 
     try {
       const res = await fetch(`${RUTA}/ingredientes`, {
@@ -91,7 +91,7 @@ export const useIngredientesStore = create<IngredientesState>((set, get) => ({
 
   crearIngrediente: async (data) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     const { id, ...ingredienteSinId } = data;
     console.warn("Lo que le mando", ingredienteSinId);
     try {
@@ -125,7 +125,7 @@ export const useIngredientesStore = create<IngredientesState>((set, get) => ({
 
   actualizarIngrediente: async (data) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     const { id, ...ingredienteSinId } = data;
     console.warn("Lo que le mando", ingredienteSinId);
     try {
@@ -159,7 +159,7 @@ export const useIngredientesStore = create<IngredientesState>((set, get) => ({
 
   eliminarIngrediente: async (id) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
 
     try {
       const res = await fetch(`${RUTA}/ingredientes/${id}`, {
@@ -197,7 +197,7 @@ export const useIngredientesStore = create<IngredientesState>((set, get) => ({
   },
   subirExcel: async (file: File) => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     const formData = new FormData();
     formData.append("file", file);
 

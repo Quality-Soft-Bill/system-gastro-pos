@@ -1,7 +1,8 @@
 import { RUTA } from "@/helpers/rutas";
 import { create } from "zustand";
 import toast from "react-hot-toast";
-import { getTokenFromCookies } from "@/helpers/cookies";
+import { useAuthStore } from "@/stores/authStore";
+
 
 export interface ICategoria {
   id?: string;
@@ -40,7 +41,7 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
 
   fetchCategorias: async () => {
     set({ loading: true, error: null });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -78,7 +79,7 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
 
   fetchCategoriaById: async (id: string) => {
     set({ loading: true, error: null });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -119,7 +120,7 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
 
   createCategoria: async (categoriaData: ICategoria) => {
     set({ loading: true, error: null });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     console.warn(categoriaData);
     try {
       const res = await fetch(`${RUTA}/categorias`, {
@@ -157,7 +158,7 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
 
   updateCategoria: async (id: string, categoriaData: ICategoria) => {
     set({ loading: true, error: null });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
 
     console.warn(categoriaData);
 
@@ -201,7 +202,7 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
 
   deleteCategoria: async (id: string) => {
     set({ loading: true, error: null });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });

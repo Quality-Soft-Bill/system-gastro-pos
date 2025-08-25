@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import toast from "react-hot-toast";
-import { getTokenFromCookies } from "@/helpers/cookies";
 import { RUTA } from "@/helpers/rutas";
+import { useAuthStore } from "./authStore";
 
 interface CajaData {
   id: string;
@@ -39,7 +39,7 @@ export const useCajaStore = create<CajaState>((set, get) => ({
 
   traerCierresDeCaja: async () => {
     set({ loading: true });
-    const token = getTokenFromCookies();
+    const token = useAuthStore.getState().token; 
 
     try {
       const res = await fetch(`${RUTA}/cierres-caja`, {
