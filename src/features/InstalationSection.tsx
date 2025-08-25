@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { LaptopMinimal, TabletSmartphone } from "lucide-react";
 import { getLatestReleaseDownloadUrl } from "@/helpers/getLatestExe";
+import toast from "react-hot-toast";
 
 const FONDO_INSTALACION = "#fdede6";
 const ICONO_COLOR = "#ed4e05";
@@ -20,7 +21,7 @@ const InstallationSection = () => {
   return (
     <div className="max-w-6xl mx-auto my-12 p-8 rounded-3xl">
       <h2
-        className="text-3xl font-semibold text-center mb-8"
+        className="text-3xl font-semibold text-center mb-8 text-gray-900"
         style={{ color: ICONO_COLOR }}
       >
         Instalación del Software
@@ -33,7 +34,9 @@ const InstallationSection = () => {
             style={{ color: ICONO_COLOR }}
             className="mb-4"
           />
-          <h3 className="text-xl font-bold mb-2">App de Escritorio</h3>
+          <h3 className="text-xl font-bold mb-2 text-gray-900">
+            App de Escritorio
+          </h3>
           <p className="text-gray-700 mb-4">
             Este archivo .exe debe instalarse en el ordenador o caja principal
             del restaurante para que el sistema funcione correctamente.
@@ -48,7 +51,7 @@ const InstallationSection = () => {
         </div>
 
         {/* Sección de móvil */}
-        <div className="flex flex-col items-center text-center p-6 rounded-xl shadow-lg bg-white">
+        <div className="flex flex-col items-center text-center p-6 rounded-xl shadow-lg bg-white text-gray-900">
           <TabletSmartphone
             size={64}
             style={{ color: ICONO_COLOR }}
@@ -61,7 +64,7 @@ const InstallationSection = () => {
             mesa.
           </p>
           <a
-            href="/descargas/RestauranteMeseros.apk"
+            onClick={() => toast.error("En desarrollo")}
             download
             className="px-6 py-3 bg-orange-600 text-white rounded-lg font-semibold hover:bg-orange-700 transition-colors"
           >
