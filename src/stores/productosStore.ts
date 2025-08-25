@@ -4,6 +4,19 @@ import { getTokenFromCookies } from "@/helpers/cookies";
 import { RUTA } from "@/helpers/rutas";
 import { IFormProducto } from "@/features/Menu/FormProducto";
 import { limpiarDecimalesCero } from "@/helpers/limpiarDecimales";
+import { ISelectCategorias } from "./categoriasStore";
+
+export interface IProductoConfigurableCompleto {
+  id: string;
+  nombre: string;
+  descripcion: string;
+  categoria_id: string;
+  imagen_url: string | null;
+  activo: boolean;
+  precio_base: number;
+  opciones: any[];
+  tipo: "configurable";
+}
 
 export interface Producto {
   id: string;
@@ -20,8 +33,8 @@ export interface Producto {
   updated_at: string;
   categoria: string;
   tipo: "simple" | "configurable";
-  precio?: string;
-  precio_base?: string;
+  precio?: number | null;
+  precio_base?: number | null;
   receta?: {
     id: string;
     producto_id: string;
@@ -49,7 +62,9 @@ export interface Producto {
 type ProductosState = {
   loading: boolean;
   productos: Producto[];
+  categorias: ISelectCategorias[];
   traerProductos: () => Promise<void>;
+  traerCategorias: () => Promise<void>;
   crearProducto: (data: IFormProducto) => Promise<boolean>;
   actualizarProducto: (data: IFormProducto) => Promise<boolean>;
   eliminarProducto: (id: string) => Promise<void>;
@@ -58,6 +73,7 @@ type ProductosState = {
     tipo: "simple" | "configurable"
   ) => Promise<Producto | null>;
   subirExcel: (file: File) => Promise<{ success: boolean; errors?: string[] }>;
+  traerProductoConfigurable: (id: string) => Promise<IProductoConfigurableCompleto | null>;
 };
 
 // Función de ayuda para limpiar y formatear los datos
@@ -118,6 +134,39 @@ function limpiarProductoParaEnviar(data: IFormProducto) {
 export const useProductosStore = create<ProductosState>((set, get) => ({
   loading: false,
   productos: [],
+  categorias: [],
+
+  traerCategorias: async () => {
+    set({ loading: true });
+    const token = getTokenFromCookies();
+    try {
+      const res = await fetch(`${RUTA}/categorias`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message);
+      }
+      const categoriasFormateadas: ISelectCategorias[] = data.data.map((categoria: any) => ({
+        id: categoria.id,
+        nombre: categoria.nombre,
+      }));
+      set({
+        loading: false,
+        categorias: categoriasFormateadas,
+      });
+    } catch (error: any) {
+      const mensajeDev = "Fetch categorías fallido:";
+      console.error(mensajeDev, error);
+      toast.error(error.message || mensajeDev);
+      set({ loading: false });
+    }
+  },
+
   traerProductos: async () => {
     set({ loading: true });
     const token = getTokenFromCookies();
@@ -133,7 +182,12 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
       if (!res.ok) {
         throw new Error(responseData.message);
       }
-      set({ productos: responseData.data, loading: false });
+      const productosFormateados = responseData.data.map((p: any) => ({
+        ...p,
+        precio: p.tipo === "simple" ? Number(p.precio) : null,
+        precio_base: p.tipo === "configurable" ? Number(p.precio_base) : null,
+      }));
+      set({ productos: productosFormateados, loading: false });
     } catch (error: any) {
       const mensajeDelDev = "No se pudo traer los productos";
       console.error(mensajeDelDev, error);
@@ -141,6 +195,7 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
       set({ loading: false });
     }
   },
+
   traerProductoPorID: async (id, tipo) => {
     set({ loading: true });
     const token = getTokenFromCookies();
@@ -162,8 +217,13 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
       if (!res.ok) {
         throw new Error(responseData.message);
       }
+      const data = {
+        ...responseData.data,
+        precio: responseData.data.precio ? Number(responseData.data.precio) : null,
+        precio_base: responseData.data.precio_base ? Number(responseData.data.precio_base) : null,
+      };
       set({ loading: false });
-      return limpiarDecimalesCero(responseData.data);
+      return limpiarDecimalesCero(data);
     } catch (error: any) {
       const mensajeDelDev = "No se pudo cargar la informacion del producto";
       console.error(mensajeDelDev, error);
@@ -172,6 +232,7 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
       return null;
     }
   },
+
   crearProducto: async (data) => {
     set({ loading: true });
     const token = getTokenFromCookies();
@@ -197,7 +258,6 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
         throw new Error(responseData.message);
       }
       await get().traerProductos();
-
       set({ loading: false });
       toast.success("Producto creado exitosamente");
       return true;
@@ -324,6 +384,35 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
       return { success: false, errors: [error.message || mensajeDelDev] };
     } finally {
       set({ loading: false });
+    }
+  },
+
+  traerProductoConfigurable: async (id: string) => {
+    set({ loading: true });
+    const token = getTokenFromCookies();
+    try {
+      const res = await fetch(`${RUTA}/productos/configurable/${id}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message);
+      }
+      set({ loading: false });
+      return {
+        ...data.data,
+        precio_base: Number(data.data.precio_base),
+      } as IProductoConfigurableCompleto;
+    } catch (error: any) {
+      const mensajeDev = `Fetch del producto configurable ${id} fallido:`;
+      console.error(mensajeDev, error);
+      toast.error(error.message || mensajeDev);
+      set({ loading: false });
+      return null;
     }
   },
 }));
