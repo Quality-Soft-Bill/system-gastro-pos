@@ -18,14 +18,13 @@ import BotonRestaurante from '@/components/ui/Boton'
 import { useCajaStore } from '@/stores/cierreDeCajaStore'
 import { useRouter } from 'next/navigation'
 
-// Interfaces de TypeScript para definir la estructura de los datos
 interface IItemsPedidos {
     id: string;
     nombre: string;
     cantidad: number;
     notas?: string;
-    tipo?: string; // Corregido: propiedad añadida
-    opcionesSeleccionadas?: any[]; // Corregido: propiedad añadida
+    tipo?: string; 
+    opcionesSeleccionadas?: any[]; 
 }
 
 
@@ -47,10 +46,7 @@ export default function Pedidos() {
     const [cierreDeCajaAbierto, setCierreDeCajaAbierto] = useState<boolean>(false)
     const [idCancelar, setIdCancelar] = useState<string>('')
     const [pedidosGuardados, setPedidosGuardados] = useState<any[]>([])
-
     const { logout } = useAuthStore()
-
-    // Función para formatear pedidos que estaba ausente
     const formatearPedidos = (nuevosPedidos: IPedidos[]): IPedidos[] => {
         return nuevosPedidos.filter((pedido: IPedidos) =>
             pedido.estado !== 'PAGADO' && pedido.estado !== 'CANCELADO'
@@ -239,8 +235,6 @@ export default function Pedidos() {
                                 </span>
                             </>
                         )}
-
-                        {/* Icono: Inicio de caja */}
                         <span data-tooltip-id="tooltip" data-tooltip-content="Inicio de caja">
                             <PlayCircle
                                 onClick={() => setOpenCaja(true)}
@@ -249,8 +243,6 @@ export default function Pedidos() {
                                 onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
                             />
                         </span>
-
-                        {/* Icono: Cierre de caja */}
                         <span data-tooltip-id="tooltip" data-tooltip-content="Cierre de caja">
                             <Lock
                                 onClick={() => setCierreDeCajaAbierto(true)}
@@ -433,8 +425,6 @@ export default function Pedidos() {
                                                                 <span>{item.nombre}</span>
                                                                 <span style={{ fontWeight: 600 }}>x{item.cantidad}</span>
                                                             </div>
-
-                                                            {/* NUEVA LÓGICA: Mostrar opciones para productos configurables */}
                                                             {item.tipo === 'configurable' && item.opcionesSeleccionadas && (
                                                                 <div
                                                                     style={{
@@ -451,8 +441,6 @@ export default function Pedidos() {
                                                                     ))}
                                                                 </div>
                                                             )}
-
-                                                            {/* Muestra la nota, si existe */}
                                                             {item.notas && (
                                                                 <em
                                                                     style={{
@@ -497,7 +485,7 @@ export default function Pedidos() {
                                             <BotonRestaurante
                                                 label="Pagar"
                                                 onClick={() => {
-                                                    router.push('/pagar?pedidoId=' + pedido.id)
+                                                    router.push('/cajero/pagar?pedidoId=' + pedido.id)
                                                 }}
                                             />
                                         </div>
@@ -540,7 +528,6 @@ export default function Pedidos() {
                                         justifyContent: 'space-between'
                                     }}
                                 >
-                                    {/* ❌ Botón de eliminar arriba a la derecha */}
                                     <button
                                         onClick={() => handleEliminarPedidoPendiente(pedido.pedido_id)}
                                         style={{
@@ -551,7 +538,7 @@ export default function Pedidos() {
                                             border: 'none',
                                             fontSize: 16,
                                             fontWeight: 'bold',
-                                            color: '#DC2626', // rojo tipo "peligro"
+                                            color: '#DC2626', 
                                             cursor: 'pointer',
                                             lineHeight: 1
                                         }}

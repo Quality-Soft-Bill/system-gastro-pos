@@ -13,6 +13,7 @@ import { calculateTip } from '@/utils/propina';
 import { IPedidos } from '@/stores/pedidosStore';
 import { ListaItems } from '@/features/pagar/ListaDeItems';
 import { formatearNumero } from '@/features/pagar/ListaDeItems';
+import { usePedidosStore } from '@/stores/pedidosStore'; // Importa el store
 
 export type DivisionMode = 'PRODUCTS' | 'MONEY' | undefined;
 
@@ -30,11 +31,12 @@ interface PedidoItem {
 export default function DivisionCuentas() {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { pedidos } = usePedidosStore(); // Obtén los pedidos del store
 
-    // Obtener el pedido de los search params
-    const pedidoParam = searchParams.get('pedido');
-    const pedidoPorPagar: IPedidos | null = pedidoParam ? JSON.parse(pedidoParam) : null;
-    
+    // Obtener el pedidoId de los search params
+    const pedidoId = searchParams.get('pedidoId');
+    const pedidoPorPagar: IPedidos | undefined = pedidos.find(p => p.id === pedidoId);
+
     const [pedido, setPedido] = useState<IPedidos>();
     const [active, setActive] = useState<number>(0);
     const [moneyCount, setMoneyCount] = useState<number>(2);
@@ -70,25 +72,13 @@ export default function DivisionCuentas() {
     useEffect(() => {
         if (!pedidoPorPagar || !pedidoPorPagar.pedidoItems) {
             toast.error('Error: No se recibió un pedido válido.');
-            router.push('/pedidos');
+            router.push('/cajero');
             return;
         }
 
-        const itemsTransformados = pedidoPorPagar.pedidoItems.map((item, index) => ({
-            id: `item-${index}`,
-            name: item.nombre,
-            cantidad: item.cantidad,
-            precio: 13,
-            notes: item.notas ?? '',
-            nombre: item.nombre,
-            notas: item.notas ?? ''
-        }));
-
-        setPedido({
-            ...pedidoPorPagar,
-            pedidoItems: itemsTransformados
-        });
-    }, [pedidoPorPagar]);
+        // Si necesitas transformar los items, hazlo aquí
+        setPedido(pedidoPorPagar);
+    }, [pedidoPorPagar, router]);
 
     useEffect(() => {
         setErrors([]);

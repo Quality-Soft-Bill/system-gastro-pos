@@ -2,7 +2,7 @@
 import React from 'react'
 import { DivisionCommonInfo } from '../../components/DivisionCommonInfo'
 import Checkbox from '@/components/ui/CheckBox'
-import { DivisionMode } from '@/app/cajero/dividir_cuentas/page'
+import { DivisionMode } from '@/app/cajero/pagar/page'
 import { PropinaSection } from '@/components/PropinaSection'
 import { IItemsPedidos } from '@/stores/pedidosStore'
 import { calculateTip } from '../../utils/propina'
