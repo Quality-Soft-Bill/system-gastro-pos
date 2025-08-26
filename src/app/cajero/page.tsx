@@ -1,595 +1,602 @@
-'use client'
+"use client"
 
-import { useState, useEffect, useMemo } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { ArrowLeft, RefreshCcw, X, Minus, Plus, Search, CheckCircle, MapPin, User, Phone, Table2, Bike, Box, Utensils } from 'lucide-react'
-import { useProductosStore, IProductoConfigurableCompleto, Producto } from '@/stores/productosStore'
-import { toast } from 'sonner'
-import { usePedidosStore } from '@/stores/pedidosStore'
-import { useMesasStore } from '@/stores/mesasStore'
-import BotonRestaurante from '@/components/ui/Boton'
+import { FONDO, FONDO_COMPONENTES, ORANGE } from '../../styles/colors'
+import { useEffect, useState } from 'react'
+import FormCancelacion from '../../features/listaDePedidos/FormCancelacion'
+import { useConfirm } from '../../components/feedback/confirmModal'
+import { RefreshCcw } from 'lucide-react'
 import Spinner from '@/components/feedback/Spinner'
-import { FONDO, ORANGE } from '@/styles/colors'
-import Modal from '@/components/modals/Modal'
+import { conectarSocket } from '../../helpers/socket'
+import { PlayCircle, Lock } from 'lucide-react'
+import { Tooltip } from 'react-tooltip'
+import 'react-tooltip/dist/react-tooltip.css'
+import FormCierreCaja, { IFormCierreCaja } from '../../features/listaDePedidos/FormCierreDeCaja'
+import FormAperturaDeCaja from '../../features/listaDePedidos/FormAperturaDeCaja'
+import { usePedidosStore, IPedidos } from '@/stores/pedidosStore'
+import { useAuthStore } from '@/stores/authStore'
+import BotonRestaurante from '@/components/ui/Boton'
+import { useCajaStore } from '@/stores/cierreDeCajaStore'
+import { useRouter } from 'next/navigation'
 
-interface PedidoItem {
-  id: string
-  nombre: string
-  precio: number
-  cantidad: number
-  nota?: string
-  categoria?: string
-  tipo?: 'simple' | 'configurable'
-  opcionesSeleccionadas?: { nombreOpcion: string; valor: string; precio: number }[]
+// Interfaces de TypeScript para definir la estructura de los datos
+interface IItemsPedidos {
+    id: string;
+    nombre: string;
+    cantidad: number;
+    notas?: string;
+    tipo?: string; // Corregido: propiedad añadida
+    opcionesSeleccionadas?: any[]; // Corregido: propiedad añadida
 }
 
-export interface IFormPedidos {
-  id?: string
-  origen: string
-  telefono: string
-  nombre: string
-  direccion: string
-  idOrdenExterna: string
-  mesa: string
+
+async function getUserInfo() {
+    const res = await fetch('/api/user/info');
+    if (!res.ok) {
+        throw new Error('Error al obtener la información del usuario');
+    }
+    return res.json();
 }
 
-const tiposDeOrigen = [
-  { id: 'MESA', nombre: 'Servicio en el local', icon: '/mesa.svg', description: 'Servicio en el local' },
-  { id: 'DOMICILIO', nombre: 'A Domicilio', icon: '/domiciliario.svg', description: 'Entrega a domicilio' },
-  { id: 'PARA_LLEVAR', nombre: 'Para llevar', icon: '/para_llevar.svg', description: 'Pedidos para recoger' },
-]
+export default function Pedidos() {
+    const router = useRouter()
+    const confirm = useConfirm()
+    const { cierreDeCaja, aperturaDeCaja, loading: loadingCaja } = useCajaStore()
+    const { traerPedidos, pedidos, loading } = usePedidosStore()
+    const [cancelarOpen, setCancelarOpen] = useState<boolean>(false)
+    const [openCaja, setOpenCaja] = useState<boolean>(false)
+    const [cierreDeCajaAbierto, setCierreDeCajaAbierto] = useState<boolean>(false)
+    const [idCancelar, setIdCancelar] = useState<string>('')
+    const [pedidosGuardados, setPedidosGuardados] = useState<any[]>([])
 
-interface ModalConfigurableProps {
-  producto: IProductoConfigurableCompleto | null
-  onClose: () => void
-  onAdd: (item: PedidoItem) => void
-}
+    const { logout } = useAuthStore()
 
-const ModalConfigurable = ({ producto, onClose, onAdd }: ModalConfigurableProps) => {
-  if (!producto) {
-    return <Spinner />
-  }
+    // Función para formatear pedidos que estaba ausente
+    const formatearPedidos = (nuevosPedidos: IPedidos[]): IPedidos[] => {
+        return nuevosPedidos.filter((pedido: IPedidos) =>
+            pedido.estado !== 'PAGADO' && pedido.estado !== 'CANCELADO'
+        );
+    };
 
-  const [selectedOptions, setSelectedOptions] = useState<Record<string, any>>(() => {
-    const initialState: Record<string, any> = {}
-    producto.opciones.forEach((opcion) => {
-      initialState[opcion.id] = opcion.es_multiple ? [] : null
-    })
-    return initialState
-  })
 
-  const handleOptionChange = (optionId: string, valor: any) => {
-    const opcion = producto.opciones.find((opt) => opt.id === optionId)
-    if (!opcion) return
+    useEffect(() => {
+        async function init() {
+            try {
+                const user = await getUserInfo()
+                if (!user?.establecimiento_id) return
 
-    if (opcion.es_multiple) {
-      setSelectedOptions((prev) => {
-        const currentValues = prev[optionId] || []
-        const isSelected = currentValues.some((v: any) => v.id === valor.id)
-        const newValues = isSelected ? currentValues.filter((v: any) => v.id !== valor.id) : [...currentValues, valor]
-        return {
-          ...prev,
-          [opcion.id]: newValues,
+                const socket = await conectarSocket(user.establecimiento_id)
+                socket.on('pedidoCreated', ({ pedidoId }) => {
+                    console.log('[WS] Nuevo pedido recibido:', pedidoId)
+                    usePedidosStore.getState().traerPedidos()
+                })
+
+                socket.on('pedidos_actualizados', (nuevosPedidos: IPedidos[]) => {
+                    const pedidosFormateados = formatearPedidos(nuevosPedidos)
+                    usePedidosStore.setState({ pedidos: pedidosFormateados })
+                })
+            } catch (error) {
+                console.error('Error al inicializar la aplicación:', error);
+            }
         }
-      })
-    } else {
-      setSelectedOptions((prev) => ({
-        ...prev,
-        [opcion.id]: valor,
-      }))
-    }
-  }
 
-  const calculatePrice = () => {
-    let finalPrice = Number(producto.precio_base)
-    Object.values(selectedOptions).forEach((optionValue: any) => {
-      if (Array.isArray(optionValue)) {
-        optionValue.forEach((v: any) => (finalPrice += Number(v.precios?.[0]?.precio || 0)))
-      } else if (optionValue) {
-        finalPrice += Number(optionValue.precios?.[0]?.precio || 0)
-      }
-    })
-    return finalPrice
-  }
+        init()
+    }, [])
 
-  const handleAddToOrder = () => {
-    const finalPrice = calculatePrice()
-    const opcionesSeleccionadas = Object.values(selectedOptions).flatMap((optionValue: any) => {
-      if (Array.isArray(optionValue)) {
-        return optionValue.map((v: any) => ({
-          nombreOpcion: v.configuracion_opcion_id,
-          valor: v.nombre,
-          precio: Number(v.precios?.[0]?.precio || 0),
-        }))
-      } else if (optionValue) {
-        return [
-          {
-            nombreOpcion: optionValue.configuracion_opcion_id,
-            valor: optionValue.nombre,
-            precio: Number(optionValue.precios?.[0]?.precio || 0),
-          },
-        ]
-      }
-      return []
-    })
-    const newPedidoItem: PedidoItem = {
-      id: producto.id,
-      nombre: producto.nombre,
-      precio: finalPrice,
-      cantidad: 1,
-      tipo: 'configurable',
-      opcionesSeleccionadas,
-    }
-    onAdd(newPedidoItem)
-    onClose()
-  }
-
-  return (
-    <Modal onClose={onClose} isOpen={true} title={`Configurar ${producto.nombre}`}>
-      <div className="p-6">
-        <h2 className="text-2xl font-semibold mb-2 text-gray-900">Configurar {producto.nombre}</h2>
-        <hr className="border-b border-gray-200 mb-4" />
-        <div className="px-2">
-          <h3 className="text-gray-600 mb-4">Precio base: ${Number(producto.precio_base).toFixed(2)}</h3>
-          {producto.opciones.map((opcion) => (
-            <div key={opcion.id} className="mb-4">
-              <h4 className="text-lg font-bold text-gray-800 mb-2">{opcion.nombre}</h4>
-              {opcion.es_multiple ? (
-                <div className="flex flex-col gap-2">
-                  {opcion.valores.map((valor: any) => (
-                    <div key={valor.id} className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        id={valor.id}
-                        checked={selectedOptions[opcion.id]?.some((v: any) => v.id === valor.id) || false}
-                        onChange={() => handleOptionChange(opcion.id, valor)}
-                        className="form-checkbox h-5 w-5 text-orange-500 rounded-md transition-colors duration-200"
-                        style={{ borderColor: ORANGE }}
-                      />
-                      <label htmlFor={valor.id} className="text-gray-700">
-                        {valor.nombre} (+${Number(valor.precios?.[0]?.precio || 0).toFixed(2)})
-                      </label>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="flex flex-col gap-2">
-                  {opcion.valores.map((valor: any) => (
-                    <div key={valor.id} className="flex items-center gap-2">
-                      <input
-                        type="radio"
-                        name={opcion.id}
-                        id={`${opcion.id}-${valor.id}`}
-                        checked={selectedOptions[opcion.id]?.id === valor.id}
-                        onChange={() => handleOptionChange(opcion.id, valor)}
-                        className="form-radio h-5 w-5 text-orange-500 rounded-full transition-colors duration-200"
-                        style={{ borderColor: ORANGE }}
-                      />
-                      <label htmlFor={`${opcion.id}-${valor.id}`} className="text-gray-700">
-                        {valor.nombre} (+${Number(valor.precios?.[0]?.precio || 0).toFixed(2)})
-                      </label>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-        <div className="flex justify-end mt-6">
-          <BotonRestaurante onClick={handleAddToOrder} label={`Agregar al pedido ($${calculatePrice().toFixed(2)})`} />
-        </div>
-      </div>
-    </Modal>
-  )
-}
-const convertirAItemPedido = (producto: Producto): PedidoItem => {
-  return {
-    id: producto.id,
-    nombre: producto.nombre,
-    precio: Number(producto.precio),
-    cantidad: 1,
-    tipo: 'simple',
-    nota: '',
-  }
-}
-
-export default function CreacionDePedidos() {
-  const router = useRouter()
-  const searchParams = useSearchParams()
-  const mesa = searchParams.get('mesa')
-
-  const { traerCategorias, categorias, traerProductos, productos, loading, traerProductoConfigurable } = useProductosStore()
-  const { crearPedido, actualizarPedido, loading: loadingPedidos } = usePedidosStore()
-  const { traerMesasLibres, mesasLibres } = useMesasStore()
-
-  const [pedidoItems, setPedidoItems] = useState<PedidoItem[]>([])
-  const [total, setTotal] = useState(0)
-  const [readyCount, setReadyCount] = useState(0)
-  const [activeCat, setActiveCat] = useState('')
-  const [infoPedido, setInfoPedido] = useState<IFormPedidos>({
-    origen: '',
-    telefono: '',
-    nombre: '',
-    direccion: '',
-    idOrdenExterna: '',
-    mesa: mesa || '',
-  })
-  const isEditing = !!searchParams.get('edit')
-
-  const [errors, setErrors] = useState({
-    origen: false,
-    telefono: false,
-    direccion: false,
-    nombre: false,
-    idOrdenExterna: false,
-    mesa: false,
-  })
-
-  const [searchTerm, setSearchTerm] = useState('')
-
-  const [showConfigurableModal, setShowConfigurableModal] = useState(false)
-  const [productoConfigurable, setProductoConfigurable] = useState<IProductoConfigurableCompleto | null>(null)
-
-  useEffect(() => {
-    traerCategorias()
-    traerProductos()
-    traerMesasLibres()
-  }, [traerCategorias, traerProductos, traerMesasLibres])
-
-  useEffect(() => {
-    if (categorias.length > 0 && !activeCat) {
-      setActiveCat(categorias[0].nombre)
-    }
-  }, [categorias, activeCat])
-
-  useEffect(() => {
-    const totalCount = pedidoItems.reduce((acc, cur) => acc + cur.cantidad * cur.precio, 0)
-    setTotal(totalCount)
-    setReadyCount(pedidoItems.length)
-  }, [pedidoItems])
-
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    const { name, value } = e.target
-    setInfoPedido((prev) => ({ ...prev, [name]: value }))
-  }
-
-  const handleCantidad = (item: PedidoItem, delta: number) => {
-    setPedidoItems((prev) => {
-      const existing = prev.find((p) => p.id === item.id)
-      if (existing) {
-        const updated = prev
-          .map((p) => (p.id === item.id ? { ...p, cantidad: Math.max(0, p.cantidad + delta) } : p))
-          .filter((p) => p.cantidad > 0)
-        return updated
-      } else if (delta > 0) {
-        return [...prev, { ...item, cantidad: 1, nota: '' }]
-      }
-      return prev
-    })
-  }
-
-  const handleNotaChange = (id: string, nota: string) => {
-    setPedidoItems((prev) => prev.map((p) => (p.id === id ? { ...p, nota } : p)))
-  }
-
-  const handleOpenConfigurableModal = async (id: string) => {
-    setProductoConfigurable(null)
-    setShowConfigurableModal(true)
-    const data = await traerProductoConfigurable(id)
-    setProductoConfigurable(data || null)
-  }
-
-  const handleAddToPedido = (newPedidoItem: PedidoItem) => {
-    setPedidoItems((prev) => {
-      const existing = prev.find((p) => p.id === newPedidoItem.id)
-      if (existing && newPedidoItem.tipo === 'simple') {
-        return prev.map((p) => (p.id === newPedidoItem.id ? { ...p, cantidad: p.cantidad + 1 } : p))
-      }
-      return [...prev, { ...newPedidoItem, cantidad: 1 }]
-    })
-  }
-
-  const handleGenerarPedido = () => {
-    const newErrors = {
-      origen: false,
-      telefono: false,
-      direccion: false,
-      nombre: false,
-      idOrdenExterna: false,
-      mesa: false,
+    const handleCancelPedido = (razon: string) => {
+        console.log('Mandar la razon junto con el id: ', razon, idCancelar)
     }
 
-    let valid = true
-
-    if (infoPedido.origen === 'DOMICILIO') {
-      if (!infoPedido.telefono || infoPedido.telefono.replace(/\D/g, '').length < 7) {
-        newErrors.telefono = true
-        toast.error('Teléfono debe tener al menos 7 dígitos')
-        valid = false
-      }
-      if (!infoPedido.nombre) {
-        newErrors.nombre = true
-        toast.error('Nombre es requerido')
-        valid = false
-      }
-      if (!infoPedido.direccion) {
-        newErrors.direccion = true
-        toast.error('Dirección es requerida')
-        valid = false
-      }
+    const handleInicioDeCaja = async (saldoInicial: number) => {
+        try {
+            const usuario = await getUserInfo()
+            const formattedData = {
+                establecimientoId: usuario.establecimiento_id,
+                usuarioCajeroId: usuario.id,
+                saldoInicialCaja: saldoInicial
+            }
+            aperturaDeCaja(formattedData)
+        } catch (error) {
+            console.error('Error al iniciar la caja:', error);
+        }
     }
 
-    if (infoPedido.origen === 'MESA') {
-      if (!infoPedido.mesa) {
-        newErrors.mesa = true
-        toast.error('Número de mesa es requerido')
-        valid = false
-      }
+    const handleCierreDeCaja = async (data: IFormCierreCaja) => {
+        try {
+            const usuario = await getUserInfo()
+            const formattedData = {
+                establecimientoId: usuario.establecimiento_id,
+                usuarioCajeroId: usuario.id,
+                saldoFinalContado: data.saldoFinal,
+                observaciones: data.observaciones
+            }
+            cierreDeCaja(formattedData)
+        } catch (error) {
+            console.error('Error al cerrar la caja:', error);
+        }
     }
 
-    setErrors(newErrors)
+    useEffect(() => {
+        const checkPedidosEnProceso = async () => {
+            try {
+                const res = await fetch('/api/pedidos/pendientes');
+                if (!res.ok) {
+                    throw new Error('Error al obtener los pedidos pendientes');
+                }
+                const pedidosEnProceso = await res.json();
 
-    if (!valid) return
+                if (pedidosEnProceso.length > 0) {
+                    const confirmado = await confirm({
+                        title: 'Hay pedidos en proceso de pago',
+                        description: '¿Deseas continuar con el pago del pedido pendiente?',
+                        confirmText: 'Sí, continuar',
+                        cancelText: 'No, guardar como pendiente'
+                    })
+                    if (confirmado) {
+                        router.push('/tarjetas-por-pagar?pedidoId=' + pedidosEnProceso[0].pedido_id)
+                    } else {
+                        setPedidosGuardados(pedidosEnProceso)
+                    }
+                }
+            } catch (error) {
+                console.error('Error al verificar pedidos en proceso:', error);
+            }
+        }
+        checkPedidosEnProceso()
+        traerPedidos()
+    }, [traerPedidos, router, confirm])
 
-    if (pedidoItems.length === 0) {
-      toast.error('Agrega al menos un producto al pedido')
-      return
+    const handleEliminarPedidoPendiente = async (pedidoId: string) => {
+        const confirmado = await confirm({
+            title: '¿Cancelar proceso de pago?',
+            description: '¿Estás seguro de que quieres cancelar el proceso de pago de este pedido? Podria no cuadrar los pagos y se notificara al administrador',
+            confirmText: 'Sí, cancelar',
+            cancelText: 'No'
+        })
+
+        if (!confirmado) return
+
+        try {
+            const res = await fetch('/api/pagos/eliminar-pendiente', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ pedidoId })
+            });
+
+            if (!res.ok) {
+                throw new Error('Error al eliminar el respaldo del pedido');
+            }
+            setPedidosGuardados((prev) => prev.filter((pedido) => pedido.pedido_id !== pedidoId))
+        } catch (error) {
+            console.error('Error al eliminar el pedido pendiente:', error);
+        }
     }
 
-    const payloadProductos = pedidoItems.map((item) => ({
-      id: item.id,
-      nombre: item.nombre,
-      cantidad: item.cantidad,
-      precio: item.precio,
-      nota: item.nota,
-      opciones: item.tipo === 'configurable' ? item.opcionesSeleccionadas : undefined,
-    }))
-
-    const pedido = {
-      ...infoPedido,
-      productos: payloadProductos,
-      total,
+    const handleLogout = async () => {
+        const confirmado = await confirm({
+            title: '¿Deseas cerrar sesión?',
+            description: 'Deberás volver a ingresar tus credenciales',
+            confirmText: 'Cerrar sesión',
+            cancelText: 'Cancelar'
+        })
+        if (confirmado) {
+            await logout()
+            router.push('/')
+        }
     }
 
-    if (isEditing) {
-      actualizarPedido(pedido)
-      router.push('/pedidos')
-    } else {
-      crearPedido(pedido)
-      router.push('/pedidos')
+    const handleFetch = () => {
+        traerPedidos()
     }
-  }
 
-  const handleCancel = () => {
-    router.back()
-  }
-
-  const filteredItems = useMemo(() => {
-    const items = productos.filter((it: Producto) => 'categoria' in it && it.categoria === activeCat)
-    if (searchTerm) {
-      return items.filter(item => item.nombre.toLowerCase().includes(searchTerm.toLowerCase()))
-    }
-    return items
-  }, [productos, activeCat, searchTerm])
-
-  const findCantidad = (id: string) => pedidoItems.find((p) => p.id === id)?.cantidad || 0
-  const findNota = (id: string) => pedidoItems.find((p) => p.id === id)?.nota || ''
-
-  return (
-    <>
-      <div className="min-h-screen p-6 font-lato flex flex-col lg:flex-row gap-8" style={{ backgroundColor: FONDO }}>
-        {/* Columna Izquierda: Selección de Origen */}
-        <div className="flex-shrink-0 flex flex-col items-center lg:w-1/4">
-          <h1 className="text-2xl font-semibold text-gray-900 m-0 text-center lg:text-left">
-            {isEditing ? 'Actualizando' : 'Creando'} Pedido
-          </h1>
-          <div className="flex flex-col gap-4 w-full max-w-xs mt-6">
-            {tiposDeOrigen.map((origen) => {
-              const isActive = infoPedido.origen === origen.id
-              const imgClassName = isActive ? 'invert' : ''
-              return (
-                <button
-                  key={origen.id}
-                  className={`
-                    flex flex-col items-center justify-center gap-2 p-6 rounded-xl shadow-md transition-all duration-300
-                    ${isActive ? 'bg-orange-500 text-white transform scale-105' : 'bg-white text-gray-700 hover:bg-gray-50'}
-                  `}
-                  onClick={() => setInfoPedido((prev) => ({ ...prev, origen: origen.id }))}
+    return (
+        <div
+            style={{
+                minHeight: '100vh',
+                backgroundColor: FONDO,
+                fontFamily: 'Lato, sans-serif',
+                padding: 32,
+                boxSizing: 'border-box'
+            }}
+        >
+            <div style={{ margin: '0 auto' }}>
+                <header
+                    style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: 32,
+                        padding: '16px 24px',
+                        backgroundColor: '#ffffff',
+                        borderRadius: 12,
+                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+                        color: '#333'
+                    }}
                 >
-                  <img src={origen.icon} alt={origen.nombre} width={80} height={80} className={imgClassName} />
-                  <h2 className="text-base font-bold text-center">{origen.nombre}</h2>
-                </button>
-              )
-            })}
-          </div>
-        </div>
-        <div className="flex-grow flex flex-col">
-          {infoPedido.origen && (
-            <div className="space-y-4 mb-8">
-              {infoPedido.origen === 'DOMICILIO' && (
-                <>
-                  <h2 className="text-xl font-semibold text-gray-800 mb-4">Detalles de la entrega</h2>
-                  <div className="flex items-center gap-3 bg-white p-3 rounded-lg border border-gray-300">
-                    <Phone size={20} className="text-gray-500 flex-shrink-0" />
-                    <input
-                      type="tel"
-                      name="telefono"
-                      value={infoPedido.telefono}
-                      onChange={handleChange}
-                      placeholder="Teléfono"
-                      className="w-full focus:outline-none bg-white text-gray-700"
-                    />
-                  </div>
-                  <div className="flex items-center gap-3 bg-white p-3 rounded-lg border border-gray-300">
-                    <User size={20} className="text-gray-500 flex-shrink-0" />
-                    <input
-                      type="text"
-                      name="nombre"
-                      value={infoPedido.nombre}
-                      onChange={handleChange}
-                      placeholder="Nombre"
-                      className="w-full focus:outline-none bg-white text-gray-700"
-                    />
-                  </div>
-                  <div className="flex items-center gap-3 bg-white p-3 rounded-lg border border-gray-300">
-                    <MapPin size={20} className="text-gray-500 flex-shrink-0" />
-                    <input
-                      type="text"
-                      name="direccion"
-                      value={infoPedido.direccion}
-                      onChange={handleChange}
-                      placeholder="Dirección"
-                      className="w-full focus:outline-none bg-white text-gray-700"
-                    />
-                  </div>
-                </>
-              )}
-              {infoPedido.origen === 'MESA' && (
-                <>
-                  <h2 className="text-xl font-semibold text-gray-800 mb-4">Seleccione una mesa</h2>
-                  {mesasLibres.length === 0 ? (
-                    <div className="flex items-center gap-3 mb-4 p-4 border border-gray-300 rounded-lg bg-red-50 text-red-700">
-                      <h1 className="text-lg m-0">No hay mesas disponibles</h1>
-                      <BotonRestaurante
-                        label="Recargar"
-                        variacion="claro"
-                        onClick={() => {
-                          toast.success('Recargando...')
-                          traerMesasLibres()
+                    <h2
+                        style={{
+                            fontSize: 22,
+                            fontWeight: 600,
+                            margin: 0,
+                            color: '#333'
                         }}
-                      />
-                    </div>
-                  ) : (
-                    <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
-                      {mesasLibres.map((mesa) => {
-                        const isActive = infoPedido.mesa === mesa.id
-                        const imgClassName = isActive ? 'invert' : ''
-                        return (
-                          <button
-                            key={mesa.id}
-                            className={`
-                              flex flex-col items-center p-4 rounded-lg shadow-sm transition-colors duration-200
-                              ${isActive ? 'bg-orange-500 text-white' : 'bg-white text-gray-700 hover:bg-gray-100'}
-                            `}
-                            onClick={() => setInfoPedido(prev => ({ ...prev, mesa: mesa.id }))}
-                          >
-                            <img src="/mesa.svg" alt="Mesa" width={60} height={60} className={imgClassName} />
-                            <span className="mt-1 font-semibold">{mesa.nombre}</span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  )}
-                </>
-              )}
-
-              {/* Catálogo de Productos */}
-              <div className="relative w-full mb-4">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-                <input
-                  type="text"
-                  placeholder="Buscar productos por nombre..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all duration-200"
-                />
-              </div>
-
-              <nav className="flex items-center justify-start gap-2 my-2 overflow-x-auto whitespace-nowrap scrollbar-hide">
-                {categorias.map((cat: { id: string; nombre: string }) => (
-                  <button
-                    key={cat.id}
-                    className={`
-                      py-2 px-4 rounded-full text-sm font-semibold cursor-pointer transition-colors duration-200 ease-in-out flex-shrink-0
-                      ${activeCat === cat.nombre ? 'bg-orange-500 text-white shadow-md' : 'bg-white text-gray-700 border border-gray-300'}
-                    `}
-                    onClick={() => setActiveCat(cat.nombre)}
-                  >
-                    {cat.nombre}
-                  </button>
-                ))}
-              </nav>
-
-              <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
-                {filteredItems.map((item) => {
-                  const isConfigurable = item.tipo === 'configurable'
-                  const itemPrecio = isConfigurable ? item.precio_base : item.precio
-                  const cantidadEnCarrito = findCantidad(item.id)
-
-                  return (
-                    <div
-                      key={item.id}
-                      className="
-                        border border-gray-200 rounded-xl p-4 bg-white shadow-md flex flex-col items-center text-center cursor-pointer transition-transform transform hover:scale-105 hover:shadow-lg
-                      "
                     >
-                      <h2 className="text-lg font-bold text-gray-800 mb-1">{item.nombre}</h2>
-                      <div className="text-sm text-gray-600 mb-3">
-                        Precio: ${Number(itemPrecio).toFixed(2)}
-                      </div>
-                      
-                      {isConfigurable ? (
-                        <BotonRestaurante
-                          label="Configurar"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            handleOpenConfigurableModal(item.id)
-                          }}
-                        />
-                      ) : (
-                        <div className="flex items-center gap-2 my-2">
-                          <button
-                            className="w-8 h-8 flex items-center justify-center rounded-full bg-white text-gray-700 border border-gray-300 shadow-sm hover:bg-gray-100 transition-colors"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleCantidad(convertirAItemPedido(item), -1)
-                            }}
-                          >
-                            <Minus size={16} />
-                          </button>
-                          <div className="w-10 text-center font-semibold text-lg">{cantidadEnCarrito}</div>
-                          <button
-                            className="w-8 h-8 flex items-center justify-center rounded-full bg-orange-500 text-white shadow-sm hover:bg-orange-600 transition-colors"
-                            onClick={(e) => {
-                              e.stopPropagation()
-                              handleAddToPedido(convertirAItemPedido(item))
-                            }}
-                          >
-                            <Plus size={16} />
-                          </button>
-                        </div>
-                      )}
-                      
-                      {(cantidadEnCarrito > 0 || isConfigurable) && (
-                        <textarea
-                          className="w-full border border-gray-300 rounded-lg p-2 text-sm resize-y mt-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                          placeholder="Nota (sin azúcar, etc.)"
-                          value={findNota(item.id)}
-                          onChange={(e) => handleNotaChange(item.id, e.target.value)}
-                        />
-                      )}
+                        Lista de Pedidos
+                    </h2>
+
+                    <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                        {/* Refrescar */}
+                        {loading ? (
+                            <h1>Cargando...</h1>
+                        ) : (
+                            <>
+                                <span data-tooltip-id="tooltip" data-tooltip-content="Refrescar">
+                                    <RefreshCcw
+                                        onClick={handleFetch}
+                                        style={{ cursor: 'pointer', color: '#666' }}
+                                        onMouseEnter={(e) => (e.currentTarget.style.color = '#28a745')}
+                                        onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
+                                    />
+                                </span>
+                            </>
+                        )}
+
+                        {/* Icono: Inicio de caja */}
+                        <span data-tooltip-id="tooltip" data-tooltip-content="Inicio de caja">
+                            <PlayCircle
+                                onClick={() => setOpenCaja(true)}
+                                style={{ cursor: 'pointer', color: '#666' }}
+                                onMouseEnter={(e) => (e.currentTarget.style.color = '#28a745')}
+                                onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
+                            />
+                        </span>
+
+                        {/* Icono: Cierre de caja */}
+                        <span data-tooltip-id="tooltip" data-tooltip-content="Cierre de caja">
+                            <Lock
+                                onClick={() => setCierreDeCajaAbierto(true)}
+                                style={{ cursor: 'pointer', color: '#666' }}
+                                onMouseEnter={(e) => (e.currentTarget.style.color = '#28a745')}
+                                onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
+                            />
+                        </span>
+                        <BotonRestaurante label="Agregar Pedido" onClick={() => router.push('/cajero/crear_pedido')} />
+                        <BotonRestaurante label="Cerrar Sesión" variacion="claro" onClick={handleLogout} />
+                        <Tooltip id="tooltip" place="bottom" />
                     </div>
-                  )
+                </header>
+
+                {['MESA', 'PARA_LLEVAR', 'DOMICILIO'].map((tipo) => {
+                    const pedidosFiltrados = pedidos.filter((p: IPedidos) => p.tipo_pedido === tipo)
+                    if (pedidosFiltrados.length === 0) {
+                        const titulo =
+                            tipo === 'MESA'
+                                ? '🪑 Pedidos en Mesa'
+                                : tipo === 'PARA_LLEVAR'
+                                    ? '🥡 Pedidos Para Llevar'
+                                    : '🛵 Pedidos a Domicilio'
+                        const mensaje =
+                            tipo === 'MESA'
+                                ? 'No hay pedidos en mesa por ahora.'
+                                : tipo === 'PARA_LLEVAR'
+                                    ? 'No hay pedidos para llevar todavía.'
+                                    : 'No hay pedidos a domicilio por el momento.'
+
+                        return (
+                            <div key={tipo} style={{ marginBottom: 48 }}>
+                                <h2
+                                    style={{
+                                        fontSize: 24,
+                                        fontWeight: 700,
+                                        color: '#111827',
+                                        marginBottom: 16,
+                                        borderBottom: '2px solid #E5E7EB',
+                                        paddingBottom: 8
+                                    }}
+                                >
+                                    {titulo}
+                                </h2>
+                                <div
+                                    style={{
+                                        backgroundColor: FONDO_COMPONENTES,
+                                        borderRadius: 24,
+                                        padding: 24,
+                                        textAlign: 'center',
+                                        color: '#6B7280',
+                                        fontSize: 16,
+                                        maxWidth: 800,
+                                        margin: '0 auto'
+                                    }}
+                                >
+                                    <div
+                                        style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            marginBottom: 16
+                                        }}
+                                    >
+                                        <svg
+                                            xmlns="http://www.w3.org/2000/svg"
+                                            fill={ORANGE}
+                                            viewBox="0 0 24 24"
+                                            width="22"
+                                            height="22"
+                                            style={{ marginRight: 8 }}
+                                        >
+                                            <path d="M6 2L3 6v15a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V6l-3-4H6zM5 6h14v14H5V6zm7 3a2 2 0 1 1-4 0 2 2 0 0 1 4 0z" />
+                                        </svg>
+                                        <span style={{ fontWeight: 600 }}>{mensaje}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        )
+                    }
+
+                    const titulo =
+                        tipo === 'MESA'
+                            ? '🪑 Pedidos en Mesa'
+                            : tipo === 'PARA_LLEVAR'
+                                ? '🥡 Pedidos Para Llevar'
+                                : '🛵 Pedidos a Domicilio'
+
+                    return (
+                        <div key={tipo} style={{ marginBottom: 48 }}>
+                            <h2
+                                style={{
+                                    fontSize: 24,
+                                    fontWeight: 700,
+                                    color: '#111827',
+                                    marginBottom: 16,
+                                    borderBottom: '2px solid #E5E7EB',
+                                    paddingBottom: 8
+                                }}
+                            >
+                                {titulo}
+                            </h2>
+
+                            <div
+                                style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+                                    gap: 24
+                                }}
+                            >
+                                {pedidosFiltrados.map((pedido: IPedidos) => (
+                                    <div
+                                        key={pedido.id}
+                                        style={{
+                                            backgroundColor: FONDO_COMPONENTES,
+                                            border: `2px solid ${pedido.estado === 'FINALIZADO' ? ORANGE : '#D1D5DB'}`,
+                                            boxShadow: '0 10px 40px rgba(0, 0, 0, 0.1)',
+                                            borderRadius: 24,
+                                            padding: 24,
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            justifyContent: 'space-between',
+                                            height: 300,
+                                            maxWidth: 350,
+                                            width: '100%'
+                                        }}
+                                    >
+                                        <div>
+                                            <h3
+                                                style={{
+                                                    fontSize: 20,
+                                                    fontWeight: 600,
+                                                    color: '#333',
+                                                    marginBottom: 12
+                                                }}
+                                            >
+                                                {pedido.tipo_pedido === 'MESA'
+                                                    ? `${pedido.mesa_numero}`
+                                                    : pedido.tipo_pedido === 'PARA_LLEVAR'
+                                                        ? 'Para llevar'
+                                                        : 'Domicilio'}
+                                            </h3>
+
+                                            {pedido.tipo_pedido === 'DOMICILIO' && (
+                                                <div style={{ marginBottom: 12, fontSize: 14, color: '#374151' }}>
+                                                    <p>
+                                                        <strong>Nombre:</strong> {pedido.cliente_nombre}
+                                                    </p>
+                                                    <p>
+                                                        <strong>Celular:</strong> {pedido.cliente_telefono}
+                                                    </p>
+                                                    <p>
+                                                        <strong>Dirección:</strong> {pedido.cliente_direccion}
+                                                    </p>
+                                                </div>
+                                            )}
+
+                                            <div>
+                                                {pedido.pedidoItems.map((item: IItemsPedidos, indx) => {
+                                                    return (
+                                                        <div
+                                                            key={indx}
+                                                            style={{
+                                                                display: 'flex',
+                                                                justifyContent: 'space-between',
+                                                                fontSize: 14,
+                                                                borderBottom: '1px solid #E5E7EB',
+                                                                paddingBottom: 6,
+                                                                marginBottom: 6,
+                                                                flexWrap: 'wrap'
+                                                            }}
+                                                        >
+                                                            <div
+                                                                style={{
+                                                                    display: 'flex',
+                                                                    justifyContent: 'space-between',
+                                                                    width: '100%'
+                                                                }}
+                                                            >
+                                                                <span>{item.nombre}</span>
+                                                                <span style={{ fontWeight: 600 }}>x{item.cantidad}</span>
+                                                            </div>
+
+                                                            {/* NUEVA LÓGICA: Mostrar opciones para productos configurables */}
+                                                            {item.tipo === 'configurable' && item.opcionesSeleccionadas && (
+                                                                <div
+                                                                    style={{
+                                                                        fontSize: 12,
+                                                                        color: '#6B7280',
+                                                                        marginLeft: 16,
+                                                                        width: '100%'
+                                                                    }}
+                                                                >
+                                                                    {item.opcionesSeleccionadas.map((opcion: any, opIndex: number) => (
+                                                                        <p key={opIndex} style={{ margin: '2px 0' }}>
+                                                                            - {opcion.nombreOpcion}: {opcion.valor}
+                                                                        </p>
+                                                                    ))}
+                                                                </div>
+                                                            )}
+
+                                                            {/* Muestra la nota, si existe */}
+                                                            {item.notas && (
+                                                                <em
+                                                                    style={{
+                                                                        fontSize: 12,
+                                                                        color: '#6B7280',
+                                                                        fontStyle: 'italic',
+                                                                        marginTop: 2,
+                                                                        width: '100%'
+                                                                    }}
+                                                                >
+                                                                    Nota: {item.notas}
+                                                                </em>
+                                                            )}
+                                                        </div>
+                                                    )
+                                                })}
+                                            </div>
+                                        </div>
+
+                                        <div
+                                            style={{
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'center',
+                                                gap: 12
+                                            }}
+                                        >
+                                            <BotonRestaurante
+                                                label="Cancelar"
+                                                onClick={() => {
+                                                    setCancelarOpen(true)
+                                                    setIdCancelar(pedido.id)
+                                                }}
+                                            />
+
+                                            <BotonRestaurante
+                                                label="Editar"
+                                                onClick={() => {
+                                                    router.push('/creacion-de-pedidos?pedidoId=' + pedido.id)
+                                                }}
+                                            />
+                                            <BotonRestaurante
+                                                label="Pagar"
+                                                onClick={() => {
+                                                    router.push('/pagar?pedidoId=' + pedido.id)
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )
                 })}
-              </section>
+
+                {pedidosGuardados.length > 0 && (
+                    <div style={{ marginBottom: 48 }}>
+                        <h2
+                            style={{
+                                fontSize: 24,
+                                fontWeight: 700,
+                                color: '#111827',
+                                marginBottom: 16,
+                                borderBottom: '2px solid #E5E7EB',
+                                paddingBottom: 8
+                            }}
+                        >
+                            💳 Pedidos por pagar
+                        </h2>
+
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 24 }}>
+                            {pedidosGuardados.map((pedido) => (
+                                <div
+                                    key={pedido.pedido_id}
+                                    style={{
+                                        position: 'relative',
+                                        backgroundColor: FONDO_COMPONENTES,
+                                        border: `2px dashed ${ORANGE}`,
+                                        boxShadow: '0 10px 40px rgba(0, 0, 0, 0.05)',
+                                        borderRadius: 24,
+                                        padding: 24,
+                                        height: 180,
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        justifyContent: 'space-between'
+                                    }}
+                                >
+                                    {/* ❌ Botón de eliminar arriba a la derecha */}
+                                    <button
+                                        onClick={() => handleEliminarPedidoPendiente(pedido.pedido_id)}
+                                        style={{
+                                            position: 'absolute',
+                                            top: 8,
+                                            right: 12,
+                                            background: 'transparent',
+                                            border: 'none',
+                                            fontSize: 16,
+                                            fontWeight: 'bold',
+                                            color: '#DC2626', // rojo tipo "peligro"
+                                            cursor: 'pointer',
+                                            lineHeight: 1
+                                        }}
+                                        aria-label="Eliminar pedido pendiente"
+                                    >
+                                        ×
+                                    </button>
+
+                                    <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 12 }}>
+                                        Pedido #{pedido.pedido_id}
+                                    </h3>
+                                    <p style={{ fontSize: 14, color: '#6B7280' }}>
+                                        Estado: <strong>Pendiente de pago</strong>
+                                    </p>
+                                    <div style={{ display: 'flex', gap: 8 }}>
+                                        <BotonRestaurante
+                                            label="Reanudar pago"
+                                            onClick={() => {
+                                                router.push('/tarjetas-por-pagar?pedidoId=' + pedido.pedido_id)
+                                            }}
+                                        />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                <FormCancelacion
+                    onClose={() => setCancelarOpen(false)}
+                    onSave={(razon) => handleCancelPedido(razon)}
+                    isOpen={cancelarOpen}
+                />
+                <FormAperturaDeCaja
+                    onClose={() => setOpenCaja(false)}
+                    onSave={(e) => handleInicioDeCaja(e)}
+                    isOpen={openCaja}
+                />
+                <FormCierreCaja
+                    onClose={() => setCierreDeCajaAbierto(false)}
+                    onSave={(e) => handleCierreDeCaja(e)}
+                    isOpen={cierreDeCajaAbierto}
+                />
             </div>
-          )}
+            {loading || (loadingCaja && <Spinner />)}
         </div>
-      </div>
-      <footer className="fixed bottom-0 left-0 right-0 p-6 bg-white shadow-lg flex justify-between items-center z-10">
-        <div className="text-xl font-semibold text-gray-900">
-          TOTAL: ${total.toFixed(2)}
-        </div>
-        <BotonRestaurante label={isEditing ? 'Guardar Cambios' : `Generar Pedido (${readyCount} ítems)`} onClick={handleGenerarPedido} />
-      </footer>
-      {(loading || loadingPedidos) && <Spinner />}
-      {showConfigurableModal && (
-        <ModalConfigurable
-          producto={productoConfigurable}
-          onClose={() => setShowConfigurableModal(false)}
-          onAdd={handleAddToPedido}
-        />
-      )}
-    </>
-  )
+    )
 }

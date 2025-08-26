@@ -23,7 +23,6 @@ type ConfiguracionState = {
   traerMediosDePago: () => Promise<void>;
   eliminarMedioDePago: (id: string) => Promise<void>;
   crearMedioDePago: (data: IFormMedioDePago) => Promise<void>;
-  // Mantengo el nombre original de la función
   traerConfiguracionEstablecimiento: () => Promise<void>;
   crearOActualizarConfiguracionPedidos: (
     data: IConfiguracionPedidos,
