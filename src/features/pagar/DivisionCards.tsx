@@ -213,7 +213,8 @@ export const DivisionCard: React.FC<DivisionCardProps> = ({
           style={{
             display: 'flex',
             justifyContent: 'space-between',
-            fontWeight: 600
+            fontWeight: 600,
+            color: '#333',
           }}
         >
           <span>Total a pagar:</span>

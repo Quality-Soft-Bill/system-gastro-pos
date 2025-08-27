@@ -13,24 +13,27 @@ export interface DivisionTipProps {
 
 const tipStyles = {
   container: { marginTop: 12 } as React.CSSProperties,
-  row: { display: 'flex', alignItems: 'center', marginBottom: 8 } as React.CSSProperties,
-  label: { marginRight: 8 } as React.CSSProperties,
+  row: { display: 'flex', alignItems: 'center', marginBottom: 8,} as React.CSSProperties,
+  label: { marginRight: 8, color: '#000'  } as React.CSSProperties,
   input: {
     width: 60,
     padding: 4,
     border: '1px solid #ccc',
-    borderRadius: 4
+    borderRadius: 4,
+    color: '#333'
   } as React.CSSProperties,
   hr: { border: 'none', borderTop: '1px solid #ddd', margin: '8px 0' } as React.CSSProperties,
   line: {
     display: 'flex',
     justifyContent: 'space-between',
-    marginBottom: 4
+    marginBottom: 4,
+    color: '#000000ff'
   } as React.CSSProperties,
   totalLine: {
     display: 'flex',
     justifyContent: 'space-between',
-    fontWeight: 600
+    fontWeight: 600,
+    color: '#000000ff',
   } as React.CSSProperties
 }
 

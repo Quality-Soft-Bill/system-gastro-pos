@@ -39,9 +39,6 @@ export default function Pedidos() {
     const [idCancelar, setIdCancelar] = useState<string>('')
     const [pedidosGuardados, setPedidosGuardados] = useState<any[]>([])
     const { user, isAuthenticated, logout } = useAuthStore()
-
-
-    // Utilizamos useCallback para memoizar la función
     const formatearPedidos = useCallback((nuevosPedidos: IPedidos[]): IPedidos[] => {
         return nuevosPedidos.filter((pedido: IPedidos) =>
             pedido.estado !== 'PAGADO' && pedido.estado !== 'CANCELADO'

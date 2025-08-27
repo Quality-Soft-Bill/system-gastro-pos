@@ -19,10 +19,11 @@ import {
   CreditCardIcon,
   Ticket,
   ReceiptText,
-  Box,
-  MenuIcon, // Agregado el ícono de menú de hamburguesa
-  X, // Agregado el ícono de cerrar (cruz)
+  Package,
+  MenuIcon, 
+  X, 
 } from "lucide-react";
+import { TbCashRegister } from "react-icons/tb";
 import { useState, useRef, useEffect } from "react";
 import { useAuthStore } from "@/stores/authStore";
 import toast from "react-hot-toast";
@@ -37,7 +38,7 @@ export default function TopBar() {
   const { user } = useAuthStore();
   const path = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false); // Nuevo estado para el menú móvil
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false); 
   const profileRef = useRef<HTMLDivElement>(null);
   const logout = useAuthStore((state) => state.logout);
   const token = useAuthStore((state) => state.token);
@@ -55,7 +56,6 @@ export default function TopBar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Cerrar el menú móvil al cambiar de ruta
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [path]);
@@ -65,8 +65,8 @@ export default function TopBar() {
   let routes: Route[] = [];
   if (user?.rol === "CAJERO") {
     routes = [
-      { label: "Caja", href: "/cajero", icon: Box },
-      { label: "Cierre_Caja", href: "/cierre-de-caja", icon: Box },
+      { label: "Caja", href: "/cajero", icon: TbCashRegister  },
+      { label: "Cierre_Caja", href: "/cierre-de-caja", icon: Package },
       { label: "Pedidos", href: "/pedidos", icon: Ticket },
     ];
   } else if (user?.rol === "ADMIN" || user?.rol === "SUPERADMIN") {
@@ -80,8 +80,8 @@ export default function TopBar() {
       { label: "Configuración", href: "/configuracion", icon: Settings },
       { label: "Proveedores", href: "/proveedores", icon: Truck },
       { label: "Cuentas", href: "/cuentas", icon: CreditCardIcon },
-      { label: "Cierre_Caja", href: "/cierre-de-caja", icon: Box },
-      { label: "Caja", href: "/cajero", icon: Box },
+      { label: "Cierre_Caja", href: "/cierre-de-caja", icon: Package },
+      { label: "Caja", href: "/cajero", icon: TbCashRegister  },
       { label: "Pedidos", href: "/pedidos", icon: Ticket },
       {
         label: "Facturación electrónica",
@@ -180,7 +180,6 @@ export default function TopBar() {
         color: "#fff",
       }}
     >
-      {/* Botón de hamburguesa para móviles */}
       <button
         className="md:hidden text-white"
         onClick={() => setIsMobileMenuOpen(true)}
@@ -188,7 +187,6 @@ export default function TopBar() {
         <MenuIcon size={24} />
       </button>
 
-      {/* Menú de navegación normal para desktop */}
       <div className="flex items-center space-x-6">
         <span className="text-xl font-bold tracking-wide">Gastro POS</span>
         <nav className="hidden md:flex items-center space-x-4">
@@ -197,7 +195,6 @@ export default function TopBar() {
       </div>
 
       <div className="flex items-center space-x-4">
-        {/* Ocultar en móvil para mantener la barra limpia */}
         <div className="hidden md:flex items-center space-x-2 text-white">
           <User size={16} />
           <span className="text-sm font-medium">{user?.username}</span>
@@ -222,7 +219,6 @@ export default function TopBar() {
             </Tooltip.Content>
           </Tooltip.Root>
         ))}
-
         <div className="relative" ref={profileRef}>
           <Tooltip.Root delayDuration={0}>
             <Tooltip.Trigger asChild>
@@ -241,24 +237,6 @@ export default function TopBar() {
               <Tooltip.Arrow className="fill-black" />
             </Tooltip.Content>
           </Tooltip.Root>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
           {menuOpen && (
             <div className="absolute right-0 mt-2 w-40 bg-white text-black rounded shadow-md z-50">
               <button
@@ -275,30 +253,6 @@ export default function TopBar() {
           )}
         </div>
       </div>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      {/* Menú Lateral (Off-canvas) para móviles */}
       <div
         className={`fixed inset-y-0 left-0 bg-black bg-opacity-90 w-64 z-50 transition-transform duration-300 ease-in-out transform ${
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
@@ -320,7 +274,7 @@ export default function TopBar() {
                     className={`flex items-center space-x-3 text-white hover:text-orange-500 transition-colors ${
                       path.startsWith(route.href) ? "text-orange-500" : ""
                     }`}
-                    onClick={() => setIsMobileMenuOpen(false)} // Cierra el menú al hacer clic en un enlace
+                    onClick={() => setIsMobileMenuOpen(false)} 
                   >
                     <route.icon size={20} />
                     <span>{route.label}</span>
@@ -329,7 +283,7 @@ export default function TopBar() {
                   <button
                     onClick={() => {
                       route.action();
-                      setIsMobileMenuOpen(false); // Cierra el menú al hacer clic en la acción
+                      setIsMobileMenuOpen(false); 
                     }}
                     className="flex items-center space-x-3 text-white hover:text-orange-500 transition-colors"
                   >

@@ -147,7 +147,7 @@ export default function PagoElectronico() {
           <DatosOpcionales division={division} onUpdate={handleUpdateDivision} />
         </div>
 
-        <div style={{ fontSize: 18, fontWeight: 600, marginTop: 20 }}>
+        <div style={{ fontSize: 18, fontWeight: 600, marginTop: 20, color: '#333' }}>
           Total a pagar: <span style={{ color: ORANGE }}>{parsedTotal.toLocaleString()}</span>
         </div>
 
