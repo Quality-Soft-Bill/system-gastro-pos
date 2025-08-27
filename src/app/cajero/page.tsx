@@ -17,7 +17,6 @@ import { useAuthStore } from '@/stores/authStore'
 import BotonRestaurante from '@/components/ui/Boton'
 import { useCajaStore } from '@/stores/cierreDeCajaStore'
 import { useRouter } from 'next/navigation'
-
 interface IItemsPedidos {
     id: string;
     nombre: string;
@@ -26,13 +25,11 @@ interface IItemsPedidos {
     tipo?: string; 
     opcionesSeleccionadas?: any[]; 
 }
-
-
 export default function Pedidos() {
     const router = useRouter()
     const confirm = useConfirm()
     const { cierreDeCaja, aperturaDeCaja, loading: loadingCaja } = useCajaStore()
-    const { traerPedidos, pedidos, loading, pedidosPendientes, traerPedidosPendientes } = usePedidosStore()
+    const { traerPedidos, pedidos, loading, pedidosPendientes } = usePedidosStore()
     const [cancelarOpen, setCancelarOpen] = useState<boolean>(false)
     const [openCaja, setOpenCaja] = useState<boolean>(false)
     const [cierreDeCajaAbierto, setCierreDeCajaAbierto] = useState<boolean>(false)
@@ -44,19 +41,15 @@ export default function Pedidos() {
             pedido.estado !== 'PAGADO' && pedido.estado !== 'CANCELADO'
         );
     }, []); 
-
-
     useEffect(() => {
         async function init() {
             try {
                 if (!user?.establecimiento_id) return
-
                 const socket = await conectarSocket(user.establecimiento_id)
                 socket.on('pedidoCreated', ({ pedidoId }) => {
                     console.log('[WS] Nuevo pedido recibido:', pedidoId)
                     usePedidosStore.getState().traerPedidos()
                 })
-
                 socket.on('pedidos_actualizados', (nuevosPedidos: IPedidos[]) => {
                     const pedidosFormateados = formatearPedidos(nuevosPedidos)
                     usePedidosStore.setState({ pedidos: pedidosFormateados })
@@ -65,13 +58,11 @@ export default function Pedidos() {
                 console.error('Error al inicializar la aplicación:', error);
             }
         }
-
         init()
     }, [formatearPedidos, user])
-
     useEffect(() => {
         const checkPedidosEnProceso = async () => {
-            await traerPedidosPendientes()
+            await traerPedidos()
             if (pedidosPendientes.length > 0) {
                 const confirmado = await confirm({
                     title: 'Hay pedidos en proceso de pago',
@@ -80,7 +71,7 @@ export default function Pedidos() {
                     cancelText: 'No, guardar como pendiente'
                 })
                 if (confirmado) {
-                    router.push('/tarjetas-por-pagar?pedidoId=' + pedidosPendientes[0].pedido_id)
+                    router.push('/cajero/tarjetas?pedidoId=' + pedidosPendientes[0].pedido_id)
                 } else {
                     setPedidosGuardados(pedidosPendientes)
                 }
@@ -88,10 +79,7 @@ export default function Pedidos() {
         }
         checkPedidosEnProceso()
         traerPedidos()
-    }, [traerPedidos, traerPedidosPendientes, pedidosPendientes, router, confirm])
-
-
-
+    }, [traerPedidos, traerPedidos, pedidosPendientes, router, confirm])
   const handleEliminarPedidoPendiente = async (pedidoId: string) => {
     const confirmado = await confirm({
       title: '¿Cancelar proceso de pago?',
@@ -100,20 +88,15 @@ export default function Pedidos() {
       confirmText: 'Sí, cancelar',
       cancelText: 'No'
     });
-
     if (!confirmado) return;
-
-    // Obtener todos los pedidos guardados en localStorage
     const all = JSON.parse(localStorage.getItem('pedidosPendientes') || '[]');
     const entryIndex = all.findIndex((value: any) => value.pedido_id === pedidoId);
-
     if (entryIndex !== -1) {
       all.splice(entryIndex, 1);
       localStorage.setItem('pedidosPendientes', JSON.stringify(all));
       setPedidosGuardados((prev) => prev.filter((pedido) => pedido.pedido_id !== pedidoId));
     }
   }
-
     const handleInicioDeCaja = async (saldoInicial: number) => {
         try {
             if (!user?.establecimiento_id) return
@@ -127,7 +110,6 @@ export default function Pedidos() {
             console.error('Error al iniciar la caja:', error);
         }
     }
-
     const handleCierreDeCaja = async (data: IFormCierreCaja) => {
         try {
             if (!user?.establecimiento_id) return
@@ -142,11 +124,9 @@ export default function Pedidos() {
             console.error('Error al cerrar la caja:', error);
         }
     }
-
     const handleCancelPedido = (razon: string) => {
         console.log('Mandar la razon junto con el id: ', razon, idCancelar)
     }
-
     const handleLogout = async () => {
         const confirmado = await confirm({
             title: '¿Deseas cerrar sesión?',
@@ -159,11 +139,9 @@ export default function Pedidos() {
             router.push('/')
         }
     }
-
     const handleFetch = () => {
         traerPedidos()
     }
-
     return (
         <div
             style={{
@@ -198,9 +176,7 @@ export default function Pedidos() {
                     >
                         Lista de Pedidos
                     </h2>
-
                     <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                        {/* Refrescar */}
                         {loading ? (
                             <h1>Cargando...</h1>
                         ) : (
@@ -252,7 +228,6 @@ export default function Pedidos() {
                                 : tipo === 'PARA_LLEVAR'
                                     ? 'No hay pedidos para llevar todavía.'
                                     : 'No hay pedidos a domicilio por el momento.'
-
                         return (
                             <div key={tipo} style={{ marginBottom: 48 }}>
                                 <h2
@@ -303,14 +278,12 @@ export default function Pedidos() {
                             </div>
                         )
                     }
-
                     const titulo =
                         tipo === 'MESA'
                             ? '🪑 Pedidos en Mesa'
                             : tipo === 'PARA_LLEVAR'
                                 ? '🥡 Pedidos Para Llevar'
                                 : '🛵 Pedidos a Domicilio'
-
                     return (
                         <div key={tipo} style={{ marginBottom: 48 }}>
                             <h2
@@ -460,7 +433,7 @@ export default function Pedidos() {
                                             <BotonRestaurante
                                                 label="Editar"
                                                 onClick={() => {
-                                                    router.push('/creacion-de-pedidos?pedidoId=' + pedido.id)
+                                                    router.push('/cajero/crear_pedido?pedidoId=' + pedido.id)
                                                 }}
                                             />
                                             <BotonRestaurante
@@ -476,7 +449,6 @@ export default function Pedidos() {
                         </div>
                     )
                 })}
-
                 {pedidosGuardados.length > 0 && (
                     <div style={{ marginBottom: 48 }}>
                         <h2
@@ -538,7 +510,7 @@ export default function Pedidos() {
                                         <BotonRestaurante
                                             label="Reanudar pago"
                                             onClick={() => {
-                                                router.push('/tarjetas-por-pagar?pedidoId=' + pedido.pedido_id)
+                                                router.push('/tarjetas?pedidoId=' + pedido.pedido_id)
                                             }}
                                         />
                                     </div>
@@ -547,7 +519,6 @@ export default function Pedidos() {
                         </div>
                     </div>
                 )}
-
                 <FormCancelacion
                     onClose={() => setCancelarOpen(false)}
                     onSave={(razon) => handleCancelPedido(razon)}

@@ -114,7 +114,7 @@ export default function Cambio() {
   };
 
   const cancelar = () => {
-    router.push(`/tarjetas-por-pagar?pedidoId=${pedidoId}`);
+    router.push(`/cajero/tarjetas?pedidoId=${pedidoId}`);
   };
 
   const handleClosePdfModal = () => {
@@ -123,7 +123,7 @@ export default function Cambio() {
     }
     setShowPdfModal(false);
     setPdfUrl(null);
-    router.push(`/tarjetas?pedidoId=${pedidoId}`);
+    router.push(`/cajero/tarjetas?pedidoId=${pedidoId}`);
   };
 
   const finalizar = async () => {
@@ -140,7 +140,7 @@ export default function Cambio() {
       const result = await generarPayloadPago({
         pedidoId,
         idx,
-        division: { direccion: '', telefono: '', dv: '', nota: '' },
+        division,
         total,
         esEfectivo: true,
         denominacionesEfectivo: declarar ? counts : undefined,
