@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from "react-hot-toast";
 import BotonRestaurante from '@/components/ui/Boton';
+import { DatosOpcionales,  IDataOpcional } from '@/components/DatosOpcionales';
 import { generarPayloadPago } from '@/utils/generarPagoPayload';
 import { ArrowLeft, PlusCircle, MinusCircle } from 'lucide-react';
 import { FacturaEntity, useFacturasStore } from '@/stores/facturasStore';
@@ -54,6 +55,12 @@ export default function Cambio() {
   const [returnBreakdown, setReturnBreakdown] = useState<Record<number, number>>({});
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [showPdfModal, setShowPdfModal] = useState(false);
+  const [division, setDivision] = useState<IDataOpcional>({
+    direccion: '',
+    telefono: '',
+    nota: '',
+    dv: '',
+  });
 
   useEffect(() => {
     setCounts({});
@@ -92,6 +99,10 @@ export default function Cambio() {
     setCounts({ ...counts, [denom]: num });
   };
 
+    const handleUpdateDivision = (upd: Partial<IDataOpcional>) => {
+    setDivision((prev) => ({ ...prev, ...upd }));
+  };
+  
   const handleBillClick = (denom: number, operation: 'sum' | 'subtract') => {
     setCounts((prevCounts) => {
       const newCount =
@@ -112,7 +123,7 @@ export default function Cambio() {
     }
     setShowPdfModal(false);
     setPdfUrl(null);
-    router.push(`/tarjetas-por-pagar?pedidoId=${pedidoId}`);
+    router.push(`/tarjetas?pedidoId=${pedidoId}`);
   };
 
   const finalizar = async () => {
@@ -312,7 +323,22 @@ export default function Cambio() {
               ))}
             </div>
           )}
+
+        <div
+          style={{
+            textAlign: 'center',
+            marginTop: 24,
+            marginBottom: 12,
+            fontSize: 18,
+            fontWeight: 600,
+            fontFamily: 'Lato, sans-serif',
+            color: '#555',
+          }}
+        >
+          <span>Datos opcionales</span>
         </div>
+        <DatosOpcionales division={division} onUpdate={handleUpdateDivision} />
+      </div>
       </div>
 
       {/* FOOTER */}

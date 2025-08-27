@@ -1,7 +1,7 @@
 "use client"
 
 import { FONDO, FONDO_COMPONENTES, ORANGE } from '../../styles/colors'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import FormCancelacion from '../../features/listaDePedidos/FormCancelacion'
 import { useConfirm } from '../../components/feedback/confirmModal'
 import { RefreshCcw } from 'lucide-react'
@@ -28,36 +28,30 @@ interface IItemsPedidos {
 }
 
 
-async function getUserInfo() {
-    const res = await fetch('/api/user/info');
-    if (!res.ok) {
-        throw new Error('Error al obtener la información del usuario');
-    }
-    return res.json();
-}
-
 export default function Pedidos() {
     const router = useRouter()
     const confirm = useConfirm()
     const { cierreDeCaja, aperturaDeCaja, loading: loadingCaja } = useCajaStore()
-    const { traerPedidos, pedidos, loading } = usePedidosStore()
+    const { traerPedidos, pedidos, loading, pedidosPendientes, traerPedidosPendientes } = usePedidosStore()
     const [cancelarOpen, setCancelarOpen] = useState<boolean>(false)
     const [openCaja, setOpenCaja] = useState<boolean>(false)
     const [cierreDeCajaAbierto, setCierreDeCajaAbierto] = useState<boolean>(false)
     const [idCancelar, setIdCancelar] = useState<string>('')
     const [pedidosGuardados, setPedidosGuardados] = useState<any[]>([])
-    const { logout } = useAuthStore()
-    const formatearPedidos = (nuevosPedidos: IPedidos[]): IPedidos[] => {
-        return nuevosPedidos.filter((pedido: IPedidos) =>
-            pedido.estado !== 'PAGADO' && pedido.estado !== 'CANCELADO'
-        );
-    };
+    const { user, isAuthenticated, logout } = useAuthStore()
+
+
+    // Utilizamos useCallback para memoizar la función
+    const formatearPedidos = useCallback((nuevosPedidos: IPedidos[]): IPedidos[] => {
+        return nuevosPedidos.filter((pedido: IPedidos) =>
+            pedido.estado !== 'PAGADO' && pedido.estado !== 'CANCELADO'
+        );
+    }, []); 
 
 
     useEffect(() => {
         async function init() {
             try {
-                const user = await getUserInfo()
                 if (!user?.establecimiento_id) return
 
                 const socket = await conectarSocket(user.establecimiento_id)
@@ -76,18 +70,59 @@ export default function Pedidos() {
         }
 
         init()
-    }, [])
+    }, [formatearPedidos, user])
 
-    const handleCancelPedido = (razon: string) => {
-        console.log('Mandar la razon junto con el id: ', razon, idCancelar)
+    useEffect(() => {
+        const checkPedidosEnProceso = async () => {
+            await traerPedidosPendientes()
+            if (pedidosPendientes.length > 0) {
+                const confirmado = await confirm({
+                    title: 'Hay pedidos en proceso de pago',
+                    description: '¿Deseas continuar con el pago del pedido pendiente?',
+                    confirmText: 'Sí, continuar',
+                    cancelText: 'No, guardar como pendiente'
+                })
+                if (confirmado) {
+                    router.push('/tarjetas-por-pagar?pedidoId=' + pedidosPendientes[0].pedido_id)
+                } else {
+                    setPedidosGuardados(pedidosPendientes)
+                }
+            }
+        }
+        checkPedidosEnProceso()
+        traerPedidos()
+    }, [traerPedidos, traerPedidosPendientes, pedidosPendientes, router, confirm])
+
+
+
+  const handleEliminarPedidoPendiente = async (pedidoId: string) => {
+    const confirmado = await confirm({
+      title: '¿Cancelar proceso de pago?',
+      description:
+        '¿Estás seguro de que quieres cancelar el proceso de pago de este pedido? Podria no cuadrar los pagos y se notificara al administrador',
+      confirmText: 'Sí, cancelar',
+      cancelText: 'No'
+    });
+
+    if (!confirmado) return;
+
+    // Obtener todos los pedidos guardados en localStorage
+    const all = JSON.parse(localStorage.getItem('pedidosPendientes') || '[]');
+    const entryIndex = all.findIndex((value: any) => value.pedido_id === pedidoId);
+
+    if (entryIndex !== -1) {
+      all.splice(entryIndex, 1);
+      localStorage.setItem('pedidosPendientes', JSON.stringify(all));
+      setPedidosGuardados((prev) => prev.filter((pedido) => pedido.pedido_id !== pedidoId));
     }
+  }
 
     const handleInicioDeCaja = async (saldoInicial: number) => {
         try {
-            const usuario = await getUserInfo()
+            if (!user?.establecimiento_id) return
             const formattedData = {
-                establecimientoId: usuario.establecimiento_id,
-                usuarioCajeroId: usuario.id,
+                establecimientoId: user.establecimiento_id,
+                usuarioCajeroId: user.id,
                 saldoInicialCaja: saldoInicial
             }
             aperturaDeCaja(formattedData)
@@ -98,10 +133,10 @@ export default function Pedidos() {
 
     const handleCierreDeCaja = async (data: IFormCierreCaja) => {
         try {
-            const usuario = await getUserInfo()
+            if (!user?.establecimiento_id) return
             const formattedData = {
-                establecimientoId: usuario.establecimiento_id,
-                usuarioCajeroId: usuario.id,
+                establecimientoId: user.establecimiento_id,
+                usuarioCajeroId: user.id,
                 saldoFinalContado: data.saldoFinal,
                 observaciones: data.observaciones
             }
@@ -111,60 +146,8 @@ export default function Pedidos() {
         }
     }
 
-    useEffect(() => {
-        const checkPedidosEnProceso = async () => {
-            try {
-                const res = await fetch('/api/pedidos/pendientes');
-                if (!res.ok) {
-                    throw new Error('Error al obtener los pedidos pendientes');
-                }
-                const pedidosEnProceso = await res.json();
-
-                if (pedidosEnProceso.length > 0) {
-                    const confirmado = await confirm({
-                        title: 'Hay pedidos en proceso de pago',
-                        description: '¿Deseas continuar con el pago del pedido pendiente?',
-                        confirmText: 'Sí, continuar',
-                        cancelText: 'No, guardar como pendiente'
-                    })
-                    if (confirmado) {
-                        router.push('/tarjetas-por-pagar?pedidoId=' + pedidosEnProceso[0].pedido_id)
-                    } else {
-                        setPedidosGuardados(pedidosEnProceso)
-                    }
-                }
-            } catch (error) {
-                console.error('Error al verificar pedidos en proceso:', error);
-            }
-        }
-        checkPedidosEnProceso()
-        traerPedidos()
-    }, [traerPedidos, router, confirm])
-
-    const handleEliminarPedidoPendiente = async (pedidoId: string) => {
-        const confirmado = await confirm({
-            title: '¿Cancelar proceso de pago?',
-            description: '¿Estás seguro de que quieres cancelar el proceso de pago de este pedido? Podria no cuadrar los pagos y se notificara al administrador',
-            confirmText: 'Sí, cancelar',
-            cancelText: 'No'
-        })
-
-        if (!confirmado) return
-
-        try {
-            const res = await fetch('/api/pagos/eliminar-pendiente', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ pedidoId })
-            });
-
-            if (!res.ok) {
-                throw new Error('Error al eliminar el respaldo del pedido');
-            }
-            setPedidosGuardados((prev) => prev.filter((pedido) => pedido.pedido_id !== pedidoId))
-        } catch (error) {
-            console.error('Error al eliminar el pedido pendiente:', error);
-        }
+    const handleCancelPedido = (razon: string) => {
+        console.log('Mandar la razon junto con el id: ', razon, idCancelar)
     }
 
     const handleLogout = async () => {
@@ -293,7 +276,7 @@ export default function Pedidos() {
                                         borderRadius: 24,
                                         padding: 24,
                                         textAlign: 'center',
-                                        color: '#6B7280',
+                                        color: '#000000',
                                         fontSize: 16,
                                         maxWidth: 800,
                                         margin: '0 auto'
@@ -367,7 +350,8 @@ export default function Pedidos() {
                                             justifyContent: 'space-between',
                                             height: 300,
                                             maxWidth: 350,
-                                            width: '100%'
+                                            width: '100%',
+                                            color: '#000000',
                                         }}
                                     >
                                         <div>
@@ -429,7 +413,7 @@ export default function Pedidos() {
                                                                 <div
                                                                     style={{
                                                                         fontSize: 12,
-                                                                        color: '#6B7280',
+                                                                        color: '#000000',
                                                                         marginLeft: 16,
                                                                         width: '100%'
                                                                     }}
@@ -445,7 +429,7 @@ export default function Pedidos() {
                                                                 <em
                                                                     style={{
                                                                         fontSize: 12,
-                                                                        color: '#6B7280',
+                                                                        color: '#000000',
                                                                         fontStyle: 'italic',
                                                                         marginTop: 2,
                                                                         width: '100%'
@@ -550,7 +534,7 @@ export default function Pedidos() {
                                     <h3 style={{ fontSize: 18, fontWeight: 600, marginBottom: 12 }}>
                                         Pedido #{pedido.pedido_id}
                                     </h3>
-                                    <p style={{ fontSize: 14, color: '#6B7280' }}>
+                                    <p style={{ fontSize: 14, color: '#000000' }}>
                                         Estado: <strong>Pendiente de pago</strong>
                                     </p>
                                     <div style={{ display: 'flex', gap: 8 }}>

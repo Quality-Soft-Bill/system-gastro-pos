@@ -288,26 +288,7 @@ export default function DivisionCuentas() {
                 nombre_completo: singleDivision.name,
                 correo_electronico: singleDivision.correo
             };
-
-            console.log('CUENTA ÚNICA:', data);
-            
-            // Llamada a API Route para persistir la información
-            try {
-                const response = await fetch('/api/persistir-respaldo', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ tipo: 'unico', data })
-                });
-
-                if (!response.ok) {
-                    throw new Error('Error al guardar el respaldo en la API.');
-                }
-            } catch (error) {
-                console.error('Error al guardar respaldo:', error);
-                toast.error('Error al procesar el pago. Intenta de nuevo.');
-                return;
-            }
-
+            localStorage.setItem(`respaldo_unico_${pedidoPorPagar.id}`, JSON.stringify(data));
         } else {
             if (!validateAll() || !validateItemDistribution()) return;
 
@@ -338,7 +319,7 @@ export default function DivisionCuentas() {
                     nombre_completo: d.name || '',
                     correo_electronico: d.correo || '',
                 };
-            }).filter(Boolean); // Filtrar pagos nulos
+            }).filter(Boolean);
 
             const data = {
                 pedido_id: pedidoPorPagar.id,
@@ -346,10 +327,9 @@ export default function DivisionCuentas() {
                 pagos
             };
 
-            console.log('CUENTA DIVIDIDA:', data);
-        
+            localStorage.setItem(`respaldo_dividido_${pedidoPorPagar.id}`, JSON.stringify(data));
         }
-        router.push(`/tarjetas-por-pagar?pedidoId=${pedidoPorPagar.id}`);
+        router.push(`/cajero/tarjetas?pedidoId=${pedidoPorPagar.id}`);
     };
 
     const diff = Math.abs(totalDivisiones - totalPedido);
@@ -454,7 +434,7 @@ export default function DivisionCuentas() {
                                     zIndex: 2,
                                     border: 'none',
                                     background: 'transparent',
-                                    color: active === i ? '#FFFFFF' : '#CCCCCC',
+                                    color: active === i ? '#ed4e05' : '#2A2A2A',
                                     fontWeight: 600,
                                     padding: '10px 0',
                                     cursor: locked ? 'not-allowed' : 'pointer',

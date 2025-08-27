@@ -353,10 +353,10 @@ export default function CreacionDePedidos() {
 
     if (isEditing) {
       actualizarPedido(pedido)
-      router.push('/pedidos')
+      router.push('/cajero')
     } else {
       crearPedido(pedido)
-      router.push('/pedidos')
+      router.push('/cajero')
     }
   }
 

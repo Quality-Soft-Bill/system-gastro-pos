@@ -74,7 +74,6 @@ export const useAuthStore = create(
           console.error("Login fallido:", error);
           set({ isAuthenticated: false });
         } finally {
-          // ✅ Asegura que loading siempre se ponga en false al final
           set({ loading: false });
         }
       },

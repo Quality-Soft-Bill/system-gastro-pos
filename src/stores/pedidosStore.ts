@@ -46,7 +46,9 @@ export type IPedidos = {
 type PedidosState = {
   loading: boolean;
   pedidos: IPedidos[];
+  pedidosPendientes: any[];
   traerPedidos: () => Promise<void>;
+  traerPedidosPendientes: () => Promise<void>;
   crearPedido: (data: IFormPedidos) => Promise<boolean>;
   actualizarPedido: (data: IFormPedidos) => Promise<void>;
 };
@@ -96,6 +98,7 @@ export const formatearPedidos = (dataOriginal: any[]): IPedidos[] => {
 export const usePedidosStore = create<PedidosState>((set, get) => ({
   loading: false,
   pedidos: [],
+  pedidosPendientes: [],
 
   traerPedidos: async () => {
     set({ loading: true });
@@ -197,6 +200,19 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       const mensajeDev = "Error al actualizar el pedido";
       console.error(mensajeDev, error);
       toast.error(error.message || mensajeDev);
+      set({ loading: false });
+    }
+  },
+
+  traerPedidosPendientes: async () => {
+    set({ loading: true });
+    try {
+      const res = await fetch('pedidos/pendientes');
+      const responseData = await res.json();
+      if (!res.ok) throw new Error(responseData.message || 'Error al obtener los pedidos pendientes');
+      set({ pedidosPendientes: responseData, loading: false });
+    } catch (error: any) {
+      console.error('Error al obtener pedidos pendientes:', error);
       set({ loading: false });
     }
   },
