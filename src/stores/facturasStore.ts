@@ -15,7 +15,6 @@ export type IDenominacionesEfectivo = {
   '50000': number
   '100000': number
 }
-
 export type IFormPagoCuenta = {
   pedido_id: string
   numero_documento: string
@@ -98,15 +97,10 @@ export const useFacturasStore = create<UseFacturasStore>((set) => ({
       if (!res.ok) {
         throw new Error(responseData.message || 'Error al pagar el pedido');
       }
-
-      // La clave del cambio está aquí:
-      // Ahora accedemos a la propiedad `data` para obtener la factura real
       const factura: FacturaEntity = responseData.data;
-
       if (!factura || !factura.id) {
         throw new Error('La respuesta del servidor no contiene un objeto de factura válido con ID.');
       }
-
       set((state) => ({
         facturas: [...state.facturas, factura],
         loading: false,
@@ -121,21 +115,17 @@ export const useFacturasStore = create<UseFacturasStore>((set) => ({
       return null;
     }
   },
-  
     getFacturaPdf: async (facturaId) => {
     set({ loading: true, error: null });
-    
     try {
     const token = useAuthStore.getState().token; 
       console.log('Obteniendo PDF para la factura con ID:', facturaId);
-      
       const response = await fetch(`${RUTA}/facturas/${facturaId}/pdf`, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${token}`
         },
       });
-
       if (!response.ok) {
         throw new Error(`Error ${response.status}: ${response.statusText}`);
       }
@@ -144,7 +134,6 @@ export const useFacturasStore = create<UseFacturasStore>((set) => ({
       if (!pdfBlob) {
         throw new Error('La respuesta del servidor no contiene un archivo PDF válido.');
       }
-
       set({ loading: false });
       toast.success('PDF obtenido con éxito.');
       return pdfBlob;
@@ -157,193 +146,3 @@ export const useFacturasStore = create<UseFacturasStore>((set) => ({
     }
   },
 }));
-
-
-
-// import { getTokenFromStore } from '@renderer/helpers/getTokenFromStore'
-// import { RUTA } from '@renderer/helpers/rutas'
-// import { toast } from 'sonner'
-// import { create } from 'zustand'
-
-// export type IDenominacionesEfectivo = {
-//   '100': number
-//   '200': number
-//   '500': number
-//   '1000': number
-//   '2000': number
-//   '5000': number
-//   '10000': number
-//   '20000': number
-//   '50000': number
-//   '100000': number
-// }
-
-// export type IFormPagoCuenta = {
-//   pedido_id: string
-//   numero_documento: string
-//   nombre_completo: string
-//   correo_electronico: string
-//   tipo_documento: string
-//   direccion?: string
-//   telefono?: string
-//   DV?: string
-//   descuentos: number
-//   propina: number
-//   notas: string
-//   monto_pagado: number
-//   es_efectivo: boolean
-//   cuenta_id?: string
-//   denominaciones_efectivo?: IDenominacionesEfectivo
-// }
-
-
-// export interface FacturaEntity {
-//   id: string;
-//   establecimiento_id: string;
-//   usuario_cajero_id: string;
-//   tipo_factura: 'TOTAL' | 'PARCIAL';
-//   subtotal: string;
-//   impuestos: string;
-//   descuentos: string;
-//   propina: string;
-//   total_factura: string;
-//   sales_code: string;
-//   estado_envio_api: string;
-//   pdf_factura_base64?: string | null; 
-//   error_envio_api?: string | null;
-//   notas?: string | null;
-//   fecha_hora_factura: string;
-//   created_at: string;
-//   updated_at: string;
-//   cierre_caja_id?: string | null;
-// }
-
-
-// type FacturasState = {
-//   loading: boolean;
-//   pagarPedido: (data: IFormPagoCuenta) => Promise<FacturaEntity | null>;
-// };
-
-// export const useFacturasStore = create<FacturasState>((set) => ({
-//   loading: false,
-
-//   pagarPedido: async (data) => {
-//     const token = await getTokenFromStore();
-//     set({ loading: true });
-
-//     try {
-//       const res = await fetch(`${RUTA}/facturas`, {
-//         method: 'POST',
-//         headers: {
-//           'Content-Type': 'application/json',
-//           Authorization: `Bearer ${token}`,
-//         },
-//         body: JSON.stringify(data),
-//       });
-
-//       if (!res.ok) {
-//         const errorData = await res.json();
-//         throw new Error(errorData.message || 'Error en el servidor.');
-//       }
-
-//       const facturaCompleta = await res.json();
-//       toast.success('Factura y pago procesados con éxito.');
-//       set({ loading: false });
-//       return facturaCompleta; 
-//     } catch (error: any) {
-//       const mensajeDev = 'Algo salió mal al pagar el pedido';
-//       console.error(mensajeDev, error);
-//       toast.error(error.message || mensajeDev);
-//       set({ loading: false });
-//       return null;
-//     }
-//   },
-// }));
-
-
-
-
-// import { getTokenFromStore } from '@renderer/helpers/getTokenFromStore'
-// import { RUTA } from '@renderer/helpers/rutas'
-// import { toast } from 'sonner'
-// import { create } from 'zustand'
-
-// export type IDenominacionesEfectivo = {
-//   '100': number
-//   '200': number
-//   '500': number
-//   '1000': number
-//   '2000': number
-//   '5000': number
-//   '10000': number
-//   '20000': number
-//   '50000': number
-//   '100000': number
-// }
-
-// export type IFormPagoCuenta = {
-//   pedido_id: string
-//   numero_documento: string
-//   nombre_completo: string
-//   correo_electronico: string
-//   tipo_documento: string
-//   direccion?: string
-//   telefono?: string
-//   DV?: string
-//   descuentos: number
-//   propina: number
-//   notas: string
-//   monto_pagado: number
-//   es_efectivo: boolean
-//   cuenta_id?: string
-//   denominaciones_efectivo?: IDenominacionesEfectivo
-// }
-
-// type FacturasState = {
-//   loading: boolean
-//   pagarPedido: (data: IFormPagoCuenta) => Promise<boolean>
-// }
-
-
-
-// export const useFacturasStore = create<FacturasState>((set) => ({
-//   loading: false,
-
-//   pagarPedido: async (data) => {
-//     const token = await getTokenFromStore()
-//     set({ loading: true })
-
-//     console.warn('Payload enviado al backend: ', data)
-
-//     try {
-//       const res = await fetch(`${RUTA}/facturas`, {
-//         method: 'POST',
-//         headers: {
-//           'Content-Type': 'application/json',
-//           Authorization: `Bearer ${token}`
-//         },
-//         body: JSON.stringify(data)
-//       })
-
-//       const responseData = await res.json()
-//       if (!res.ok) {
-//         throw new Error(responseData.message)
-//       }
-
-//       if (responseData.status) {
-//         toast.success(responseData.message)
-//         set({ loading: false })
-//         return true
-//       }
-
-//       set({ loading: false })
-//       return false
-//     } catch (error: any) {
-//       const mensajeDev = 'Algo salió mal al pagar el pedido'
-//       console.error(mensajeDev, error)
-//       toast.error(error.message || mensajeDev)
-//       set({ loading: false })
-//       return false
-//     }
-//   }
-// }))

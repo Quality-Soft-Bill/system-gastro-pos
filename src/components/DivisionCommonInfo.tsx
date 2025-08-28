@@ -1,31 +1,89 @@
-// src/features/pagar/DivisionCommonInfo.tsx
-import React, { useEffect } from 'react'
-import InputField from './ui/InputField'
-import SimpleSelect from './ui/SimpleSelect'
-import Checkbox from './ui/CheckBox'
-import { Division, DivisionErrors } from '../features/pagar/DivisionCards'
-import { useClienteStore } from '@/stores/clienteStore'
+import React, { useEffect, useState } from 'react';
+import InputField from './ui/InputField';
+import SimpleSelect from './ui/SimpleSelect';
+import Checkbox from './ui/CheckBox';
+import { Division, DivisionErrors } from '../features/pagar/DivisionCards';
+import { useClienteStore } from '@/stores/clienteStore';
 
 export interface DivisionCommonInfoProps {
-  division: Division
-  errors: DivisionErrors
-  onUpdate: (upd: Partial<Division>) => void
+  division: Division;
+  errors: DivisionErrors;
+  onUpdate: (upd: Partial<Division>) => void;
 }
 
 export const DivisionCommonInfo: React.FC<DivisionCommonInfoProps> = ({
   division,
   errors,
-  onUpdate
+  onUpdate,
 }) => {
-  const { traerTiposDeDocumento, tiposDocumentos } = useClienteStore()
+  const { traerTiposDeDocumento, tiposDocumentos } = useClienteStore();
+
+  const [clienteGenericoChecked, setClienteGenericoChecked] = useState(false);
+  const [consumidorFinalChecked, setConsumidorFinalChecked] = useState(false);
 
   useEffect(() => {
-    traerTiposDeDocumento()
-  }, [])
+    traerTiposDeDocumento();
+  }, []);
 
-  const { cedula = '', name = '', docType = '', correo = '', electronica = false } = division
+  const { cedula = '', name = '', docType = '', correo = '', electronica = false } = division;
+
+  const handleClienteGenericoChange = (checked: boolean) => {
+    setClienteGenericoChecked(checked);
+    if (checked) {
+      setConsumidorFinalChecked(false);
+      onUpdate({
+        cedula: '111111111111',
+        docType: 'NI', // O el tipo de documento que aplique a Cliente Generico
+        name: 'Cliente Genérico',
+        correo: 'pruebas@ejemplo.com',
+      });
+    } else {
+      // Si se desmarca, limpia los campos
+      onUpdate({
+        cedula: '',
+        docType: '',
+        name: '',
+        correo: '',
+      });
+    }
+  };
+
+  const handleConsumidorFinalChange = (checked: boolean) => {
+    setConsumidorFinalChecked(checked);
+    if (checked) {
+      setClienteGenericoChecked(false);
+      onUpdate({
+        cedula: '222222222222',
+        docType: 'CC', // O el tipo de documento que aplique a Consumidor Final
+        name: 'Consumidor Final',
+        correo: 'no_aplica@ejemplo.com',
+      });
+    } else {
+      // Si se desmarca, limpia los campos
+      onUpdate({
+        cedula: '',
+        docType: '',
+        name: '',
+        correo: '',
+      });
+    }
+  };
+  
+  const isAnyCheckboxChecked = clienteGenericoChecked || consumidorFinalChecked;
+
   return (
     <>
+      <Checkbox
+        label="Cliente Genérico"
+        checked={clienteGenericoChecked}
+        onChange={handleClienteGenericoChange}
+      />
+      <Checkbox
+        label="Consumidor Final"
+        checked={consumidorFinalChecked}
+        onChange={handleConsumidorFinalChange}
+      />
+
       <InputField
         label="Numero de documento"
         name="cedula"
@@ -34,6 +92,7 @@ export const DivisionCommonInfo: React.FC<DivisionCommonInfoProps> = ({
         onChange={(e) => onUpdate({ cedula: e.target.value })}
         placeholder="Ingrese la cédula"
         error={errors.cedula}
+        disabled={isAnyCheckboxChecked}
       />
       <SimpleSelect
         label="Tipo De Documento"
@@ -43,6 +102,7 @@ export const DivisionCommonInfo: React.FC<DivisionCommonInfoProps> = ({
         value={docType}
         onChange={(val) => onUpdate({ docType: val })}
         error={errors.docType}
+        disabled={isAnyCheckboxChecked}
       />
 
       <InputField
@@ -52,6 +112,7 @@ export const DivisionCommonInfo: React.FC<DivisionCommonInfoProps> = ({
         onChange={(e) => onUpdate({ name: e.target.value })}
         placeholder="Ingrese el Nombre"
         error={errors.name}
+        disabled={isAnyCheckboxChecked}
       />
 
       <InputField
@@ -61,6 +122,7 @@ export const DivisionCommonInfo: React.FC<DivisionCommonInfoProps> = ({
         onChange={(e) => onUpdate({ correo: e.target.value })}
         placeholder="Ingrese el correo"
         error={errors.correo}
+        disabled={isAnyCheckboxChecked}
       />
 
       <Checkbox
@@ -69,5 +131,6 @@ export const DivisionCommonInfo: React.FC<DivisionCommonInfoProps> = ({
         onChange={(checked) => onUpdate({ electronica: checked })}
       />
     </>
-  )
-}
+  );
+};
+
