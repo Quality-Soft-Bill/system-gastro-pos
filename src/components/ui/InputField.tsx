@@ -6,11 +6,12 @@ interface InputFieldProps {
   name?: string;
   value: string | number;
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
-  onFocus?: (e: React.FocusEvent<HTMLInputElement>) => void; // ← nuevo
+  onFocus?: (e: React.FocusEvent<HTMLInputElement>) => void;
   placeholder?: string;
   error?: boolean;
   readOnly?: boolean;
   type?: HTMLInputElement["type"];
+  disabled?: boolean; 
 }
 
 const InputField: React.FC<InputFieldProps> = ({
@@ -23,6 +24,7 @@ const InputField: React.FC<InputFieldProps> = ({
   error = false,
   readOnly = false,
   type = "text",
+  disabled = false, 
 }) => {
   // Bloquear scroll en input tipo number
   useEffect(() => {
@@ -71,6 +73,7 @@ const InputField: React.FC<InputFieldProps> = ({
         value={value}
         onChange={readOnly ? undefined : onChange}
         readOnly={readOnly}
+        disabled={disabled} 
         style={{
           width: "100%",
           height: 42,

@@ -170,7 +170,6 @@ export const DivisionCard: React.FC<DivisionCardProps> = ({
         </div>
       )}
 
-      {/* Subtotal */}
       <div
         style={{
           display: 'flex',

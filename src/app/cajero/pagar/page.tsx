@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation'; // <-- Cambios clave para App Router
+import { useRouter, useSearchParams } from 'next/navigation'; 
 import { ArrowLeft } from 'lucide-react';
 import { Division, DivisionCard, DivisionErrors } from '../../../features/pagar/DivisionCards';
 import { Lock, Unlock } from 'lucide-react';
@@ -13,13 +13,11 @@ import { calculateTip } from '@/utils/propina';
 import { IPedidos } from '@/stores/pedidosStore';
 import { ListaItems } from '@/features/pagar/ListaDeItems';
 import { formatearNumero } from '@/features/pagar/ListaDeItems';
-import { usePedidosStore } from '@/stores/pedidosStore'; // Importa el store
+import { usePedidosStore } from '@/stores/pedidosStore';
 
 export type DivisionMode = 'PRODUCTS' | 'MONEY' | undefined;
 
 const TOLERANCE_PESOS = 100;
-
-// Aquí se define la interfaz para los items, ya que en el código de Electron venía de una fuente externa
 interface PedidoItem {
     id: string;
     name: string;
@@ -31,12 +29,9 @@ interface PedidoItem {
 export default function DivisionCuentas() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { pedidos } = usePedidosStore(); // Obtén los pedidos del store
-
-    // Obtener el pedidoId de los search params
+    const { pedidos } = usePedidosStore(); 
     const pedidoId = searchParams.get('pedidoId');
     const pedidoPorPagar: IPedidos | undefined = pedidos.find(p => p.id === pedidoId);
-
     const [pedido, setPedido] = useState<IPedidos>();
     const [active, setActive] = useState<number>(0);
     const [moneyCount, setMoneyCount] = useState<number>(2);
