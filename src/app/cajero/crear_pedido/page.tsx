@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import {  Minus, Plus, Search, MapPin, User, Phone } from 'lucide-react'
+import { Minus, Plus, Search, MapPin, User, Phone } from 'lucide-react'
 import { useProductosStore, IProductoConfigurableCompleto, Producto } from '@/stores/productosStore'
 import { toast } from "react-hot-toast";
 import { usePedidosStore } from '@/stores/pedidosStore'
@@ -450,7 +450,7 @@ export default function CreacionDePedidos() {
             })}
           </div>
         </div>
-        <div className="flex flex-col">
+        <div className="flex flex-col w-full overflow-hidden">
           {infoPedido.origen && (
             <div className="space-y-4 mb-8">
               {infoPedido.origen === 'DOMICILIO' && (
@@ -549,21 +549,17 @@ export default function CreacionDePedidos() {
                   className="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all duration-200"
                 />
               </div>
-
-              <nav className="flex items-center justify-start gap-2 my-2 overflow-x-auto whitespace-nowrap scrollbar-hide">
-                {categorias.map((cat: { id: string; nombre: string }) => (
-                  <button
-                    key={cat.id}
-                    className={`
-                      py-2 px-4 rounded-full text-sm font-semibold cursor-pointer transition-colors duration-200 ease-in-out flex-shrink-0
-                      ${activeCat === cat.nombre ? 'bg-orange-500 text-white shadow-md' : 'bg-white text-gray-700 border border-gray-300'}
-                    `}
-                    onClick={() => setActiveCat(cat.nombre)}
-                  >
-                    {cat.nombre}
-                  </button>
-                ))}
-              </nav>
+                <nav className="flex items-center justify-start gap-2 my-2 overflow-x-auto whitespace-nowrap scrollbar-hide">
+                  {categorias.map((cat: { id: string; nombre: string }) => (
+                    <button
+                      key={cat.id}
+                      className={`py-2 px-4 rounded-full text-sm font-semibold cursor-pointer transition-colors duration-200 ease-in-out flex-shrink-0 ${activeCat === cat.nombre ? 'bg-orange-500 text-white shadow-md' : 'bg-white text-gray-700 border border-gray-300'}`}
+                      onClick={() => setActiveCat(cat.nombre)}
+                    >
+                      {cat.nombre}
+                    </button>
+                  ))}
+                </nav>
               <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
                 {filteredItems.map((item) => {
                   const isConfigurable = item.tipo === 'configurable'
