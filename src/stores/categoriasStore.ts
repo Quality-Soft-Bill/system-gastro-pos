@@ -3,7 +3,6 @@ import { create } from "zustand";
 import toast from "react-hot-toast";
 import { useAuthStore } from "@/stores/authStore";
 
-
 export interface ICategoria {
   id?: string;
   nombre: string;
@@ -41,7 +40,7 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
 
   fetchCategorias: async () => {
     set({ loading: true, error: null });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -79,7 +78,7 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
 
   fetchCategoriaById: async (id: string) => {
     set({ loading: true, error: null });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -120,7 +119,7 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
 
   createCategoria: async (categoriaData: ICategoria) => {
     set({ loading: true, error: null });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
     console.warn(categoriaData);
     try {
       const res = await fetch(`${RUTA}/categorias`, {
@@ -158,7 +157,7 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
 
   updateCategoria: async (id: string, categoriaData: ICategoria) => {
     set({ loading: true, error: null });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
 
     console.warn(categoriaData);
 
@@ -173,7 +172,7 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
       });
 
       const data = await res.json();
-
+      console.log(data);
       if (!res.ok) {
         throw new Error(
           data.message || `Error al actualizar categoría con ID ${id}`
@@ -202,7 +201,7 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
 
   deleteCategoria: async (id: string) => {
     set({ loading: true, error: null });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });

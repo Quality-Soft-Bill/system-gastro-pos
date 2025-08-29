@@ -87,7 +87,7 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
       nombre: empleado?.nombre || "",
       apellido: empleado?.apellido || "",
       username: empleado?.username || "",
-      password: empleado?.id ? "******" : "",
+      password: "",
       activo: empleado?.activo ?? true,
       created_at: empleado?.created_at,
       updated_at: empleado?.updated_at,
@@ -115,29 +115,43 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
   const onUpdate = (updatedFields: Partial<EmpleadoFormData>) => {
     setFormData((prev) => ({ ...prev, ...updatedFields }));
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Expresión regular para validar contraseña
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[A-Za-z\d]{8,}$/;
+
     // Validación básica
     const newErrors: Errors = {
-      // establecimiento_id: formData.establecimiento_id === "",
       rol_id: formData.rol_id === "",
       nombre: formData.nombre.trim() === "",
       apellido: formData.apellido.trim() === "",
       username: formData.username.trim() === "",
-      //Solo validamos la password en caso de que no haya un id y se este editando la password
-      password:
-        !formData.id && canEditPassword
-          ? formData.password?.trim() === "" ||
-            !isPasswordValid(formData.password || "")
-          : false,
+      password: false, // 👈 se inicializa sin error
     };
+
+    // Si estamos creando un empleado, la contraseña es obligatoria y debe validarse
+    if (!empleado) {
+      newErrors.password =
+        !formData.password || !passwordRegex.test(formData.password.trim());
+    }
+
+    // Si estamos editando, solo validamos si la contraseña fue escrita
+    if (empleado && formData.password?.trim()) {
+      newErrors.password = !passwordRegex.test(formData.password.trim());
+    }
+
     setErrors(newErrors);
+
     if (Object.values(newErrors).some(Boolean)) {
-      toast.error("Por favor completa todos los campos requeridos.");
+      toast.error(
+        newErrors.password
+          ? "La contraseña debe tener mínimo 8 caracteres, incluir una mayúscula, una minúscula y un número."
+          : "Por favor completa todos los campos requeridos."
+      );
       return;
     }
-    // console.log(formData);
+
     const rolSeleccionado = roles.find(
       (rol) => rol.id === formData.rol_id || rol.nombre === formData.rol_id
     );
@@ -147,40 +161,30 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
       return;
     }
 
+    // Construimos payload limpio
     const dataConRolId = {
       ...formData,
       rolName: rolSeleccionado.nombre,
     };
 
+    // 🚨 Solo agregamos password_nueva si realmente la editaron
+    const conRolYNuevaPassword = {
+      ...dataConRolId,
+      ...(formData.password?.trim()
+        ? { password_nueva: formData.password }
+        : {}),
+    };
+
     //===========
     let respuesta = false;
     if (empleado) {
-      respuesta = await actualizarEmpleado(dataConRolId);
+      respuesta = await actualizarEmpleado(conRolYNuevaPassword);
     } else {
       respuesta = await crearEmpleado(dataConRolId);
     }
 
     if (respuesta) {
       handleCancel();
-    } else {
-      return;
-    }
-  };
-
-  const handlePasswordFocus = async () => {
-    if (empleado?.id && !canEditPassword) {
-      const confirmado = await confirm({
-        title: "Reestablecer contraseña",
-        description:
-          "Este usuario ya tiene una contraseña. ¿Deseas crear una nueva?",
-        confirmText: "Crear Nueva",
-        cancelText: "Mantener",
-      });
-
-      if (confirmado) {
-        setCanEditPassword(true);
-        setFormData((prev) => ({ ...prev, password: "" }));
-      }
     }
   };
 
@@ -197,6 +201,15 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
       created_at: "",
       updated_at: "",
     });
+
+    setErrors({
+      rol_id: false,
+      nombre: false,
+      apellido: false,
+      password: false,
+      username: false,
+    });
+
     onClose();
   };
 
@@ -263,15 +276,23 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
             onChange={(val) => onUpdate({ rol_id: val })}
           />
 
-          <InputField
-            label="Contraseña"
-            name="password"
-            value={formData.password || ""}
-            onChange={handleChange}
-            onFocus={handlePasswordFocus}
-            readOnly={formData.id ? !canEditPassword : false}
-            error={errors.password}
-          />
+          {!empleado ? (
+            <InputField
+              label="Contraseña"
+              name="password"
+              value={formData.password || ""}
+              onChange={handleChange}
+              error={errors.password}
+            />
+          ) : (
+            <InputField
+              label="Contraseña Nueva"
+              name="password"
+              value={formData.password || ""}
+              onChange={handleChange}
+              error={errors.password}
+            />
+          )}
 
           {errors.password && (
             <h3
