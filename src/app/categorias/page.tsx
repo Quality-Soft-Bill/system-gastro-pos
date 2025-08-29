@@ -19,7 +19,7 @@ export default function AdminCategoriaManagementPage() {
 
   const router = useRouter();
   const { subirImagen } = useSubidaDeImagenes();
-  const { user  } = useAuthStore();
+  const { user } = useAuthStore();
   const establecimientoId = user?.establecimiento_id;
 
   const {
@@ -57,12 +57,12 @@ export default function AdminCategoriaManagementPage() {
   useEffect(() => {
     if (establecimientoId) {
       loadCategoriasData();
-    } else if ( !establecimientoId) {
+    } else if (!establecimientoId) {
       toast.error(
         "No se pudo obtener el ID del establecimiento para cargar las categorías."
       );
     }
-  }, [ establecimientoId, loadCategoriasData]);
+  }, [establecimientoId, loadCategoriasData]);
   const resetForm = () => {
     setNombre("");
     setDescripcion("");
@@ -124,7 +124,6 @@ export default function AdminCategoriaManagementPage() {
 
       resetForm();
       setModalVisible(false);
-      toast.success("Categoría guardada exitosamente.");
     } catch (error: any) {
       toast.error("Error al guardar la categoría");
       console.error("Error al guardar:", error);

@@ -23,13 +23,13 @@ export interface Mesa {
 export enum EstadoMesa {
   LIBRE = "LIBRE",
   OCUPADA = "OCUPADA",
-  MANTENIMIENTO = "MANTENIMIENTO",
+  // MANTENIMIENTO = "MANTENIMIENTO",
 }
 
 export const ESTADOS_MESA: EstadoMesa[] = [
   EstadoMesa.LIBRE,
   EstadoMesa.OCUPADA,
-  EstadoMesa.MANTENIMIENTO,
+  // EstadoMesa.MANTENIMIENTO,
 ];
 
 export interface Proveedor {

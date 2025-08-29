@@ -23,25 +23,25 @@ export interface IMesa {
 type MesasState = {
   loading: boolean;
   mesas: Mesa[];
-  mesasLibres: IMesasLibres[]; 
+  mesasLibres: IMesasLibres[];
   error: string | null;
   fetchMesas: () => Promise<void>;
   fetchMesaById: (id: string) => Promise<Mesa | undefined>;
   createMesa: (mesaData: IMesa) => Promise<Mesa | undefined>;
   updateMesa: (mesaData: IMesa) => Promise<Mesa | undefined>;
   deleteMesa: (id: string) => Promise<boolean>;
-  traerMesasLibres: () => Promise<void>; 
+  traerMesasLibres: () => Promise<void>;
 };
 
 export const useMesasStore = create<MesasState>((set, get) => ({
   loading: false,
   mesas: [],
-  mesasLibres: [], 
+  mesasLibres: [],
   error: null,
 
   fetchMesas: async () => {
     set({ loading: true, error: null });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -70,7 +70,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
 
   fetchMesaById: async (id) => {
     set({ loading: true, error: null });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -103,7 +103,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
 
   createMesa: async (mesaData) => {
     set({ loading: true, error: null });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -137,7 +137,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
 
   updateMesa: async (mesaData) => {
     set({ loading: true, error: null });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -154,6 +154,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
         body: JSON.stringify(mesaSinId),
       });
       const data = await res.json();
+      console.log(data);
       if (!res.ok) {
         throw new Error(data.message);
       }
@@ -173,7 +174,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
 
   deleteMesa: async (id: string) => {
     set({ loading: true, error: null });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false, error: "No token" });
@@ -207,7 +208,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
 
   traerMesasLibres: async () => {
     set({ loading: true });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       set({ loading: false });
@@ -233,7 +234,7 @@ export const useMesasStore = create<MesasState>((set, get) => ({
         nombre: mesa.numero,
       }));
       set({
-        mesasLibres: mesasFormateadas, 
+        mesasLibres: mesasFormateadas,
         loading: false,
       });
     } catch (error: any) {
@@ -244,4 +245,3 @@ export const useMesasStore = create<MesasState>((set, get) => ({
     }
   },
 }));
-

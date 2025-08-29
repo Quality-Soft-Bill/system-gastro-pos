@@ -47,7 +47,7 @@ export const useEmpleadosStore = create<EmpleadosState>((set, get) => ({
   traerEmpleados: async () => {
     set({ loading: true });
 
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
 
     try {
       const res = await fetch(`${RUTA}/usuarios`, {
@@ -73,7 +73,7 @@ export const useEmpleadosStore = create<EmpleadosState>((set, get) => ({
 
   crearEmpleado: async (formData) => {
     set({ loading: true });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
     const {
       id,
       establecimiento_id,
@@ -112,7 +112,7 @@ export const useEmpleadosStore = create<EmpleadosState>((set, get) => ({
 
   actualizarEmpleado: async (formData) => {
     set({ loading: true });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
 
     // Clonamos formData y eliminamos las props que no deben enviarse
     const {
@@ -125,7 +125,7 @@ export const useEmpleadosStore = create<EmpleadosState>((set, get) => ({
       ...datosPermitidos
     } = formData;
 
-    console.warn("Lo que mando al back: ", datosPermitidos);
+    console.warn("Lo que mando al back PARA EDITAR: ", datosPermitidos);
 
     try {
       const res = await fetch(`${RUTA}/usuarios/${formData.id}`, {
@@ -157,7 +157,7 @@ export const useEmpleadosStore = create<EmpleadosState>((set, get) => ({
 
   eliminarEmpleados: async (id) => {
     set({ loading: true });
-    const token = useAuthStore.getState().token; 
+    const token = useAuthStore.getState().token;
 
     try {
       const res = await fetch(`${RUTA}/usuarios/${id}`, {
