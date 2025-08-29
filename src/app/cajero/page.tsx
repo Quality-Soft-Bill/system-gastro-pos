@@ -23,8 +23,8 @@ interface IItemsPedidos {
     nombre: string;
     cantidad: number;
     notas?: string;
-    tipo?: string; 
-    opcionesSeleccionadas?: any[]; 
+    tipo?: string;
+    opcionesSeleccionadas?: any[];
 }
 export default function Pedidos() {
     const router = useRouter()
@@ -37,11 +37,11 @@ export default function Pedidos() {
     const [idCancelar, setIdCancelar] = useState<string>('')
     const [pedidosGuardados, setPedidosGuardados] = useState<any[]>([])
     const { user, isAuthenticated, logout } = useAuthStore()
-    const formatearPedidos = useCallback((nuevosPedidos: IPedidos[]): IPedidos[] => {
-        return nuevosPedidos.filter((pedido: IPedidos) =>
-            pedido.estado !== 'PAGADO' && pedido.estado !== 'CANCELADO'
-        );
-    }, []); 
+    const formatearPedidos = useCallback((nuevosPedidos: IPedidos[]): IPedidos[] => {
+        return nuevosPedidos.filter((pedido: IPedidos) =>
+            pedido.estado !== 'PAGADO' && pedido.estado !== 'CANCELADO'
+        );
+    }, []);
     useEffect(() => {
         async function init() {
             try {
@@ -81,23 +81,23 @@ export default function Pedidos() {
         checkPedidosEnProceso()
         traerPedidos()
     }, [traerPedidos, traerPedidos, pedidosPendientes, router, confirm])
-  const handleEliminarPedidoPendiente = async (pedidoId: string) => {
-    const confirmado = await confirm({
-      title: '¿Cancelar proceso de pago?',
-      description:
-        '¿Estás seguro de que quieres cancelar el proceso de pago de este pedido? Podria no cuadrar los pagos y se notificara al administrador',
-      confirmText: 'Sí, cancelar',
-      cancelText: 'No'
-    });
-    if (!confirmado) return;
-    const all = JSON.parse(localStorage.getItem('pedidosPendientes') || '[]');
-    const entryIndex = all.findIndex((value: any) => value.pedido_id === pedidoId);
-    if (entryIndex !== -1) {
-      all.splice(entryIndex, 1);
-      localStorage.setItem('pedidosPendientes', JSON.stringify(all));
-      setPedidosGuardados((prev) => prev.filter((pedido) => pedido.pedido_id !== pedidoId));
+    const handleEliminarPedidoPendiente = async (pedidoId: string) => {
+        const confirmado = await confirm({
+            title: '¿Cancelar proceso de pago?',
+            description:
+                '¿Estás seguro de que quieres cancelar el proceso de pago de este pedido? Podria no cuadrar los pagos y se notificara al administrador',
+            confirmText: 'Sí, cancelar',
+            cancelText: 'No'
+        });
+        if (!confirmado) return;
+        const all = JSON.parse(localStorage.getItem('pedidosPendientes') || '[]');
+        const entryIndex = all.findIndex((value: any) => value.pedido_id === pedidoId);
+        if (entryIndex !== -1) {
+            all.splice(entryIndex, 1);
+            localStorage.setItem('pedidosPendientes', JSON.stringify(all));
+            setPedidosGuardados((prev) => prev.filter((pedido) => pedido.pedido_id !== pedidoId));
+        }
     }
-  }
     const handleInicioDeCaja = async (saldoInicial: number) => {
         try {
             if (!user?.establecimiento_id) return
@@ -208,20 +208,27 @@ export default function Pedidos() {
                                 onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
                             />
                         </span>
+
+
                         <BotonRestaurante label="Agregar Pedido" onClick={() => router.push('/cajero/crear_pedido')} />
+
+
 {/* 
-<BotonRestaurante
-  label="Agregar Pedido"
-  onClick={() => {
-    const { cajaActiva } = useCajaStore.getState();
-    if (cajaActiva) {
-      router.push('/cajero/crear_pedido');
-    } else {
-      toast.error('Debes abrir la caja antes de agregar un pedido.');
-      setOpenCaja(true);
-    }
-  }}
-/> */}
+                       <BotonRestaurante
+                            label="Agregar Pedido"
+                            onClick={() => {
+                                const { cajaActiva } = useCajaStore.getState();
+                                if (cajaActiva) {
+                                    router.push('/cajero/crear_pedido');
+                                } else {
+                                    toast.error('Debes abrir la caja antes de agregar un pedido.');
+                                    setOpenCaja(true);
+                                }
+                            }}
+                        /> */}
+
+
+
 
 
 
@@ -508,7 +515,7 @@ export default function Pedidos() {
                                             border: 'none',
                                             fontSize: 16,
                                             fontWeight: 'bold',
-                                            color: '#DC2626', 
+                                            color: '#DC2626',
                                             cursor: 'pointer',
                                             lineHeight: 1
                                         }}
