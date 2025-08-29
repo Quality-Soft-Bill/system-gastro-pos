@@ -450,7 +450,7 @@ export default function CreacionDePedidos() {
             })}
           </div>
         </div>
-        <div className="flex flex-col w-full overflow-hidden">
+        <div className="flex flex-col w-full overflow-hidden p-4 lg:w-3/4">
           {infoPedido.origen && (
             <div className="space-y-4 mb-8">
               {infoPedido.origen === 'DOMICILIO' && (
