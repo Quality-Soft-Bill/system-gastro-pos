@@ -31,6 +31,7 @@ export default function Pedidos() {
     const confirm = useConfirm()
     const { cierreDeCaja, aperturaDeCaja, loading: loadingCaja } = useCajaStore()
     const { traerPedidos, pedidos, loading, pedidosPendientes } = usePedidosStore()
+    const imprimirComanda = usePedidosStore((state) => state.imprimirComanda)
     const [cancelarOpen, setCancelarOpen] = useState<boolean>(false)
     const [openCaja, setOpenCaja] = useState<boolean>(false)
     const [cierreDeCajaAbierto, setCierreDeCajaAbierto] = useState<boolean>(false)
@@ -471,6 +472,11 @@ export default function Pedidos() {
                                                 }}
                                             />
 
+<BotonRestaurante
+  label="Imprimir"
+  variacion="claro"
+  onClick={() =>  imprimirComanda(pedido.id)}
+/>
 
                                             <BotonRestaurante
                                                 label="Pagar"

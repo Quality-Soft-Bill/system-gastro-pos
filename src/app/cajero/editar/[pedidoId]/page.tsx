@@ -127,17 +127,24 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
     const fetchPedidoData = async () => {
       if (pedidoId && productos.length > 0) {
         setLoadingInitialData(true);
-        const pedido: IPedidos | null = await traerPedidoPorId?.(pedidoId);
+        try {
+          const pedido: IPedidos | null = await traerPedidoPorId?.(pedidoId);
 
-        console.log('--- Datos del pedido cargados del servidor ---');
-        console.log(pedido);
+          if (!pedido) {
+            toast.error('No se pudo cargar el pedido. Por favor, intente de nuevo.');
+            router.push('/cajero/pedidos');
+            return;
+          }
 
-        if (pedido) {
           if (pedido.mesa_id) {
             const mesaOcupada = await fetchMesaById(pedido.mesa_id);
             if (mesaOcupada) {
-                setMesaDelPedido(mesaOcupada);
+              setMesaDelPedido(mesaOcupada);
             }
+          }
+
+          if (pedido.tipo_pedido === 'MESA') {
+            await traerMesasLibres();
           }
 
           setInfoPedido({
@@ -148,6 +155,7 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
             idOrdenExterna: pedido.idOrdenExterna || '',
             mesa: pedido.mesa_id || '',
           });
+
           const items = pedido.pedidoItems.map((item: any) => {
             const tipo: 'simple' | 'configurable' = item.producto_configurable_id ? 'configurable' : 'simple';
             const productoDetalle = productos.find(p => p.id === item.id);
@@ -157,17 +165,17 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
             const opcionesSeleccionadas = item.configuracion_json ? JSON.parse(item.configuracion_json) : [];
 
             if (productoDetalle) {
-                if (tipo === 'configurable') {
-                    itemPrice = Number(productoDetalle.precio_base || 0);
-                    itemPrice += opcionesSeleccionadas.reduce((acc: number, opcion: any) => acc + Number(opcion.precio), 0);
-                } else {
-                    itemPrice = Number(productoDetalle.precio || 0);
-                }
+              if (tipo === 'configurable') {
+                itemPrice = Number(productoDetalle.precio_base || 0);
+                itemPrice += opcionesSeleccionadas.reduce((acc: number, opcion: any) => acc + Number(opcion.precio), 0);
+              } else {
+                itemPrice = Number(productoDetalle.precio || 0);
+              }
             }
 
             return {
               id: item.id,
-              uniqueId: crypto.randomUUID(), // Generar un ID único aquí
+              uniqueId: crypto.randomUUID(),
               nombre: nombre,
               precio: itemPrice,
               cantidad: item.cantidad,
@@ -177,19 +185,19 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
             };
           });
 
-          console.log('--- Items procesados para el estado ---');
-          console.log(items);
-
           setPedidoItems(items);
-        } else {
-          toast.error('No se pudo cargar el pedido. Por favor, intente de nuevo.');
+
+        } catch (error) {
+          console.error('Error al cargar el pedido:', error);
+          toast.error('Hubo un error al cargar el pedido. Intente de nuevo más tarde.');
           router.push('/cajero/pedidos');
+        } finally {
+          setLoadingInitialData(false);
         }
-        setLoadingInitialData(false);
       }
     };
     fetchPedidoData();
-  }, [pedidoId, productos]);
+  }, [pedidoId, productos, traerPedidoPorId, fetchMesaById, traerMesasLibres, router]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -228,9 +236,11 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 
   const handleAddToPedido = (newPedidoItem: PedidoItem) => {
     setPedidoItems((prev) => {
-      const existing = prev.find((p) => p.id === newPedidoItem.id && newPedidoItem.tipo === 'simple');
+      const existing = prev.find(p => p.id === newPedidoItem.id && p.tipo === 'simple');
       if (existing) {
-        return prev.map((p) => (p.id === newPedidoItem.id ? { ...p, cantidad: p.cantidad + 1 } : p));
+        return prev.map(p => 
+          p.uniqueId === existing.uniqueId ? { ...p, cantidad: p.cantidad + 1 } : p
+        );
       }
       return [...prev, { ...newPedidoItem, uniqueId: crypto.randomUUID() }];
     });
@@ -309,18 +319,24 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
     return productos.filter(it => 'categoria' in it && it.categoria === activeCat);
   }, [productos, activeCat, searchTerm]);
 
-  const mesasADesplegar = useMemo(() => {
-    if (!mesaDelPedido) {
-      return [];
-    }
-    return [{ id: mesaDelPedido.id, nombre: mesaDelPedido.numero }];
-  }, [mesaDelPedido]);
 
+const mesasADesplegar = useMemo(() => {
+  const mesas = [...mesasLibres];
+  if (mesaDelPedido) {
+    if (mesaDelPedido.numero !== undefined && !mesas.some(m => m.id === mesaDelPedido.id)) {
+      const mesaConvertida = {
+        ...mesaDelPedido,
+        nombre: mesaDelPedido.numero.toString()
+      };
+      mesas.unshift(mesaConvertida);
+    }
+  }
+  return mesas;
+}, [mesasLibres, mesaDelPedido]);
 
   const findCantidad = (id: string) => pedidoItems.find((p) => p.id === id)?.cantidad || 0
   const findNota = (id: string) => pedidoItems.find((p) => p.id === id)?.nota || ''
   
-  // Encontrar el objeto de origen para mostrar, si existe
   const origenParaMostrar = tiposDeOrigen.find(o => o.id === infoPedido.origen);
   
   if (loading || loadingPedidos || loadingInitialData) {
@@ -571,36 +587,34 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 }
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // 'use client'
 
 // import { useState, useEffect, useMemo, use } from 'react'
 // import { useRouter } from 'next/navigation'
-// import { Minus, Plus, Search, MapPin, User, Phone } from 'lucide-react'
+// import { Minus, Plus, Search, MapPin, User, Phone, Trash2 } from 'lucide-react'
 // import { useProductosStore, IProductoConfigurableCompleto, Producto } from '@/stores/productosStore'
 // import { toast } from "react-hot-toast";
 // import { usePedidosStore, IPedidos } from '@/stores/pedidosStore'
-// import { useMesasStore } from '@/stores/mesasStore'
+// import { useMesasStore, IMesa, IMesasLibres } from '@/stores/mesasStore'
 // import BotonRestaurante from '@/components/ui/Boton'
 // import Spinner from '@/components/feedback/Spinner'
 // import { FONDO, ORANGE } from '@/styles/colors'
 // import ModalConfigurable from '@/components/modals/ModalConfigurable'
+// import { Mesa } from '@/types/models'
 
 // interface PedidoItem {
+//   id: string
+//   uniqueId: string
+//   nombre: string
+//   precio: number
+//   cantidad: number
+//   nota?: string
+//   categoria?: string
+//   tipo?: 'simple' | 'configurable'
+//   opcionesSeleccionadas?: { nombreOpcion: string; valor: string; precio: number }[]
+// }
+
+// interface PedidoItemBase {
 //   id: string
 //   nombre: string
 //   precio: number
@@ -630,6 +644,7 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 // const convertirAItemPedido = (producto: Producto): PedidoItem => {
 //   return {
 //     id: producto.id,
+//     uniqueId: crypto.randomUUID(),
 //     nombre: producto.nombre,
 //     precio: Number(producto.precio),
 //     cantidad: 1,
@@ -642,9 +657,10 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 //   const { pedidoId } = use(params);
 //   const router = useRouter();
 
-//   const { traerCategorias, categorias, traerProductos, productos, loading, traerProductoConfigurable } = useProductosStore()
+//   const { traerCategorias, categorias, traerProductos, productos, loading } = useProductosStore()
+//   const { traerProductoConfigurable } = useProductosStore()
 //   const { traerPedidoPorId, actualizarPedido, loading: loadingPedidos } = usePedidosStore()
-//   const { traerMesasLibres, mesasLibres } = useMesasStore()
+//   const { traerMesasLibres, mesasLibres, fetchMesaById } = useMesasStore()
 
 //   const [pedidoItems, setPedidoItems] = useState<PedidoItem[]>([])
 //   const [total, setTotal] = useState(0)
@@ -673,6 +689,7 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 //   const [productoConfigurable, setProductoConfigurable] = useState<IProductoConfigurableCompleto | null>(null)
 //   const [loadingInitialData, setLoadingInitialData] = useState(true);
 //   const [searchMesaTerm, setSearchMesaTerm] = useState('');
+//   const [mesaDelPedido, setMesaDelPedido] = useState<Mesa | null>(null);
 
 //   const handleSearchMesaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 //     setSearchMesaTerm(e.target.value);
@@ -681,8 +698,7 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 //   useEffect(() => {
 //     traerCategorias()
 //     traerProductos()
-//     traerMesasLibres()
-//   }, [traerCategorias, traerProductos, traerMesasLibres])
+//   }, [traerCategorias, traerProductos])
 
 //   useEffect(() => {
 //     if (categorias.length > 0 && !activeCat) {
@@ -696,14 +712,23 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 //     setReadyCount(pedidoItems.length)
 //   }, [pedidoItems])
 
-//   // --- Lógica de carga de datos del pedido para edición ---
 //   useEffect(() => {
 //     const fetchPedidoData = async () => {
-//       if (pedidoId) {
+//       if (pedidoId && productos.length > 0) {
 //         setLoadingInitialData(true);
 //         const pedido: IPedidos | null = await traerPedidoPorId?.(pedidoId);
 
+//         console.log('--- Datos del pedido cargados del servidor ---');
+//         console.log(pedido);
+
 //         if (pedido) {
+//           if (pedido.mesa_id) {
+//             const mesaOcupada = await fetchMesaById(pedido.mesa_id);
+//             if (mesaOcupada) {
+//                 setMesaDelPedido(mesaOcupada);
+//             }
+//           }
+
 //           setInfoPedido({
 //             origen: pedido.tipo_pedido,
 //             telefono: pedido.cliente_telefono || '',
@@ -714,18 +739,36 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 //           });
 //           const items = pedido.pedidoItems.map((item: any) => {
 //             const tipo: 'simple' | 'configurable' = item.producto_configurable_id ? 'configurable' : 'simple';
-//             const nombre = item.producto?.nombre || 'Producto Desconocido';
+//             const productoDetalle = productos.find(p => p.id === item.id);
+//             const nombre = productoDetalle ? productoDetalle.nombre : 'Producto Desconocido';
+            
+//             let itemPrice = 0;
+//             const opcionesSeleccionadas = item.configuracion_json ? JSON.parse(item.configuracion_json) : [];
+
+//             if (productoDetalle) {
+//                 if (tipo === 'configurable') {
+//                     itemPrice = Number(productoDetalle.precio_base || 0);
+//                     itemPrice += opcionesSeleccionadas.reduce((acc: number, opcion: any) => acc + Number(opcion.precio), 0);
+//                 } else {
+//                     itemPrice = Number(productoDetalle.precio || 0);
+//                 }
+//             }
 
 //             return {
-//               id: item.producto_id,
+//               id: item.id,
+//               uniqueId: crypto.randomUUID(), // Generar un ID único aquí
 //               nombre: nombre,
-//               precio: Number(item.precio_unitario_al_momento_venta),
+//               precio: itemPrice,
 //               cantidad: item.cantidad,
 //               nota: item.notas_item || '',
 //               tipo: tipo,
-//               opcionesSeleccionadas: item.configuracion_json ? JSON.parse(item.configuracion_json) : [],
+//               opcionesSeleccionadas: opcionesSeleccionadas,
 //             };
 //           });
+
+//           console.log('--- Items procesados para el estado ---');
+//           console.log(items);
+
 //           setPedidoItems(items);
 //         } else {
 //           toast.error('No se pudo cargar el pedido. Por favor, intente de nuevo.');
@@ -735,7 +778,7 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 //       }
 //     };
 //     fetchPedidoData();
-//   }, [pedidoId, traerPedidoPorId, router]);
+//   }, [pedidoId, productos]);
 
 //   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
 //     const { name, value } = e.target;
@@ -744,10 +787,10 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 
 //   const handleCantidad = (item: PedidoItem, delta: number) => {
 //     setPedidoItems((prev) => {
-//       const existing = prev.find((p) => p.id === item.id)
+//       const existing = prev.find((p) => p.uniqueId === item.uniqueId)
 //       if (existing) {
 //         const updated = prev
-//           .map((p) => (p.id === item.id ? { ...p, cantidad: Math.max(0, p.cantidad + delta) } : p))
+//           .map((p) => (p.uniqueId === item.uniqueId ? { ...p, cantidad: Math.max(0, p.cantidad + delta) } : p))
 //           .filter((p) => p.cantidad > 0)
 //         return updated
 //       } else if (delta > 0) {
@@ -757,8 +800,12 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 //     })
 //   }
 
-//   const handleNotaChange = (id: string, nota: string) => {
-//     setPedidoItems((prev) => prev.map((p) => (p.id === id ? { ...p, nota } : p)))
+//   const handleRemoveItem = (uniqueId: string) => {
+//     setPedidoItems((prev) => prev.filter(item => item.uniqueId !== uniqueId));
+//   }
+
+//   const handleNotaChange = (uniqueId: string, nota: string) => {
+//     setPedidoItems((prev) => prev.map((p) => (p.uniqueId === uniqueId ? { ...p, nota } : p)))
 //   }
   
 //   const handleOpenConfigurableModal = async (id: string) => {
@@ -770,13 +817,13 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 
 //   const handleAddToPedido = (newPedidoItem: PedidoItem) => {
 //     setPedidoItems((prev) => {
-//       const existing = prev.find((p) => p.id === newPedidoItem.id)
-//       if (existing && newPedidoItem.tipo === 'simple') {
-//         return prev.map((p) => (p.id === newPedidoItem.id ? { ...p, cantidad: p.cantidad + 1 } : p))
+//       const existing = prev.find((p) => p.id === newPedidoItem.id && newPedidoItem.tipo === 'simple');
+//       if (existing) {
+//         return prev.map((p) => (p.id === newPedidoItem.id ? { ...p, cantidad: p.cantidad + 1 } : p));
 //       }
-//       return [...prev, { ...newPedidoItem, cantidad: 1 }]
-//     })
-//   }
+//       return [...prev, { ...newPedidoItem, uniqueId: crypto.randomUUID() }];
+//     });
+//   };
 
 //   const handleGuardarCambios = () => {
 //     const newErrors = {
@@ -851,18 +898,20 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 //     return productos.filter(it => 'categoria' in it && it.categoria === activeCat);
 //   }, [productos, activeCat, searchTerm]);
 
-//   const filteredMesas = useMemo(() => {
-//     if (!searchMesaTerm) {
-//       return mesasLibres;
+//   const mesasADesplegar = useMemo(() => {
+//     if (!mesaDelPedido) {
+//       return [];
 //     }
-//     return mesasLibres.filter(mesa =>
-//       mesa.nombre.toLowerCase().includes(searchMesaTerm.toLowerCase())
-//     );
-//   }, [mesasLibres, searchMesaTerm]);
+//     return [{ id: mesaDelPedido.id, nombre: mesaDelPedido.numero }];
+//   }, [mesaDelPedido]);
+
 
 //   const findCantidad = (id: string) => pedidoItems.find((p) => p.id === id)?.cantidad || 0
 //   const findNota = (id: string) => pedidoItems.find((p) => p.id === id)?.nota || ''
-
+  
+//   // Encontrar el objeto de origen para mostrar, si existe
+//   const origenParaMostrar = tiposDeOrigen.find(o => o.id === infoPedido.origen);
+  
 //   if (loading || loadingPedidos || loadingInitialData) {
 //     return <Spinner />;
 //   }
@@ -874,24 +923,68 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 //           <h1 className="text-2xl font-semibold text-gray-900 m-0 text-center lg:text-left">
 //             Actualizando Pedido
 //           </h1>
-//           <div className="flex flex-col gap-4 w-full max-w-xs mt-6">
-//             {tiposDeOrigen.map((origen) => {
-//               const isActive = infoPedido.origen === origen.id
-//               const imgClassName = isActive ? 'invert' : ''
-//               return (
-//                 <button
-//                   key={origen.id}
-//                   className={`
-//                     flex flex-col items-center justify-center gap-2 p-6 rounded-xl shadow-md transition-all duration-300
-//                     ${isActive ? 'bg-orange-500 text-white transform scale-105' : 'bg-white text-gray-700 hover:bg-gray-50'}
-//                   `}
-//                   onClick={() => setInfoPedido((prev) => ({ ...prev, origen: origen.id }))}
-//                 >
-//                   <img src={origen.icon} alt={origen.nombre} width={80} height={80} className={imgClassName} />
-//                   <h2 className="text-base font-bold text-center">{origen.nombre}</h2>
-//                 </button>
-//               )
-//             })}
+//           {origenParaMostrar && (
+//             <div className="flex flex-col gap-4 w-full max-w-xs mt-6">
+//               <button
+//                 key={origenParaMostrar.id}
+//                 className={`
+//                   flex flex-col items-center justify-center gap-2 p-6 rounded-xl shadow-md transition-all duration-300
+//                   bg-orange-500 text-white transform scale-105
+//                 `}
+//                 disabled
+//               >
+//                 <img src={origenParaMostrar.icon} alt={origenParaMostrar.nombre} width={80} height={80} className="invert" />
+//                 <h2 className="text-base font-bold text-center">{origenParaMostrar.nombre}</h2>
+//               </button>
+//             </div>
+//           )}
+//           {/* Nuevo Resumen del Pedido */}
+//           <div className="mt-8 p-4 bg-white rounded-xl shadow-lg w-full max-w-xs overflow-y-auto">
+//             <h2 className="text-xl font-bold text-gray-800 mb-4">Resumen del Pedido</h2>
+//             {pedidoItems.length > 0 ? (
+//               <div className="space-y-4">
+//                 {pedidoItems.map((item) => (
+//                   <div key={item.uniqueId} className="border-b border-gray-200 pb-4 last:border-b-0">
+//                     <div className="flex items-start justify-between">
+//                       <div className="flex-1">
+//                         <h3 className="text-sm font-semibold text-gray-900 leading-tight">{item.nombre}</h3>
+//                         <p className="text-sm text-gray-600">
+//                           ${(item.precio * item.cantidad).toFixed(2)}
+//                         </p>
+//                         {item.nota && (
+//                           <p className="text-xs text-gray-500 italic mt-1">Nota: {item.nota}</p>
+//                         )}
+//                       </div>
+//                       <div className="flex items-center gap-2">
+//                         <button
+//                           className="p-1 rounded-full text-gray-500 hover:text-orange-500 transition-colors"
+//                           onClick={() => handleCantidad(item, -1)}
+//                         >
+//                           <Minus size={16} />
+//                         </button>
+//                         <span className="text-sm font-semibold">{item.cantidad}</span>
+//                         <button
+//                           className="p-1 rounded-full text-gray-500 hover:text-orange-500 transition-colors"
+//                           onClick={() => handleCantidad(item, 1)}
+//                         >
+//                           <Plus size={16} />
+//                         </button>
+//                         <button
+//                           className="ml-2 p-1 rounded-full bg-red-100 text-red-500 hover:bg-red-200 transition-colors"
+//                           onClick={() => handleRemoveItem(item.uniqueId)}
+//                         >
+//                           <Trash2 size={16} />
+//                         </button>
+//                       </div>
+//                     </div>
+//                   </div>
+//                 ))}
+//               </div>
+//             ) : (
+//               <div className="text-center text-gray-500 p-4">
+//                 El pedido está vacío. Agrega productos de la lista.
+//               </div>
+//             )}
 //           </div>
 //         </div>
 //         <div className="flex flex-col w-full overflow-hidden p-4 lg:w-3/4">
@@ -937,48 +1030,27 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 //               )}
 //               {infoPedido.origen === 'MESA' && (
 //                 <>
-//                   <h2 className="text-xl font-semibold text-gray-800 mb-4">Seleccione una mesa</h2>
-//                   <div className="relative w-full mb-4">
-//                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
-//                     <input
-//                       type="text"
-//                       placeholder="Buscar mesa por nombre..."
-//                       value={searchMesaTerm}
-//                       onChange={handleSearchMesaChange}
-//                       className="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all duration-200"
-//                     />
-//                   </div>
-//                   {mesasLibres.length === 0 ? (
+//                   <h2 className="text-xl font-semibold text-gray-800 mb-4">Mesa del pedido</h2>
+//                   {mesasADesplegar.length === 0 ? (
 //                     <div className="flex items-center gap-3 mb-4 p-4 border border-gray-300 rounded-lg bg-red-50 text-red-700">
-//                       <h1 className="text-lg m-0">No hay mesas disponibles</h1>
-//                       <BotonRestaurante
-//                         label="Recargar"
-//                         variacion="claro"
-//                         onClick={() => {
-//                           toast.success('Recargando...')
-//                           traerMesasLibres()
-//                         }}
-//                       />
+//                       <h1 className="text-lg m-0">No se pudo cargar la mesa del pedido</h1>
+//                       {infoPedido.mesa && <p className="text-sm">ID de mesa: {infoPedido.mesa}</p>}
 //                     </div>
 //                   ) : (
 //                     <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
-//                       {filteredMesas.map((mesa) => {
-//                         const isActive = infoPedido.mesa === mesa.id
-//                         const imgClassName = isActive ? 'invert' : ''
-//                         return (
-//                           <button
-//                             key={mesa.id}
-//                             className={`
-//                               flex flex-col items-center p-4 rounded-lg shadow-sm transition-colors duration-200
-//                               ${isActive ? 'bg-orange-500 text-white' : 'bg-white text-gray-700 hover:bg-gray-100'}
-//                             `}
-//                             onClick={() => setInfoPedido(prev => ({ ...prev, mesa: mesa.id }))}
-//                           >
-//                             <img src="/mesa.svg" alt="Mesa" width={60} height={60} className={imgClassName} />
-//                             <span className="mt-1 font-semibold">{mesa.nombre}</span>
-//                           </button>
-//                         )
-//                       })}
+//                       {mesasADesplegar.map((mesa) => (
+//                         <button
+//                           key={mesa.id}
+//                           className={`
+//                             flex flex-col items-center p-4 rounded-lg shadow-sm transition-colors duration-200
+//                             bg-orange-500 text-white
+//                           `}
+//                           disabled={true}
+//                         >
+//                           <img src="/mesa.svg" alt="Mesa" width={60} height={60} className="invert" />
+//                           <span className="mt-1 font-semibold">{mesa.nombre}</span>
+//                         </button>
+//                       ))}
 //                     </div>
 //                   )}
 //                 </>
@@ -1073,15 +1145,17 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
 //         </div>
 //         <BotonRestaurante label={`Guardar Cambios (${readyCount} ítems)`} onClick={handleGuardarCambios} />
 //       </footer>
-//       {(loading || loadingPedidos) && <Spinner />}
 //       {showConfigurableModal && (
 //         <ModalConfigurable
 //           producto={productoConfigurable}
 //           onClose={() => setShowConfigurableModal(false)}
-//           onAdd={handleAddToPedido}
+//           onAdd={(itemFromModal: PedidoItemBase) => {
+//             handleAddToPedido({ ...itemFromModal, uniqueId: crypto.randomUUID() });
+//           }}
 //           loading={loading}
 //         />
 //       )}
 //     </>
 //   )
 // }
+
