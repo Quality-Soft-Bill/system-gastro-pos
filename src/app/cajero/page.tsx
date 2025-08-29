@@ -126,16 +126,16 @@ export default function Pedidos() {
         }
     }
     const handleCancelPedido = async (razon: string) => {
-    try {
-        await usePedidosStore.getState().cambiarEstadoPedido(idCancelar, 'CANCELADO');
-        toast.success(`El pedido ${idCancelar} ha sido cancelado.`);
-        setCancelarOpen(false); 
-        setIdCancelar(''); 
-    } catch (error) {
-        console.error('Error al cancelar el pedido:', error);
-        toast.error('No se pudo cancelar el pedido. Inténtalo de nuevo.');
+        try {
+            await usePedidosStore.getState().cambiarEstadoPedido(idCancelar, 'CANCELADO');
+            toast.success(`El pedido ${idCancelar} ha sido cancelado.`);
+            setCancelarOpen(false);
+            setIdCancelar('');
+        } catch (error) {
+            console.error('Error al cancelar el pedido:', error);
+            toast.error('No se pudo cancelar el pedido. Inténtalo de nuevo.');
+        }
     }
-}
 
 
     const handleLogout = async () => {
@@ -223,7 +223,7 @@ export default function Pedidos() {
                         <BotonRestaurante label="Agregar Pedido" onClick={() => router.push('/cajero/crear_pedido')} />
 
 
-{/* 
+                        {/* 
                        <BotonRestaurante
                             label="Agregar Pedido"
                             onClick={() => {
@@ -467,9 +467,11 @@ export default function Pedidos() {
                                             <BotonRestaurante
                                                 label="Editar"
                                                 onClick={() => {
-                                                    router.push('/cajero/crear_pedido?pedidoId=' + pedido.id)
+                                                    router.push('/cajero/editar/' + pedido.id);
                                                 }}
                                             />
+
+
                                             <BotonRestaurante
                                                 label="Pagar"
                                                 onClick={() => {
