@@ -319,9 +319,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
         categoria_id: formDataSimple.categoria_id === "",
         nombre: formDataSimple.nombre.trim() === "",
         descripcion: formDataSimple.descripcion.trim() === "",
-        precio:
-          Number(formDataSimple.precio) < 0 ||
-          formDataSimple.precio.trim() === "",
+        precio: Number(formDataSimple.precio) < 0,
         receta: formDataSimple.receta.length < 1,
       };
       productoData = formDataSimple;
