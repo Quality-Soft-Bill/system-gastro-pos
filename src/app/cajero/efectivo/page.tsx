@@ -1,30 +1,30 @@
-'use client';
+"use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import React, { useState, useEffect, useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "react-hot-toast";
-import BotonRestaurante from '@/components/ui/Boton';
-import { DatosOpcionales,  IDataOpcional } from '@/components/DatosOpcionales';
-import { generarPayloadPago } from '@/utils/generarPagoPayload';
-import { ArrowLeft, PlusCircle, MinusCircle } from 'lucide-react';
-import { FacturaEntity, useFacturasStore } from '@/stores/facturasStore';
-import Checkbox from '@/components/ui/CheckBox';
+import BotonRestaurante from "@/components/ui/Boton";
+import { DatosOpcionales, IDataOpcional } from "@/components/DatosOpcionales";
+import { generarPayloadPago } from "@/utils/generarPagoPayload";
+import { ArrowLeft, PlusCircle, MinusCircle } from "lucide-react";
+import { FacturaEntity, useFacturasStore } from "@/stores/facturasStore";
+import Checkbox from "@/components/ui/CheckBox";
 
 const BILL_DENOMINATIONS = [
-  { value: 100000, img: '/dinero/100_mil.png' },
-  { value: 50000, img: '/dinero/50_mil.jpg' },
-  { value: 20000, img: '/dinero/20_mil.png' },
-  { value: 10000, img: '/dinero/10_mil.jpg' },
-  { value: 5000, img: '/dinero/5_mil.jpg' },
-  { value: 2000, img: '/dinero/2_mil.png' },
+  { value: 100000, img: "/dinero/100_mil.png" },
+  { value: 50000, img: "/dinero/50_mil.jpg" },
+  { value: 20000, img: "/dinero/20_mil.png" },
+  { value: 10000, img: "/dinero/10_mil.jpg" },
+  { value: 5000, img: "/dinero/5_mil.jpg" },
+  { value: 2000, img: "/dinero/2_mil.png" },
 ];
 
 const COIN_DENOMINATIONS = [
-  { value: 1000, img: '/dinero/1000 pesos.png' },
-  { value: 500, img: '/dinero/500 pesos.png' },
-  { value: 200, img: '/dinero/200 pesos.png' },
-  { value: 100, img: '/dinero/100 pesos.png' },
-  { value: 50, img: '/dinero/50 pesos.png' },
+  { value: 1000, img: "/dinero/1000 pesos.png" },
+  { value: 500, img: "/dinero/500 pesos.png" },
+  { value: 200, img: "/dinero/200 pesos.png" },
+  { value: 100, img: "/dinero/100 pesos.png" },
+  { value: 50, img: "/dinero/50 pesos.png" },
 ];
 
 const ALL_DENOMINATIONS = [...BILL_DENOMINATIONS, ...COIN_DENOMINATIONS];
@@ -34,9 +34,9 @@ export default function Cambio() {
   const searchParams = useSearchParams();
 
   const locationState = useMemo(() => {
-    const pedidoId = searchParams.get('pedidoId') ?? '';
-    const total = searchParams.get('total');
-    const idx = searchParams.get('idx');
+    const pedidoId = searchParams.get("pedidoId") ?? "";
+    const total = searchParams.get("total");
+    const idx = searchParams.get("idx");
     return {
       pedidoId: pedidoId,
       total: total ? Number(total) : 0,
@@ -52,14 +52,16 @@ export default function Cambio() {
   const [change, setChange] = useState(0);
   const [declarar, setDeclarar] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [returnBreakdown, setReturnBreakdown] = useState<Record<number, number>>({});
+  const [returnBreakdown, setReturnBreakdown] = useState<
+    Record<number, number>
+  >({});
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [showPdfModal, setShowPdfModal] = useState(false);
   const [division, setDivision] = useState<IDataOpcional>({
-    direccion: '',
-    telefono: '',
-    nota: '',
-    dv: '',
+    direccion: "",
+    telefono: "",
+    nota: "",
+    dv: "",
   });
 
   useEffect(() => {
@@ -99,14 +101,14 @@ export default function Cambio() {
     setCounts({ ...counts, [denom]: num });
   };
 
-    const handleUpdateDivision = (upd: Partial<IDataOpcional>) => {
+  const handleUpdateDivision = (upd: Partial<IDataOpcional>) => {
     setDivision((prev) => ({ ...prev, ...upd }));
   };
-  
-  const handleBillClick = (denom: number, operation: 'sum' | 'subtract') => {
+
+  const handleBillClick = (denom: number, operation: "sum" | "subtract") => {
     setCounts((prevCounts) => {
       const newCount =
-        operation === 'sum'
+        operation === "sum"
           ? (prevCounts[denom] || 0) + 1
           : Math.max((prevCounts[denom] || 0) - 1, 0);
       return { ...prevCounts, [denom]: newCount };
@@ -131,23 +133,32 @@ export default function Cambio() {
     const recibido = declarar ? totalReceived : total;
 
     if (recibido < total) {
-      toast.error('El dinero entregado no es suficiente.');
+      toast.error("El dinero entregado no es suficiente.");
       return;
     }
 
     setIsSubmitting(true);
     try {
+      // Si no se ingresaron datos opcionales, ponemos valores por defecto
+      const divisionFinal: IDataOpcional = {
+        direccion:
+          division.direccion === "" ? "KR 3A 17 98" : division.direccion,
+        telefono: division.telefono === "" ? "3503590606" : division.telefono,
+        dv: division.dv === "" ? "0" : division.dv,
+        nota: division.nota === "" ? "SIN NOTA" : division.nota,
+      };
+      console.log("Division final:", divisionFinal);
       const result = await generarPayloadPago({
         pedidoId,
         idx,
-        division,
+        division: divisionFinal,
         total,
         esEfectivo: true,
         denominacionesEfectivo: declarar ? counts : undefined,
       });
-
+      console.log("Payload generado:", result);
       if (!result) {
-        toast.error('No se encontró la información de pago.');
+        toast.error("No se encontró la información de pago.");
         setIsSubmitting(false);
         return;
       }
@@ -159,18 +170,20 @@ export default function Cambio() {
         return;
       }
       const pdfBlob = await getFacturaPdf(factura.id);
-      if (pdfBlob instanceof Blob && pdfBlob.type === 'application/pdf') {
+      if (pdfBlob instanceof Blob && pdfBlob.type === "application/pdf") {
         const url = URL.createObjectURL(pdfBlob);
         setPdfUrl(url);
         setShowPdfModal(true);
-        toast.success('Factura generada correctamente.');
+        toast.success("Factura generada correctamente.");
       } else {
-        toast.error('Factura procesada, pero no se pudo obtener el PDF válido.');
+        toast.error(
+          "Factura procesada, pero no se pudo obtener el PDF válido."
+        );
         handleClosePdfModal();
       }
     } catch (error) {
       console.error(error);
-      toast.error('Ocurrió un error al procesar el pago.');
+      toast.error("Ocurrió un error al procesar el pago.");
     } finally {
       setIsSubmitting(false);
     }
@@ -192,7 +205,7 @@ export default function Cambio() {
 
       {/* TOTAL */}
       <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-lg sm:text-xl font-semibold mb-4 sm:mb-6">
-        Total a Pagar:{' '}
+        Total a Pagar:{" "}
         <span className="text-orange-500">{total.toLocaleString()}</span>
       </div>
 
@@ -223,11 +236,11 @@ export default function Cambio() {
                       src={img}
                       alt={`Billete de ${value.toLocaleString()}`}
                       className="w-full max-h-28 sm:max-h-36 object-contain cursor-pointer rounded-md mb-2"
-                      onClick={() => handleBillClick(value, 'sum')}
+                      onClick={() => handleBillClick(value, "sum")}
                     />
                     <div className="flex items-center space-x-1 sm:space-x-2">
                       <button
-                        onClick={() => handleBillClick(value, 'subtract')}
+                        onClick={() => handleBillClick(value, "subtract")}
                         className="text-gray-500 hover:text-red-500 transition-colors"
                       >
                         <MinusCircle size={20} />
@@ -237,10 +250,12 @@ export default function Cambio() {
                         min={0}
                         className="w-14 sm:w-16 p-1 sm:p-2 text-center border border-gray-300 rounded-md text-sm sm:text-base"
                         value={counts[value] || 0}
-                        onChange={(e) => handleCountChange(value, e.target.value)}
+                        onChange={(e) =>
+                          handleCountChange(value, e.target.value)
+                        }
                       />
                       <button
-                        onClick={() => handleBillClick(value, 'sum')}
+                        onClick={() => handleBillClick(value, "sum")}
                         className="text-gray-500 hover:text-green-500 transition-colors"
                       >
                         <PlusCircle size={20} />
@@ -267,10 +282,12 @@ export default function Cambio() {
                       src={img}
                       alt={`Moneda de ${value.toLocaleString()}`}
                       className="w-12 h-12 object-contain cursor-pointer mb-1"
-                      onClick={() => handleBillClick(value, 'sum')}
+                      onClick={() => handleBillClick(value, "sum")}
                     />
                     <div className="flex items-center space-x-1">
-                      <button onClick={() => handleBillClick(value, 'subtract')}>
+                      <button
+                        onClick={() => handleBillClick(value, "subtract")}
+                      >
                         <MinusCircle size={16} />
                       </button>
                       <input
@@ -278,9 +295,11 @@ export default function Cambio() {
                         min={0}
                         className="w-10 sm:w-12 p-1 text-center border border-gray-300 rounded-md text-xs sm:text-sm"
                         value={counts[value] || 0}
-                        onChange={(e) => handleCountChange(value, e.target.value)}
+                        onChange={(e) =>
+                          handleCountChange(value, e.target.value)
+                        }
                       />
-                      <button onClick={() => handleBillClick(value, 'sum')}>
+                      <button onClick={() => handleBillClick(value, "sum")}>
                         <PlusCircle size={16} />
                       </button>
                     </div>
@@ -297,10 +316,10 @@ export default function Cambio() {
         {/* INFO TOTAL */}
         <div className="flex-1 space-y-3 sm:space-y-4">
           <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-lg sm:text-xl font-semibold">
-            Total Recibido:{' '}
+            Total Recibido:{" "}
             <span
               className={
-                totalReceived >= total ? 'text-green-600' : 'text-red-600'
+                totalReceived >= total ? "text-green-600" : "text-red-600"
               }
             >
               {totalReceived.toLocaleString()}
@@ -308,7 +327,8 @@ export default function Cambio() {
           </div>
 
           <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-lg sm:text-xl font-semibold">
-            Cambio: <span className="text-orange-600">{change.toLocaleString()}</span>
+            Cambio:{" "}
+            <span className="text-orange-600">{change.toLocaleString()}</span>
           </div>
 
           {change > 0 && (
@@ -324,21 +344,24 @@ export default function Cambio() {
             </div>
           )}
 
-        <div
-          style={{
-            textAlign: 'center',
-            marginTop: 24,
-            marginBottom: 12,
-            fontSize: 18,
-            fontWeight: 600,
-            fontFamily: 'Lato, sans-serif',
-            color: '#555',
-          }}
-        >
-          <span>Datos opcionales</span>
+          <div
+            style={{
+              textAlign: "center",
+              marginTop: 24,
+              marginBottom: 12,
+              fontSize: 18,
+              fontWeight: 600,
+              fontFamily: "Lato, sans-serif",
+              color: "#555",
+            }}
+          >
+            <span>Datos opcionales</span>
+          </div>
+          <DatosOpcionales
+            division={division}
+            onUpdate={handleUpdateDivision}
+          />
         </div>
-        <DatosOpcionales division={division} onUpdate={handleUpdateDivision} />
-      </div>
       </div>
 
       {/* FOOTER */}
@@ -350,7 +373,7 @@ export default function Cambio() {
           disabled={isSubmitting}
         />
         <BotonRestaurante
-          label={isSubmitting ? 'Procesando...' : 'Finalizar'}
+          label={isSubmitting ? "Procesando..." : "Finalizar"}
           onClick={finalizar}
           disabled={isSubmitting}
         />
