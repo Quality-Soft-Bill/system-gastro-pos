@@ -46,7 +46,7 @@ const FormCancelacion: React.FC<ModalFormProps> = ({ isOpen, onClose, onSave }) 
     }
 
     onSave(formData.razon)
-    handleVolverAtras() //Reseteamos el form
+    handleVolverAtras() 
   }
 
   const handleVolverAtras = () => {

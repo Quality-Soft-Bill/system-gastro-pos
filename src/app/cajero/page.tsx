@@ -125,9 +125,19 @@ export default function Pedidos() {
             console.error('Error al cerrar la caja:', error);
         }
     }
-    const handleCancelPedido = (razon: string) => {
-        console.log('Mandar la razon junto con el id: ', razon, idCancelar)
+    const handleCancelPedido = async (razon: string) => {
+    try {
+        await usePedidosStore.getState().cambiarEstadoPedido(idCancelar, 'CANCELADO');
+        toast.success(`El pedido ${idCancelar} ha sido cancelado.`);
+        setCancelarOpen(false); 
+        setIdCancelar(''); 
+    } catch (error) {
+        console.error('Error al cancelar el pedido:', error);
+        toast.error('No se pudo cancelar el pedido. Inténtalo de nuevo.');
     }
+}
+
+
     const handleLogout = async () => {
         const confirmado = await confirm({
             title: '¿Deseas cerrar sesión?',
