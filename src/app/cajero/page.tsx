@@ -15,7 +15,7 @@ import FormAperturaDeCaja from '../../features/listaDePedidos/FormAperturaDeCaja
 import { usePedidosStore } from '@/stores/pedidosStore'
 import { useAuthStore } from '@/stores/authStore'
 import BotonRestaurante from '@/components/ui/Boton'
-import { useCajaStore } from '@/stores/cierreDeCajaStore'
+import { DenominacionData, IDataParaAperturaDeCaja, IDataParaCierreDeCaja, useCajaStore } from '@/stores/cierreDeCajaStore'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { IItemsPedidos, IPedidos } from '@/types/models'
@@ -94,33 +94,64 @@ export default function Pedidos() {
             setPedidosGuardados((prev) => prev.filter((pedido) => pedido.pedido_id !== pedidoId));
         }
     }
-    const handleInicioDeCaja = async (saldoInicial: number) => {
+
+
+    // const handleInicioDeCaja = async (saldoInicial: number) => {
+    //     try {
+    //         if (!user?.establecimiento_id) return
+    //         const formattedData = {
+    //             establecimientoId: user.establecimiento_id,
+    //             usuarioCajeroId: user.id,
+    //             saldoInicialCaja: saldoInicial
+    //         }
+    //         aperturaDeCaja(formattedData)
+    //     } catch (error) {
+    //         console.error('Error al iniciar la caja:', error);
+    //     }
+    // }
+    // const handleCierreDeCaja = async (data: IFormCierreCaja) => {
+    //     try {
+    //         if (!user?.establecimiento_id) return
+    //         const formattedData = {
+    //             establecimientoId: user.establecimiento_id,
+    //             usuarioCajeroId: user.id,
+    //             saldoFinalContado: data.saldoFinal,
+    //             observaciones: data.observaciones
+    //         }
+    //         cierreDeCaja(formattedData)
+    //     } catch (error) {
+    //         console.error('Error al cerrar la caja:', error);
+    //     }
+    // }
+    const handleInicioDeCaja = async (denominaciones: DenominacionData) => {
         try {
-            if (!user?.establecimiento_id) return
-            const formattedData = {
-                establecimientoId: user.establecimiento_id,
-                usuarioCajeroId: user.id,
-                saldoInicialCaja: saldoInicial
-            }
-            aperturaDeCaja(formattedData)
+            if (!user?.establecimiento_id) return;
+            const formattedData: IDataParaAperturaDeCaja = {
+                denominaciones_apertura: denominaciones,
+            };
+            aperturaDeCaja(formattedData);
         } catch (error) {
             console.error('Error al iniciar la caja:', error);
         }
-    }
+    };
+
     const handleCierreDeCaja = async (data: IFormCierreCaja) => {
         try {
-            if (!user?.establecimiento_id) return
-            const formattedData = {
-                establecimientoId: user.establecimiento_id,
-                usuarioCajeroId: user.id,
-                saldoFinalContado: data.saldoFinal,
-                observaciones: data.observaciones
-            }
-            cierreDeCaja(formattedData)
+            if (!user?.establecimiento_id) return;
+            const formattedData: IDataParaCierreDeCaja = {
+                denominaciones_cierre: data.denominaciones_cierre,
+                observaciones: data.observaciones,
+            };
+            cierreDeCaja(formattedData);
         } catch (error) {
             console.error('Error al cerrar la caja:', error);
         }
-    }
+    };
+
+
+
+
+
     const handleCancelPedido = async (razon: string) => {
         try {
             await usePedidosStore.getState().cambiarEstadoPedido(idCancelar, 'CANCELADO');
@@ -214,6 +245,8 @@ export default function Pedidos() {
                                 onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
                             />
                         </span>
+
+
                         {/* <BotonRestaurante label="Agregar Pedido" onClick={() => router.push('/cajero/crear_pedido')} /> */}
                         <BotonRestaurante
                             label="Agregar Pedido"
@@ -344,7 +377,7 @@ export default function Pedidos() {
                                             position: 'relative',
                                         }}
                                     >
-                                            <button
+                                        <button
                                             onClick={() => imprimirComanda(pedido.id)}
                                             style={{
                                                 position: 'absolute',
@@ -354,11 +387,11 @@ export default function Pedidos() {
                                                 border: 'none',
                                                 cursor: 'pointer',
                                                 padding: 0,
-                                                color: '#6B7280', 
+                                                color: '#6B7280',
                                                 transition: 'color 0.2s',
                                             }}
-                                            onMouseOver={(e) => (e.currentTarget.style.color = ORANGE)} 
-                                            onMouseOut={(e) => (e.currentTarget.style.color = '#6B7280')} 
+                                            onMouseOver={(e) => (e.currentTarget.style.color = ORANGE)}
+                                            onMouseOut={(e) => (e.currentTarget.style.color = '#6B7280')}
                                             aria-label="Imprimir comanda"
                                         >
                                             <svg
@@ -564,9 +597,12 @@ export default function Pedidos() {
                     onSave={(razon) => handleCancelPedido(razon)}
                     isOpen={cancelarOpen}
                 />
+
+
+
                 <FormAperturaDeCaja
                     onClose={() => setOpenCaja(false)}
-                    onSave={(e) => handleInicioDeCaja(e)}
+                    onSave={(denominaciones) => handleInicioDeCaja(denominaciones)}
                     isOpen={openCaja}
                 />
                 <FormCierreCaja
@@ -574,6 +610,12 @@ export default function Pedidos() {
                     onSave={(e) => handleCierreDeCaja(e)}
                     isOpen={cierreDeCajaAbierto}
                 />
+
+
+
+
+
+
             </div>
             {loading || (loadingCaja && <Spinner />)}
         </div>

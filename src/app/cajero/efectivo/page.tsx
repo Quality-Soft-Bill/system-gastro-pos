@@ -139,7 +139,6 @@ export default function Cambio() {
 
     setIsSubmitting(true);
     try {
-      // Si no se ingresaron datos opcionales, ponemos valores por defecto
       const divisionFinal: IDataOpcional = {
         direccion:
           division.direccion === "" ? "KR 3A 17 98" : division.direccion,

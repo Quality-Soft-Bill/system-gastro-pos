@@ -12,7 +12,6 @@ import Spinner from '@/components/feedback/Spinner'
 import { FONDO, ORANGE } from '@/styles/colors'
 import ModalConfigurable from '@/components/modals/ModalConfigurable'
 import { IPedidos, Mesa } from '@/types/models'
-
 interface PedidoItem {
   id: string
   uniqueId: string
@@ -24,7 +23,6 @@ interface PedidoItem {
   tipo?: 'simple' | 'configurable'
   opcionesSeleccionadas?: { nombreOpcion: string; valor: string; precio: number }[]
 }
-
 interface PedidoItemBase {
   id: string
   nombre: string
@@ -35,7 +33,6 @@ interface PedidoItemBase {
   tipo?: 'simple' | 'configurable'
   opcionesSeleccionadas?: { nombreOpcion: string; valor: string; precio: number }[]
 }
-
 export interface IFormPedidos {
   id?: string
   origen: string
@@ -45,13 +42,11 @@ export interface IFormPedidos {
   idOrdenExterna: string
   mesa: string
 }
-
 const tiposDeOrigen = [
   { id: 'MESA', nombre: 'Servicio en el local', icon: '/mesa.svg', description: 'Servicio en el local' },
   { id: 'DOMICILIO', nombre: 'A Domicilio', icon: '/domiciliario.svg', description: 'Entrega a domicilio' },
   { id: 'PARA_LLEVAR', nombre: 'Para llevar', icon: '/para_llevar.svg', description: 'Pedidos para recoger' },
 ]
-
 const convertirAItemPedido = (producto: Producto): PedidoItem => {
   return {
     id: producto.id,
@@ -63,16 +58,13 @@ const convertirAItemPedido = (producto: Producto): PedidoItem => {
     nota: '',
   }
 }
-
 export default function EditarPedido({ params }: { params: Promise<{ pedidoId: string }> }) {
   const { pedidoId } = use(params);
   const router = useRouter();
-
   const { traerCategorias, categorias, traerProductos, productos, loading } = useProductosStore()
   const { traerProductoConfigurable } = useProductosStore()
   const { traerPedidoPorId, actualizarPedido, loading: loadingPedidos } = usePedidosStore()
   const { traerMesasLibres, mesasLibres, fetchMesaById } = useMesasStore()
-
   const [pedidoItems, setPedidoItems] = useState<PedidoItem[]>([])
   const [total, setTotal] = useState(0)
   const [readyCount, setReadyCount] = useState(0)
@@ -85,7 +77,6 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
     idOrdenExterna: '',
     mesa: '',
   })
-
   const [errors, setErrors] = useState({
     origen: false,
     telefono: false,
@@ -94,59 +85,49 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
     idOrdenExterna: false,
     mesa: false,
   })
-
   const [searchTerm, setSearchTerm] = useState('')
   const [showConfigurableModal, setShowConfigurableModal] = useState(false)
   const [productoConfigurable, setProductoConfigurable] = useState<IProductoConfigurableCompleto | null>(null)
   const [loadingInitialData, setLoadingInitialData] = useState(true);
   const [searchMesaTerm, setSearchMesaTerm] = useState('');
   const [mesaDelPedido, setMesaDelPedido] = useState<Mesa | null>(null);
-
   const handleSearchMesaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchMesaTerm(e.target.value);
   };
-
   useEffect(() => {
     traerCategorias()
     traerProductos()
   }, [traerCategorias, traerProductos])
-
   useEffect(() => {
     if (categorias.length > 0 && !activeCat) {
       setActiveCat(categorias[0].nombre)
     }
   }, [categorias, activeCat])
-
   useEffect(() => {
     const totalCount = pedidoItems.reduce((acc, cur) => acc + cur.cantidad * cur.precio, 0)
     setTotal(totalCount)
     setReadyCount(pedidoItems.length)
   }, [pedidoItems])
-
   useEffect(() => {
     const fetchPedidoData = async () => {
       if (pedidoId && productos.length > 0) {
         setLoadingInitialData(true);
         try {
           const pedido: IPedidos | null = await traerPedidoPorId?.(pedidoId);
-
           if (!pedido) {
             toast.error('No se pudo cargar el pedido. Por favor, intente de nuevo.');
             router.push('/cajero/pedidos');
             return;
           }
-
           if (pedido.mesa_id) {
             const mesaOcupada = await fetchMesaById(pedido.mesa_id);
             if (mesaOcupada) {
               setMesaDelPedido(mesaOcupada);
             }
           }
-
           if (pedido.tipo_pedido === 'MESA') {
             await traerMesasLibres();
           }
-
           setInfoPedido({
             origen: pedido.tipo_pedido,
             telefono: pedido.cliente_telefono || '',
@@ -155,28 +136,16 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
             idOrdenExterna: pedido.idOrdenExterna || '',
             mesa: pedido.mesa_id || '',
           });
-
           const items = pedido.pedidoItems.map((item: any) => {
             const tipo: 'simple' | 'configurable' = item.producto_configurable_id ? 'configurable' : 'simple';
-            const productoDetalle = productos.find(p => p.id === item.id);
-            const nombre = productoDetalle ? productoDetalle.nombre : 'Producto Desconocido';
-            
+            const nombreProducto = item.producto?.nombre || 'Producto Desconocido';
             let itemPrice = 0;
+            itemPrice = Number(item.precio_unitario_al_momento_venta) || 0;
             const opcionesSeleccionadas = item.configuracion_json ? JSON.parse(item.configuracion_json) : [];
-
-            if (productoDetalle) {
-              if (tipo === 'configurable') {
-                itemPrice = Number(productoDetalle.precio_base || 0);
-                itemPrice += opcionesSeleccionadas.reduce((acc: number, opcion: any) => acc + Number(opcion.precio), 0);
-              } else {
-                itemPrice = Number(productoDetalle.precio || 0);
-              }
-            }
-
             return {
-              id: item.id,
+              id: item.producto_id,
               uniqueId: crypto.randomUUID(),
-              nombre: nombre,
+              nombre: nombreProducto,
               precio: itemPrice,
               cantidad: item.cantidad,
               nota: item.notas_item || '',
@@ -184,9 +153,7 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
               opcionesSeleccionadas: opcionesSeleccionadas,
             };
           });
-
           setPedidoItems(items);
-
         } catch (error) {
           console.error('Error al cargar el pedido:', error);
           toast.error('Hubo un error al cargar el pedido. Intente de nuevo más tarde.');
@@ -198,12 +165,10 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
     };
     fetchPedidoData();
   }, [pedidoId, productos, traerPedidoPorId, fetchMesaById, traerMesasLibres, router]);
-
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setInfoPedido((prev) => ({ ...prev, [name]: value }));
   };
-
   const handleCantidad = (item: PedidoItem, delta: number) => {
     setPedidoItems((prev) => {
       const existing = prev.find((p) => p.uniqueId === item.uniqueId)
@@ -218,34 +183,29 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
       return prev
     })
   }
-
   const handleRemoveItem = (uniqueId: string) => {
     setPedidoItems((prev) => prev.filter(item => item.uniqueId !== uniqueId));
   }
-
   const handleNotaChange = (uniqueId: string, nota: string) => {
     setPedidoItems((prev) => prev.map((p) => (p.uniqueId === uniqueId ? { ...p, nota } : p)))
   }
-  
   const handleOpenConfigurableModal = async (id: string) => {
     setProductoConfigurable(null)
     setShowConfigurableModal(true)
     const data = await traerProductoConfigurable(id)
     setProductoConfigurable(data || null)
   }
-
   const handleAddToPedido = (newPedidoItem: PedidoItem) => {
     setPedidoItems((prev) => {
       const existing = prev.find(p => p.id === newPedidoItem.id && p.tipo === 'simple');
       if (existing) {
-        return prev.map(p => 
+        return prev.map(p =>
           p.uniqueId === existing.uniqueId ? { ...p, cantidad: p.cantidad + 1 } : p
         );
       }
       return [...prev, { ...newPedidoItem, uniqueId: crypto.randomUUID() }];
     });
   };
-
   const handleGuardarCambios = () => {
     const newErrors = {
       origen: false,
@@ -255,9 +215,7 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
       idOrdenExterna: false,
       mesa: false,
     }
-
     let valid = true
-
     if (infoPedido.origen === 'DOMICILIO') {
       if (!infoPedido.telefono || infoPedido.telefono.replace(/\D/g, '').length < 7) {
         newErrors.telefono = true
@@ -275,7 +233,6 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
         valid = false
       }
     }
-
     if (infoPedido.origen === 'MESA') {
       if (!infoPedido.mesa) {
         newErrors.mesa = true
@@ -289,60 +246,49 @@ export default function EditarPedido({ params }: { params: Promise<{ pedidoId: s
       toast.error('Agrega al menos un producto al pedido')
       return
     }
-
     const payloadProductos = pedidoItems.map((item) => ({
       id: item.id,
       cantidad: item.cantidad,
       nota: item.nota,
       opciones: item.tipo === 'configurable' ? item.opcionesSeleccionadas : undefined,
     }));
-
     const pedido = {
       ...infoPedido,
       productos: payloadProductos,
       total,
       id: pedidoId,
     }
-
     actualizarPedido(pedido)
     router.push('/cajero')
   }
-
   const handleCancel = () => {
     router.back()
   }
-
   const filteredItems = useMemo(() => {
     if (searchTerm) {
       return productos.filter(item => item.nombre.toLowerCase().includes(searchTerm.toLowerCase()));
     }
     return productos.filter(it => 'categoria' in it && it.categoria === activeCat);
   }, [productos, activeCat, searchTerm]);
-
-
-const mesasADesplegar = useMemo(() => {
-  const mesas = [...mesasLibres];
-  if (mesaDelPedido) {
-    if (mesaDelPedido.numero !== undefined && !mesas.some(m => m.id === mesaDelPedido.id)) {
-      const mesaConvertida = {
-        ...mesaDelPedido,
-        nombre: mesaDelPedido.numero.toString()
-      };
-      mesas.unshift(mesaConvertida);
+  const mesasADesplegar = useMemo(() => {
+    const mesas = [...mesasLibres];
+    if (mesaDelPedido) {
+      if (mesaDelPedido.numero !== undefined && !mesas.some(m => m.id === mesaDelPedido.id)) {
+        const mesaConvertida = {
+          ...mesaDelPedido,
+          nombre: mesaDelPedido.numero.toString()
+        };
+        mesas.unshift(mesaConvertida);
+      }
     }
-  }
-  return mesas;
-}, [mesasLibres, mesaDelPedido]);
-
+    return mesas;
+  }, [mesasLibres, mesaDelPedido]);
   const findCantidad = (id: string) => pedidoItems.find((p) => p.id === id)?.cantidad || 0
   const findNota = (id: string) => pedidoItems.find((p) => p.id === id)?.nota || ''
-  
   const origenParaMostrar = tiposDeOrigen.find(o => o.id === infoPedido.origen);
-  
   if (loading || loadingPedidos || loadingInitialData) {
     return <Spinner />;
   }
-
   return (
     <>
       <div className="min-h-screen p-6 font-lato flex flex-col lg:flex-row gap-8" style={{ backgroundColor: FONDO }}>
@@ -365,7 +311,6 @@ const mesasADesplegar = useMemo(() => {
               </button>
             </div>
           )}
-          {/* Nuevo Resumen del Pedido */}
           <div className="mt-8 p-4 bg-white rounded-xl shadow-lg w-full max-w-xs overflow-y-auto">
             <h2 className="text-xl font-bold text-gray-800 mb-4">Resumen del Pedido</h2>
             {pedidoItems.length > 0 ? (
@@ -585,4 +530,3 @@ const mesasADesplegar = useMemo(() => {
     </>
   )
 }
-

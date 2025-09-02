@@ -2,6 +2,7 @@ import React from 'react';
 import { IPedidos, IItemsPedidos } from "@/types/models";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import { FONDO_COMPONENTES, ORANGE } from '@/styles/colors';
 
 interface PedidoDetallesProps {
   pedido: IPedidos;
@@ -12,22 +13,14 @@ export default function PedidoDetalles({ pedido }: PedidoDetallesProps) {
     return null;
   }
 
-  // Colores de referencia de tu código
-  const FONDO_COMPONENTES = "#FFFFFF";
-  const ORANGE = "#FFA500"; 
-
   return (
     <div className="p-8 bg-gray-100 min-h-screen text-gray-900 font-sans">
-      {/* Título y ID del Pedido */}
       <div className="flex items-center justify-between mb-8 pb-4 border-b-2 border-gray-200">
         <h2 className="text-4xl font-extrabold text-gray-900">
           Detalles del Pedido <span className="text-orange-500">#{pedido.id.slice(-4)}</span>
         </h2>
       </div>
-
-      {/* Grid de tarjetas principales */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
-        {/* Tarjeta de Información General */}
         <div 
           className="p-6 rounded-3xl shadow-xl transition-transform transform hover:scale-105"
           style={{ backgroundColor: FONDO_COMPONENTES, border: `2px solid ${ORANGE}` }}
@@ -49,8 +42,6 @@ export default function PedidoDetalles({ pedido }: PedidoDetallesProps) {
           <p className="text-gray-600 mb-2"><strong>Fecha:</strong> {format(new Date(pedido.created_at), 'PPP p', { locale: es })}</p>
           {pedido.mesa_numero && <p className="text-gray-600"><strong>Mesa:</strong> {pedido.mesa_numero}</p>}
         </div>
-
-        {/* Tarjeta de Cliente */}
         <div 
           className="p-6 rounded-3xl shadow-xl transition-transform transform hover:scale-105"
           style={{ backgroundColor: FONDO_COMPONENTES, border: `2px solid ${ORANGE}` }}
@@ -68,8 +59,6 @@ export default function PedidoDetalles({ pedido }: PedidoDetallesProps) {
           <p className="text-gray-600 mb-2"><strong>Teléfono:</strong> {pedido.cliente_telefono || 'N/A'}</p>
           <p className="text-gray-600 mb-2"><strong>Dirección:</strong> {pedido.cliente_direccion || 'N/A'}</p>
         </div>
-        
-        {/* Tarjeta de Detalles */}
         <div 
           className="p-6 rounded-3xl shadow-xl transition-transform transform hover:scale-105"
           style={{ backgroundColor: FONDO_COMPONENTES, border: `2px solid ${ORANGE}` }}
@@ -87,8 +76,6 @@ export default function PedidoDetalles({ pedido }: PedidoDetallesProps) {
           <p className="text-gray-600"><strong>Notas del pedido:</strong> {pedido.notas || 'N/A'}</p>
         </div>
       </div>
-
-      {/* Tarjeta de Productos */}
       <div 
         className="p-6 rounded-3xl shadow-xl"
         style={{ backgroundColor: FONDO_COMPONENTES, border: `2px solid ${ORANGE}` }}

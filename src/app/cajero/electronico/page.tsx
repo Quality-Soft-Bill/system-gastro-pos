@@ -7,7 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { FONDO, ORANGE } from "../../../styles/colors";
 import { toast } from "react-hot-toast";
 import { useCuentasStore } from "@/stores/cuentaStore";
-import { useFacturasStore } from "@/stores/facturasStore";
+import { useFacturasStore, FacturaEntity } from "@/stores/facturasStore"; // ⬅️ Actualizado
 import Spinner from "@/components/feedback/Spinner";
 import BotonRestaurante from "@/components/ui/Boton";
 import { generarPayloadPago } from "@/utils/generarPagoPayload";
@@ -24,7 +24,7 @@ export default function PagoElectronico() {
   const parsedIdx = Number(idx);
   const parsedTotal = Number(total);
   const parsedPropina = Number(propina);
-  const { pagarPedido, loading } = useFacturasStore();
+  const { pagarPedido, loading, getFacturaPdf } = useFacturasStore(); // ⬅️ Actualizado
   const { traerCuentas, cuentas, loading: loadingCuentas } = useCuentasStore();
   const [cuenta, setCuenta] = useState<string>("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -35,12 +35,26 @@ export default function PagoElectronico() {
     dv: "",
   });
 
+  // ⬅️ NUEVOS ESTADOS para el PDF
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [showPdfModal, setShowPdfModal] = useState(false);
+
   useEffect(() => {
     traerCuentas();
   }, []);
 
   const handleUpdateDivision = (upd: Partial<IDataOpcional>) => {
     setDivision((prev: IDataOpcional) => ({ ...prev, ...upd }));
+  };
+
+  // ⬅️ NUEVA FUNCIÓN para cerrar el modal del PDF
+  const handleClosePdfModal = () => {
+    if (pdfUrl) {
+      URL.revokeObjectURL(pdfUrl);
+    }
+    setShowPdfModal(false);
+    setPdfUrl(null);
+    router.push(`/tarjetas-por-pagar?pedidoId=${pedidoId}`);
   };
 
   const handleSubmit = async () => {
@@ -67,7 +81,7 @@ export default function PagoElectronico() {
       const result = await generarPayloadPago({
         pedidoId,
         idx: parsedIdx,
-        division: divisionFinal, 
+        division: divisionFinal,
         total: parsedTotal - parsedPropina,
         esEfectivo: false,
         cuentaId: cuenta,
@@ -75,32 +89,28 @@ export default function PagoElectronico() {
 
       if (!result) {
         toast.error("No se encontró la información de pago.");
+        setIsSubmitting(false); // ⬅️ Asegurar que se detiene el envío
         return;
       }
-      const exito = await pagarPedido(result.payload);
 
-      if (!exito) {
+      // ⬅️ LOGICA PARA PAGAR Y OBTENER EL PDF
+      const factura: FacturaEntity | null = await pagarPedido(result.payload);
+
+      if (!factura) {
         setIsSubmitting(false);
         return;
       }
-      const apiResponse = await fetch("/api/actualizar-pago", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          pedidoId,
-          idx: parsedIdx,
-        }),
-      });
-
-      if (!apiResponse.ok) {
-        toast.error("Ocurrió un error al actualizar el estado de pago.");
-        return;
+      
+      const pdfBlob = await getFacturaPdf(factura.id);
+      if (pdfBlob instanceof Blob && pdfBlob.type === "application/pdf") {
+        const url = URL.createObjectURL(pdfBlob);
+        setPdfUrl(url);
+        setShowPdfModal(true);
+        toast.success("Factura generada correctamente.");
+      } else {
+        toast.error("Factura procesada, pero no se pudo obtener el PDF válido.");
+        handleClosePdfModal();
       }
-
-      toast.success("Pago registrado y actualizado correctamente.");
-      router.push(`/tarjetas-por-pagar?pedidoId=${pedidoId}`);
     } catch (error) {
       console.error(error);
       toast.error("Ocurrió un error al procesar el pago.");
@@ -187,7 +197,33 @@ export default function PagoElectronico() {
           disabled={isSubmitting}
         />
       </div>
+
       {(loading || loadingCuentas) && <Spinner />}
+      
+      {/* ⬅️ NUEVO: MODAL DEL PDF */}
+      {showPdfModal && pdfUrl && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg w-11/12 md:w-3/4 lg:w-1/2 h-5/6 flex flex-col overflow-hidden shadow-2xl">
+            <div className="p-2 text-right">
+              <button
+                className="bg-transparent border-none text-xl cursor-pointer"
+                onClick={handleClosePdfModal}
+              >
+                ✖
+              </button>
+            </div>
+            <div className="flex-1 overflow-hidden">
+              <iframe
+                src={pdfUrl}
+                width="100%"
+                height="100%"
+                title="Factura PDF"
+                className="border-none"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

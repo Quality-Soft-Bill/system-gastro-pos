@@ -95,6 +95,9 @@ export interface PedidoItem {
   producto: Producto;
 }
 
+
+
+
 export interface Pedido {
   id: string;
   establecimiento_id: string;
@@ -270,6 +273,9 @@ export type IPedidos = {
   created_at: Date;
   idOrdenExterna?: string;
 };
+
+
+
 export type IItemsPedidos = {
   id: string;
   nombre: string;
@@ -279,3 +285,4 @@ export type IItemsPedidos = {
   tipo?: string;
   opcionesSeleccionadas?: any[];
 };
+
