@@ -4,7 +4,7 @@ import { DivisionCommonInfo } from '../../components/DivisionCommonInfo'
 import Checkbox from '@/components/ui/CheckBox'
 import { DivisionMode } from '@/app/cajero/pagar/page'
 import { PropinaSection } from '@/components/PropinaSection'
-import { IItemsPedidos } from '@/stores/pedidosStore'
+import { IItemsPedidos } from '@/types/models'
 import { calculateTip } from '../../utils/propina'
 import { formatearNumero
 

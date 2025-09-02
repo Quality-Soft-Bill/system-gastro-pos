@@ -10,7 +10,7 @@ import { FONDO, FONDO_COMPONENTES, ORANGE } from '../../../styles/colors';
 import { DivisionCommonInfo } from '@/components/DivisionCommonInfo';
 import { PropinaSection } from '@/components/PropinaSection';
 import { calculateTip } from '@/utils/propina';
-import { IPedidos } from '@/stores/pedidosStore';
+import { IPedidos } from '@/types/models';
 import { ListaItems } from '@/features/pagar/ListaDeItems';
 import { formatearNumero } from '@/features/pagar/ListaDeItems';
 import { usePedidosStore } from '@/stores/pedidosStore';

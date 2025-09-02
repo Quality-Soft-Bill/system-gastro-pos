@@ -67,7 +67,7 @@ export default function PagoElectronico() {
       const result = await generarPayloadPago({
         pedidoId,
         idx: parsedIdx,
-        division: divisionFinal, // enviamos los datos ya con valores por defecto si estaban vacíos
+        division: divisionFinal, 
         total: parsedTotal - parsedPropina,
         esEfectivo: false,
         cuentaId: cuenta,

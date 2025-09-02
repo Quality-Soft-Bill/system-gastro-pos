@@ -1,4 +1,4 @@
-import { IItemsPedidos } from '@/stores/pedidosStore'
+import { IItemsPedidos } from "@/types/models"
 
 export function formatearNumero(valor: number | string): string {
   const numero = Number(valor)

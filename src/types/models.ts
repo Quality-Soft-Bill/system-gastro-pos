@@ -234,3 +234,48 @@ export type IProveedorForm = {
   telefono: string;
   email: string;
 };
+
+
+
+
+export interface IFormPedidos {
+  id?: string;
+  origen: string;
+  telefono: string;
+  nombre: string;
+  direccion: string;
+  idOrdenExterna: string;
+  mesa: string;
+  productos: Array<{
+    id: string;
+    cantidad: number;
+    nota?: string;
+  }>;
+}
+
+export type IPedidos = {
+  id: string;
+  mesa_id: string;
+  mesa_numero: string;
+  usuario_domiciliario_id?: string;
+  estado: string;
+  tipo_pedido: string;
+  cliente_nombre?: string;
+  cliente_telefono?: string;
+  cliente_direccion?: string;
+  total_estimado: number;
+  descuentos_aplicados: string;
+  notas?: string;
+  pedidoItems: IItemsPedidos[];
+  created_at: Date;
+  idOrdenExterna?: string;
+};
+export type IItemsPedidos = {
+  id: string;
+  nombre: string;
+  cantidad: number;
+  precio: number;
+  notas?: string;
+  tipo?: string;
+  opcionesSeleccionadas?: any[];
+};

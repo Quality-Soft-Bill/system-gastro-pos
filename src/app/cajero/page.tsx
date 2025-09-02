@@ -12,20 +12,15 @@ import { Tooltip } from 'react-tooltip'
 import 'react-tooltip/dist/react-tooltip.css'
 import FormCierreCaja, { IFormCierreCaja } from '../../features/listaDePedidos/FormCierreDeCaja'
 import FormAperturaDeCaja from '../../features/listaDePedidos/FormAperturaDeCaja'
-import { usePedidosStore, IPedidos } from '@/stores/pedidosStore'
+import { usePedidosStore } from '@/stores/pedidosStore'
 import { useAuthStore } from '@/stores/authStore'
 import BotonRestaurante from '@/components/ui/Boton'
 import { useCajaStore } from '@/stores/cierreDeCajaStore'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
-interface IItemsPedidos {
-    id: string;
-    nombre: string;
-    cantidad: number;
-    notas?: string;
-    tipo?: string;
-    opcionesSeleccionadas?: any[];
-}
+import { IItemsPedidos, IPedidos } from '@/types/models'
+
+
 export default function Pedidos() {
     const router = useRouter()
     const confirm = useConfirm()
@@ -219,13 +214,8 @@ export default function Pedidos() {
                                 onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
                             />
                         </span>
-
-
-                        <BotonRestaurante label="Agregar Pedido" onClick={() => router.push('/cajero/crear_pedido')} />
-
-
-                        {/* 
-                       <BotonRestaurante
+                        {/* <BotonRestaurante label="Agregar Pedido" onClick={() => router.push('/cajero/crear_pedido')} /> */}
+                        <BotonRestaurante
                             label="Agregar Pedido"
                             onClick={() => {
                                 const { cajaActiva } = useCajaStore.getState();
@@ -236,13 +226,7 @@ export default function Pedidos() {
                                     setOpenCaja(true);
                                 }
                             }}
-                        /> */}
-
-
-
-
-
-
+                        />
                         <BotonRestaurante label="Cerrar Sesión" variacion="claro" onClick={handleLogout} />
                         <Tooltip id="tooltip" place="bottom" />
                     </div>
@@ -357,24 +341,47 @@ export default function Pedidos() {
                                             maxWidth: 350,
                                             width: '100%',
                                             color: '#000000',
+                                            position: 'relative',
                                         }}
                                     >
+                                            <button
+                                            onClick={() => imprimirComanda(pedido.id)}
+                                            style={{
+                                                position: 'absolute',
+                                                top: 24,
+                                                right: 24,
+                                                background: 'transparent',
+                                                border: 'none',
+                                                cursor: 'pointer',
+                                                padding: 0,
+                                                color: '#6B7280', 
+                                                transition: 'color 0.2s',
+                                            }}
+                                            onMouseOver={(e) => (e.currentTarget.style.color = ORANGE)} 
+                                            onMouseOut={(e) => (e.currentTarget.style.color = '#6B7280')} 
+                                            aria-label="Imprimir comanda"
+                                        >
+                                            <svg
+                                                xmlns="http://www.w3.org/2000/svg"
+                                                width="24"
+                                                height="24"
+                                                viewBox="0 0 24 24"
+                                                fill="currentColor"
+                                            >
+                                                <path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z" />
+                                            </svg>
+                                        </button>
                                         <div>
                                             <h3
                                                 style={{
                                                     fontSize: 20,
                                                     fontWeight: 600,
                                                     color: '#333',
-                                                    marginBottom: 12
+                                                    marginBottom: 12,
                                                 }}
                                             >
-                                                {pedido.tipo_pedido === 'MESA'
-                                                    ? `${pedido.mesa_numero}`
-                                                    : pedido.tipo_pedido === 'PARA_LLEVAR'
-                                                        ? 'Para llevar'
-                                                        : 'Domicilio'}
+                                                {pedido.tipo_pedido === 'MESA' ? `${pedido.mesa_numero}` : pedido.tipo_pedido === 'PARA_LLEVAR' ? 'Para llevar' : 'Domicilio'}
                                             </h3>
-
                                             {pedido.tipo_pedido === 'DOMICILIO' && (
                                                 <div style={{ marginBottom: 12, fontSize: 14, color: '#374151' }}>
                                                     <p>
@@ -388,7 +395,6 @@ export default function Pedidos() {
                                                     </p>
                                                 </div>
                                             )}
-
                                             <div>
                                                 {pedido.pedidoItems.map((item: IItemsPedidos, indx) => {
                                                     return (
@@ -464,20 +470,12 @@ export default function Pedidos() {
                                                     setIdCancelar(pedido.id)
                                                 }}
                                             />
-
                                             <BotonRestaurante
                                                 label="Editar"
                                                 onClick={() => {
                                                     router.push('/cajero/editar/' + pedido.id);
                                                 }}
                                             />
-
-<BotonRestaurante
-  label="Imprimir"
-  variacion="claro"
-  onClick={() =>  imprimirComanda(pedido.id)}
-/>
-
                                             <BotonRestaurante
                                                 label="Pagar"
                                                 onClick={() => {
