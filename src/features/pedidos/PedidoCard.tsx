@@ -50,6 +50,8 @@ const PedidoCard: React.FC<PedidoCardProps> = ({ pedido, onClick }) => {
 export default PedidoCard;
 
 
+
+
 // import React from 'react';
 // import { IPedidos } from "@/types/models"; // Asegúrate de tener la interfaz correcta
 

@@ -272,6 +272,8 @@ export type IPedidos = {
   pedidoItems: IItemsPedidos[];
   created_at: Date;
   idOrdenExterna?: string;
+  codigo_pedido?: string;
+  numero_secuencial_diario?: number;
 };
 
 

@@ -610,12 +610,6 @@ export default function Pedidos() {
                     onSave={(e) => handleCierreDeCaja(e)}
                     isOpen={cierreDeCajaAbierto}
                 />
-
-
-
-
-
-
             </div>
             {loading || (loadingCaja && <Spinner />)}
         </div>

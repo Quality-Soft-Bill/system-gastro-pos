@@ -65,7 +65,7 @@ const roleRoutes: Record<UserRole, string[]> = {
     "/pedidos",
   ],
   COCINERO: [
-    "/pedidos", 
+    "/cocinero", 
   ],
   MESERO: [
     "/mesero",

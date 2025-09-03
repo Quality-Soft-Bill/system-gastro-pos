@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation'; 
+import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { Division, DivisionCard, DivisionErrors } from '../../../features/pagar/DivisionCards';
 import { Lock, Unlock } from 'lucide-react';
@@ -29,7 +29,7 @@ interface PedidoItem {
 export default function DivisionCuentas() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { pedidos } = usePedidosStore(); 
+    const { pedidos } = usePedidosStore();
     const pedidoId = searchParams.get('pedidoId');
     const pedidoPorPagar: IPedidos | undefined = pedidos.find(p => p.id === pedidoId);
     const [pedido, setPedido] = useState<IPedidos>();
@@ -45,7 +45,7 @@ export default function DivisionCuentas() {
         docType: '',
         correo: '',
         electronica: false,
-        tipEnabled: true,
+        tipEnabled: false,
         tipPercent: 10,
         items: [],
         mode: undefined
@@ -115,7 +115,7 @@ export default function DivisionCuentas() {
         setErrors(divisiones.map(() => ({ name: false, docType: false, cedula: false, correo: false })));
     }, [divisiones.length]);
 
-   
+
     const computeRemaining = (idx: number) => {
         if (!pedidoPorPagar?.pedidoItems) return [];
         const used: Record<string, number> = {};
@@ -368,6 +368,16 @@ export default function DivisionCuentas() {
         singleDivision.tipEnabled ?? false
     );
 
+
+
+
+
+
+
+
+
+
+
     return (
         <div
             style={{
@@ -378,6 +388,8 @@ export default function DivisionCuentas() {
                 boxSizing: 'border-box'
             }}
         >
+
+            
             <div style={{ maxWidth: 1124, margin: '0 auto' }}>
                 <div
                     style={{
@@ -404,18 +416,20 @@ export default function DivisionCuentas() {
                 >
                     <ListaItems items={pedidoPorPagar?.pedidoItems || []} />
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 30 }}>
+                <div className="flex items-center gap-4 mb-8">
                     <div
-                        style={{
-                            position: 'relative',
-                        }}
+                        className="relative flex flex-1 p-1 rounded-xl bg-black"
                     >
                         <div
+                            className="absolute inset-0 z-0 transition-transform duration-300 ease-out rounded-lg"
                             style={{
-                                position: 'absolute',
+                                width: `${100 / ['Una Sola Cuenta', 'Dividir por Productos', 'Dividir por Dinero'].length}%`,
+                                transform: `translateX(${active * 100}%)`,
+                                backgroundColor: ORANGE,
+                                boxShadow: '0 2px 5px rgba(0, 0, 0, 0.1)',
                             }}
                         />
-                        {['Una Sola Cuenta', 'Dividir Productos', 'Dividir por dinero'].map((opt, i) => (
+                        {['Una Sola Cuenta', 'Dividir por Productos', 'Dividir por Dinero'].map((opt, i) => (
                             <button
                                 key={opt}
                                 onClick={() => {
@@ -424,17 +438,12 @@ export default function DivisionCuentas() {
                                         setLocked(true);
                                     }
                                 }}
-                                style={{
-                                    flex: 1,
-                                    zIndex: 2,
-                                    border: 'none',
-                                    background: 'transparent',
-                                    color: active === i ? '#ed4e05' : '#2A2A2A',
-                                    fontWeight: 600,
-                                    padding: '10px 0',
-                                    cursor: locked ? 'not-allowed' : 'pointer',
-                                    opacity: locked ? 0.6 : 1
-                                }}
+                                className={`
+                    relative flex-1 py-3 px-2 text-sm font-medium z-10 transition-colors duration-300 rounded-lg whitespace-nowrap overflow-hidden text-ellipsis
+                    ${active === i ? 'text-grey-400' : 'text-white'} 
+                    ${locked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}
+                `}
+                                disabled={locked}
                             >
                                 {opt}
                             </button>
@@ -442,12 +451,11 @@ export default function DivisionCuentas() {
                     </div>
                     <button
                         onClick={() => setLocked((prev) => !prev)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+                        className="p-2 transition-transform duration-200 hover:scale-110"
                     >
-                        {locked ? <Lock size={24} color={ORANGE} /> : <Unlock size={24} color={ORANGE} />}
+                        {locked ? <Lock size={24} color={ORANGE} strokeWidth={2.5} /> : <Unlock size={24} color={ORANGE} />}
                     </button>
                 </div>
-
                 {mode === 'MONEY' && (
                     <div style={{ marginBottom: 30 }}>
                         <label style={{ fontSize: 16, fontWeight: 600, color: '#333' }}>
@@ -611,3 +619,4 @@ export default function DivisionCuentas() {
         </div>
     );
 }
+
