@@ -1,12 +1,9 @@
-// src/stores/mesasStore.ts
-
 import { RUTA } from "@/helpers/rutas";
 import { create } from "zustand";
 import toast from "react-hot-toast";
 import { Mesa, EstadoMesa } from "@/types/models";
 import { useAuthStore } from "./authStore";
 
-// Interfaz para el cajero
 export type IMesasLibres = {
   id: string;
   nombre: string;

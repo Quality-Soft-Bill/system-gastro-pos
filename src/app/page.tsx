@@ -41,7 +41,7 @@ export default function Home() {
       await loginAsync(email, password);
     } catch (err: any) {
       setError(err.message || "Ocurrió un error inesperado.");
-      setLoading(false); // <- importantísimo
+      setLoading(false); 
     }
   };
 
