@@ -20,13 +20,14 @@ import {
   Ticket,
   ReceiptText,
   Package,
-  MenuIcon, 
-  X, 
+  MenuIcon,
+  X,
 } from "lucide-react";
 import { TbCashRegister } from "react-icons/tb";
 import { useState, useRef, useEffect } from "react";
 import { useAuthStore } from "@/stores/authStore";
 import toast from "react-hot-toast";
+import { RUTA } from "@/helpers/rutas";
 
 type Route =
   | { label: string; href: string; icon: any; external?: boolean }
@@ -37,7 +38,7 @@ export default function TopBar() {
   const { user } = useAuthStore();
   const path = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false); 
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
   const logout = useAuthStore((state) => state.logout);
   const token = useAuthStore((state) => state.token);
@@ -64,7 +65,7 @@ export default function TopBar() {
   let routes: Route[] = [];
   if (user?.rol === "CAJERO") {
     routes = [
-      { label: "Caja", href: "/cajero", icon: TbCashRegister  },
+      { label: "Caja", href: "/cajero", icon: TbCashRegister },
       { label: "Cierre_Caja", href: "/cierre-de-caja", icon: Package },
       { label: "Pedidos", href: "/pedidos", icon: Ticket },
     ];
@@ -80,7 +81,7 @@ export default function TopBar() {
       { label: "Proveedores", href: "/proveedores", icon: Truck },
       { label: "Cuentas", href: "/cuentas", icon: CreditCardIcon },
       { label: "Cierre_Caja", href: "/cierre-de-caja", icon: Package },
-      { label: "Caja", href: "/cajero", icon: TbCashRegister  },
+      { label: "Caja", href: "/cajero", icon: TbCashRegister },
       { label: "Pedidos", href: "/pedidos", icon: Ticket },
       {
         label: "Facturación electrónica",
@@ -102,7 +103,14 @@ export default function TopBar() {
           }
 
           const handleMessage = (event: MessageEvent) => {
-            if (!event.origin.includes(RUTA_FACTURADOR)) return;
+            if (event.origin !== RUTA_FACTURADOR) {
+              console.error(
+                "NO ES LA RUTA DE FACTURADOR CORRECTA: ",
+                event.origin
+              );
+              return;
+            } // validar contra el mismo dominio
+
             try {
               if (event.data?.ready) {
                 console.log("Facturador listo, enviando token...");
@@ -222,7 +230,7 @@ export default function TopBar() {
           <Tooltip.Root delayDuration={0}>
             <Tooltip.Trigger asChild>
               <button
-               className="p-2 rounded-full hover:bg-white hover:bg-opacity-10 transition-transform transform duration-200 hover:scale-110 text-white hover:text-orange-500"
+                className="p-2 rounded-full hover:bg-white hover:bg-opacity-10 transition-transform transform duration-200 hover:scale-110 text-white hover:text-orange-500"
                 onClick={() => setMenuOpen((prev) => !prev)}
               >
                 <User size={20} />
@@ -273,7 +281,7 @@ export default function TopBar() {
                     className={`flex items-center space-x-3 text-white hover:text-orange-500 transition-colors ${
                       path.startsWith(route.href) ? "text-orange-500" : ""
                     }`}
-                    onClick={() => setIsMobileMenuOpen(false)} 
+                    onClick={() => setIsMobileMenuOpen(false)}
                   >
                     <route.icon size={20} />
                     <span>{route.label}</span>
@@ -282,7 +290,7 @@ export default function TopBar() {
                   <button
                     onClick={() => {
                       route.action();
-                      setIsMobileMenuOpen(false); 
+                      setIsMobileMenuOpen(false);
                     }}
                     className="flex items-center space-x-3 text-white hover:text-orange-500 transition-colors"
                   >
