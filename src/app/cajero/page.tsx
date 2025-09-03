@@ -94,35 +94,6 @@ export default function Pedidos() {
             setPedidosGuardados((prev) => prev.filter((pedido) => pedido.pedido_id !== pedidoId));
         }
     }
-
-
-    // const handleInicioDeCaja = async (saldoInicial: number) => {
-    //     try {
-    //         if (!user?.establecimiento_id) return
-    //         const formattedData = {
-    //             establecimientoId: user.establecimiento_id,
-    //             usuarioCajeroId: user.id,
-    //             saldoInicialCaja: saldoInicial
-    //         }
-    //         aperturaDeCaja(formattedData)
-    //     } catch (error) {
-    //         console.error('Error al iniciar la caja:', error);
-    //     }
-    // }
-    // const handleCierreDeCaja = async (data: IFormCierreCaja) => {
-    //     try {
-    //         if (!user?.establecimiento_id) return
-    //         const formattedData = {
-    //             establecimientoId: user.establecimiento_id,
-    //             usuarioCajeroId: user.id,
-    //             saldoFinalContado: data.saldoFinal,
-    //             observaciones: data.observaciones
-    //         }
-    //         cierreDeCaja(formattedData)
-    //     } catch (error) {
-    //         console.error('Error al cerrar la caja:', error);
-    //     }
-    // }
     const handleInicioDeCaja = async (denominaciones: DenominacionData) => {
         try {
             if (!user?.establecimiento_id) return;
@@ -147,11 +118,6 @@ export default function Pedidos() {
             console.error('Error al cerrar la caja:', error);
         }
     };
-
-
-
-
-
     const handleCancelPedido = async (razon: string) => {
         try {
             await usePedidosStore.getState().cambiarEstadoPedido(idCancelar, 'CANCELADO');
@@ -163,8 +129,6 @@ export default function Pedidos() {
             toast.error('No se pudo cancelar el pedido. Inténtalo de nuevo.');
         }
     }
-
-
     const handleLogout = async () => {
         const confirmado = await confirm({
             title: '¿Deseas cerrar sesión?',
