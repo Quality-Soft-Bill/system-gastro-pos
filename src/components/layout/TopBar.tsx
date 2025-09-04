@@ -83,7 +83,11 @@ export default function TopBar() {
       { label: "Configuración", href: "/configuracion", icon: Settings },
       { label: "Proveedores", href: "/proveedores", icon: Truck },
       { label: "Cuentas", href: "/cuentas", icon: CreditCardIcon },
-      { label: "Cierre de Caja", href: "/cierre-de-caja", icon: Package },
+      {
+        label: "Liasta Cierre de Caja",
+        href: "/cierre-de-caja",
+        icon: Package,
+      },
       { label: "Caja", href: "/cajero", icon: TbCashRegister },
       { label: "Pedidos", href: "/pedidos", icon: Ticket },
       {

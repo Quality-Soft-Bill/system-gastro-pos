@@ -934,6 +934,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
           <footer className="flex justify-end space-x-3 mt-6">
             <BotonRestaurante
               label="Cancelar"
+              type="button"
               variacion="claro"
               onClick={handleCancel}
             />

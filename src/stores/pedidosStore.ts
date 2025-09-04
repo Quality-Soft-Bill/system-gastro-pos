@@ -20,10 +20,14 @@ type PedidosState = {
   eliminarPedido: (id: string) => Promise<boolean>;
   transferirMesa: (id: string, newMesaId: string) => Promise<boolean>;
   agregarItem: (pedidoId: string, itemData: any) => Promise<boolean>;
-  actualizarItem: (pedidoId: string, itemId: string, itemData: any) => Promise<boolean>;
+  actualizarItem: (
+    pedidoId: string,
+    itemId: string,
+    itemData: any
+  ) => Promise<boolean>;
   eliminarItem: (pedidoId: string, itemId: string) => Promise<boolean>;
   imprimirComanda: (pedidoId: string) => Promise<void>; // Esta función ahora se encargará de la impresión manual (PDF).
-  takePedido: (pedidoId: string) => Promise<boolean>; 
+  takePedido: (pedidoId: string) => Promise<boolean>;
 };
 
 const transformarPedido = (dataOriginal: IFormPedidos) => {
@@ -33,7 +37,7 @@ const transformarPedido = (dataOriginal: IFormPedidos) => {
     cliente_nombre: null,
     cliente_telefono: null,
     cliente_direccion: null,
-    notas: dataOriginal.idOrdenExterna || null, 
+    notas: dataOriginal.idOrdenExterna || null,
     pedidoItems: dataOriginal.productos.map((prod) => ({
       producto_id: prod.id,
       cantidad: prod.cantidad,
@@ -64,7 +68,7 @@ export const formatearPedidos = (dataOriginal: any[]): IPedidos[] => {
     cliente_nombre: pedido.cliente_nombre || "",
     cliente_telefono: pedido.cliente_telefono || "",
     cliente_direccion: pedido.cliente_direccion || "",
-    total_estimado: parseFloat(pedido.total_estimado), 
+    total_estimado: parseFloat(pedido.total_estimado),
     descuentos_aplicados: pedido.descuentos_aplicados,
     notas: pedido.notas || "",
     pedidoItems: (pedido.pedidoItems || []).map((item: any) => ({
@@ -109,10 +113,13 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       if (!res.ok) throw new Error(responseData.message);
       const pedidosFormateados = formatearPedidos(responseData.data);
       const pedidosFiltrados = pedidosFormateados.filter(
-        (pedido) => pedido.estado.toUpperCase() !== "PAGADO" && pedido.estado.toUpperCase() !== "CANCELADO"
+        (pedido) =>
+          pedido.estado.toUpperCase() !== "PAGADO" &&
+          pedido.estado.toUpperCase() !== "CANCELADO"
       );
       const pedidosOrdenados = pedidosFiltrados.sort(
-        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
       set({ pedidos: pedidosOrdenados, loading: false });
     } catch (error: any) {
@@ -182,23 +189,24 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     set({ loading: true });
     const token = useAuthStore.getState().token;
     try {
-        const res = await fetch(`${RUTA}/pedidos/${id}`, {
-            method: "GET",
-            headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-            },
-        });
-        const responseData = await res.json();
-        if (!res.ok) throw new Error(responseData.message || "Pedido no encontrado.");
-        const pedidoCompleto = responseData.data;
-        set({ loading: false });
-        return pedidoCompleto;
+      const res = await fetch(`${RUTA}/pedidos/${id}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const responseData = await res.json();
+      if (!res.ok)
+        throw new Error(responseData.message || "Pedido no encontrado.");
+      const pedidoCompleto = responseData.data;
+      set({ loading: false });
+      return pedidoCompleto;
     } catch (error: any) {
-        console.error("No se pudo traer el pedido:", error);
-        toast.error(error.message || "No se pudo encontrar el pedido.");
-        set({ loading: false });
-        return null;
+      console.error("No se pudo traer el pedido:", error);
+      toast.error(error.message || "No se pudo encontrar el pedido.");
+      set({ loading: false });
+      return null;
     }
   },
   cambiarEstadoPedido: async (id, estado) => {
@@ -215,13 +223,17 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       });
       const responseData = await res.json();
       if (!res.ok) throw new Error(responseData.message);
-      toast.success(responseData.message || `Estado del pedido #${id} actualizado.`);
+      toast.success(
+        responseData.message || `Estado del pedido #${id} actualizado.`
+      );
       await get().traerPedidos();
       set({ loading: false });
       return true;
     } catch (error: any) {
       console.error("Error al cambiar el estado del pedido:", error);
-      toast.error(error.message || "No se pudo actualizar el estado del pedido.");
+      toast.error(
+        error.message || "No se pudo actualizar el estado del pedido."
+      );
       set({ loading: false });
       return false;
     }
@@ -239,7 +251,9 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       });
       const responseData = await res.json();
       if (!res.ok) throw new Error(responseData.message);
-      toast.success(responseData.message || `Pedido #${id} eliminado exitosamente.`);
+      toast.success(
+        responseData.message || `Pedido #${id} eliminado exitosamente.`
+      );
       await get().traerPedidos();
       set({ loading: false });
       return true;
@@ -264,7 +278,9 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       });
       const responseData = await res.json();
       if (!res.ok) throw new Error(responseData.message);
-      toast.success(responseData.message || "Pedido transferido de mesa exitosamente.");
+      toast.success(
+        responseData.message || "Pedido transferido de mesa exitosamente."
+      );
       await get().traerPedidos();
       set({ loading: false });
       return true;
@@ -353,6 +369,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
   // Esta función ahora se encarga de llamar al endpoint del backend para obtener el PDF.
   imprimirComanda: async (pedidoId) => {
     const token = useAuthStore.getState().token;
+    set({ loading: true });
     try {
       const res = await fetch(`${RUTA}/impresoras/comanda/${pedidoId}/pdf`, {
         method: "GET",
@@ -368,9 +385,9 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
-      link.setAttribute('download', `comanda-${pedidoId}.pdf`);
+      link.setAttribute("download", `comanda-${pedidoId}.pdf`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -380,22 +397,29 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     } catch (error: any) {
       console.error("Error al generar el PDF de la comanda:", error);
       toast.error(error.message || "Error al generar el PDF de la comanda.");
+    } finally {
+      set({ loading: false });
     }
   },
   takePedido: async (pedidoId) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
     try {
-      const res = await fetch(`${RUTA}/pedidos/${pedidoId}/asignar-domiciliario`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const res = await fetch(
+        `${RUTA}/pedidos/${pedidoId}/asignar-domiciliario`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
       const responseData = await res.json();
       if (!res.ok) {
-        throw new Error(responseData.message || "No se pudo asignar el pedido.");
+        throw new Error(
+          responseData.message || "No se pudo asignar el pedido."
+        );
       }
       toast.success(responseData.message || "Pedido asignado exitosamente.");
       await get().traerPedidos();
@@ -409,7 +433,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     }
   },
 }));
-
 
 // import { create } from "zustand";
 // import toast from "react-hot-toast";
@@ -432,7 +455,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 //   actualizarItem: (pedidoId: string, itemId: string, itemData: any) => Promise<boolean>;
 //   eliminarItem: (pedidoId: string, itemId: string) => Promise<boolean>;
 //   imprimirComanda: (pedidoId: string) => Promise<void>;
-//   takePedido: (pedidoId: string) => Promise<boolean>; 
+//   takePedido: (pedidoId: string) => Promise<boolean>;
 // };
 // const transformarPedido = (dataOriginal: IFormPedidos) => {
 //   const payload: any = {
@@ -441,7 +464,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 //     cliente_nombre: null,
 //     cliente_telefono: null,
 //     cliente_direccion: null,
-//     notas: dataOriginal.idOrdenExterna || null, 
+//     notas: dataOriginal.idOrdenExterna || null,
 //     pedidoItems: dataOriginal.productos.map((prod) => ({
 //       producto_id: prod.id,
 //       cantidad: prod.cantidad,
@@ -471,7 +494,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 //     cliente_nombre: pedido.cliente_nombre || "",
 //     cliente_telefono: pedido.cliente_telefono || "",
 //     cliente_direccion: pedido.cliente_direccion || "",
-//     total_estimado: parseFloat(pedido.total_estimado), 
+//     total_estimado: parseFloat(pedido.total_estimado),
 //     descuentos_aplicados: pedido.descuentos_aplicados,
 //     notas: pedido.notas || "",
 //     pedidoItems: (pedido.pedidoItems || []).map((item: any) => ({
@@ -503,9 +526,9 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 //       <head>
 //           <style>
 //               body {
-//                   width: 56mm; 
+//                   width: 56mm;
 //                   font-family: monospace;
-//                   font-size: 10px; 
+//                   font-size: 10px;
 //                   margin: 0;
 //                   padding: 5px;
 //               }

@@ -41,12 +41,14 @@ export default function RootLayout({
                     borderRadius: "12px",
                   },
                   success: {
+                    duration: 2000, // ✅ los success duran solo 2 segundos
                     iconTheme: {
                       primary: ORANGE,
                       secondary: "#fff",
                     },
                   },
                   error: {
+                    duration: 3000, // puedes ajustar si quieres
                     style: {
                       border: `1px solid ${COLOR_ERROR}`,
                     },
