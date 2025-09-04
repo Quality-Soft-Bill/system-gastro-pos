@@ -22,12 +22,15 @@ import {
   Package,
   MenuIcon,
   X,
+  BarChart3,
 } from "lucide-react";
 import { TbCashRegister } from "react-icons/tb";
 import { useState, useRef, useEffect } from "react";
 import { useAuthStore } from "@/stores/authStore";
 import toast from "react-hot-toast";
 import { RUTA } from "@/helpers/rutas";
+import { GrGraphQl } from "react-icons/gr";
+import { PiGraphicsCardLight } from "react-icons/pi";
 
 type Route =
   | { label: string; href: string; icon: any; external?: boolean }
@@ -66,7 +69,7 @@ export default function TopBar() {
   if (user?.rol === "CAJERO") {
     routes = [
       { label: "Caja", href: "/cajero", icon: TbCashRegister },
-      { label: "Cierre_Caja", href: "/cierre-de-caja", icon: Package },
+      { label: "Lista Cierre Caja", href: "/cierre-de-caja", icon: Package },
       { label: "Pedidos", href: "/pedidos", icon: Ticket },
     ];
   } else if (user?.rol === "ADMIN" || user?.rol === "SUPERADMIN") {
@@ -80,7 +83,7 @@ export default function TopBar() {
       { label: "Configuración", href: "/configuracion", icon: Settings },
       { label: "Proveedores", href: "/proveedores", icon: Truck },
       { label: "Cuentas", href: "/cuentas", icon: CreditCardIcon },
-      { label: "Cierre_Caja", href: "/cierre-de-caja", icon: Package },
+      { label: "Cierre de Caja", href: "/cierre-de-caja", icon: Package },
       { label: "Caja", href: "/cajero", icon: TbCashRegister },
       { label: "Pedidos", href: "/pedidos", icon: Ticket },
       {
@@ -131,6 +134,7 @@ export default function TopBar() {
         },
         icon: ReceiptText,
       },
+      { label: "Reportes", href: "/reportes", icon: BarChart3 },
     ];
   }
 
