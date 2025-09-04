@@ -1,96 +1,103 @@
 // src/features/listaDePedidos/FormCierreDeCaja.tsx
-'use client'
-import BotonRestaurante from '@/components/ui/Boton'
-import InputField from '../../components/ui/InputField'
-import { ArrowLeft } from 'lucide-react'
-import React, { useState, useEffect } from 'react'
-import { toast } from 'sonner'
-import { DenominacionData } from '@/stores/cierreDeCajaStore'
-import DenominacionInputs from '@/components/DenominacionInputs'
+"use client";
+import BotonRestaurante from "@/components/ui/Boton";
+import InputField from "../../components/ui/InputField";
+import { ArrowLeft } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { toast } from "sonner";
+import { DenominacionData } from "@/stores/cierreDeCajaStore";
+import DenominacionInputs from "@/components/DenominacionInputs";
 
 export type IFormCierreCaja = {
-  denominaciones_cierre: DenominacionData
-  observaciones: string
-}
+  denominaciones_cierre: DenominacionData;
+  observaciones: string;
+};
 
 interface ModalFormProps {
-  isOpen: boolean
-  onClose: () => void
-  onSave: (data: IFormCierreCaja) => void | Promise<void>
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (data: IFormCierreCaja) => void | Promise<void>;
 }
 
-const FormCierreCaja: React.FC<ModalFormProps> = ({ isOpen, onClose, onSave }) => {
+const FormCierreCaja: React.FC<ModalFormProps> = ({
+  isOpen,
+  onClose,
+  onSave,
+}) => {
   const [formData, setFormData] = useState<IFormCierreCaja>({
     denominaciones_cierre: {},
-    observaciones: ''
-  })
-  const [totalCierre, setTotalCierre] = useState<number>(0)
-  const [errorSaldo, setErrorSaldo] = useState<boolean>(false)
+    observaciones: "",
+  });
+  const [totalCierre, setTotalCierre] = useState<number>(0);
+  const [errorSaldo, setErrorSaldo] = useState<boolean>(false);
 
   useEffect(() => {
-    document.body.style.overflow = isOpen ? 'hidden' : 'auto'
+    document.body.style.overflow = isOpen ? "hidden" : "auto";
     return () => {
-      document.body.style.overflow = 'auto'
-    }
-  }, [isOpen])
+      document.body.style.overflow = "auto";
+    };
+  }, [isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (Object.keys(formData.denominaciones_cierre).length === 0 || totalCierre === 0) {
-      toast.error('Debe ingresar al menos una denominación.')
+    e.preventDefault();
+    if (
+      Object.keys(formData.denominaciones_cierre).length === 0 ||
+      totalCierre === 0
+    ) {
+      toast.error("Debe ingresar al menos una denominación.");
       setErrorSaldo(true);
-      return
+      return;
     }
-    onSave(formData)
-    handleVolverAtras() 
-  }
+    onSave(formData);
+    handleVolverAtras();
+  };
 
   const handleVolverAtras = () => {
     setFormData({
       denominaciones_cierre: {},
-      observaciones: ''
-    })
-    setTotalCierre(0)
-    setErrorSaldo(false)
-    onClose()
-  }
+      observaciones: "",
+    });
+    setTotalCierre(0);
+    setErrorSaldo(false);
+    onClose();
+  };
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
   return (
     <div
       style={{
-        position: 'fixed',
+        position: "fixed",
         inset: 0,
-        backdropFilter: 'blur(8px)',
-        backgroundColor: 'rgba(255, 255, 255, 0.3)',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        zIndex: 201
+        backdropFilter: "blur(8px)",
+        backgroundColor: "rgba(255, 255, 255, 0.3)",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        zIndex: 201,
       }}
-      onClick={handleVolverAtras}
+      onClick={() => onClose()}
     >
       <div
         style={{
-          backgroundColor: '#ffffff',
+          backgroundColor: "#ffffff",
           padding: 24,
           borderRadius: 20,
-          boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-          width: '100%',
-          maxWidth: 480,
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          boxSizing: 'border-box'
+          boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
+          width: "100%",
+          maxWidth: 1100,
+          maxHeight: "90vh",
+          overflowY: "auto",
+          boxSizing: "border-box",
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <header
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 24
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 24,
           }}
         >
           <button onClick={handleVolverAtras}>
@@ -100,7 +107,7 @@ const FormCierreCaja: React.FC<ModalFormProps> = ({ isOpen, onClose, onSave }) =
             style={{
               fontSize: 20,
               fontWeight: 600,
-              color: '#374151'
+              color: "#374151",
             }}
           >
             Cierre de caja
@@ -113,50 +120,55 @@ const FormCierreCaja: React.FC<ModalFormProps> = ({ isOpen, onClose, onSave }) =
             {/* Se reemplaza InputField por el nuevo componente de denominaciones */}
             <DenominacionInputs
               denominaciones={formData.denominaciones_cierre}
-              setDenominaciones={(newDenominaciones) => setFormData({ ...formData, denominaciones_cierre: newDenominaciones })}
+              setDenominaciones={(newDenominaciones) =>
+                setFormData({
+                  ...formData,
+                  denominaciones_cierre: newDenominaciones,
+                })
+              }
               setTotal={setTotalCierre}
             />
-            <p style={{ marginTop: '16px', fontWeight: 'bold' }}>
-              Total final: ${totalCierre.toLocaleString('es-CO')}
+            <p style={{ marginTop: "16px", fontWeight: "bold" }}>
+              Total final: ${totalCierre.toLocaleString("es-CO")}
             </p>
-            {errorSaldo && <p style={{ color: 'red', fontSize: '12px' }}>El saldo final no puede ser cero.</p>}
+            {errorSaldo && (
+              <p style={{ color: "red", fontSize: "12px" }}>
+                El saldo final no puede ser cero.
+              </p>
+            )}
             <InputField
               label="Observaciones"
               name="observaciones"
               placeholder="Ingrese las observaciones"
               value={formData.observaciones}
-              onChange={(e) => setFormData({ ...formData, observaciones: e.target.value })}
+              onChange={(e) =>
+                setFormData({ ...formData, observaciones: e.target.value })
+              }
             />
           </div>
 
           <footer
             style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
+              display: "flex",
+              justifyContent: "flex-end",
               gap: 12,
-              marginTop: 24
+              marginTop: 24,
             }}
           >
-            <BotonRestaurante label="Cancelar" variacion="claro" onClick={handleVolverAtras} />
+            <BotonRestaurante
+              label="Cancelar"
+              variacion="claro"
+              onClick={handleVolverAtras}
+            />
             <BotonRestaurante type="submit" label="Aceptar" />
           </footer>
         </form>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default FormCierreCaja
-
-
-
-
-
-
-
-
-
-
+export default FormCierreCaja;
 
 // 'use client'
 // import BotonRestaurante from '@/components/ui/Boton'

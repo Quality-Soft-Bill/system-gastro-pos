@@ -1,85 +1,89 @@
-'use client'
-import DenominacionInputs from '@/components/DenominacionInputs'
-import BotonRestaurante from '@/components/ui/Boton'
-import { DenominacionData } from '@/stores/cierreDeCajaStore'
-import { ArrowLeft } from 'lucide-react'
-import React, { useState, useEffect } from 'react'
-import { toast } from 'sonner'
+"use client";
+import DenominacionInputs from "@/components/DenominacionInputs";
+import BotonRestaurante from "@/components/ui/Boton";
+import { DenominacionData } from "@/stores/cierreDeCajaStore";
+import { ArrowLeft } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { toast } from "sonner";
 
 interface ModalFormProps {
-  isOpen: boolean
-  onClose: () => void
-  onSave: (denominaciones: DenominacionData) => void | Promise<void> // El tipo de dato a guardar ahora es un objeto
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (denominaciones: DenominacionData) => void | Promise<void>; // El tipo de dato a guardar ahora es un objeto
 }
 
-const FormAperturaDeCaja: React.FC<ModalFormProps> = ({ isOpen, onClose, onSave }) => {
+const FormAperturaDeCaja: React.FC<ModalFormProps> = ({
+  isOpen,
+  onClose,
+  onSave,
+}) => {
   // El estado ahora es un objeto para almacenar las denominaciones
-  const [denominaciones, setDenominaciones] = useState<DenominacionData>({})
-  const [totalApertura, setTotalApertura] = useState<number>(0)
+  const [denominaciones, setDenominaciones] = useState<DenominacionData>({});
+  const [totalApertura, setTotalApertura] = useState<number>(0);
 
   useEffect(() => {
-    document.body.style.overflow = isOpen ? 'hidden' : 'auto'
+    document.body.style.overflow = isOpen ? "hidden" : "auto";
     return () => {
-      document.body.style.overflow = 'auto'
-    }
-  }, [isOpen])
+      document.body.style.overflow = "auto";
+    };
+  }, [isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
 
     // Valida que el total de las denominaciones no sea 0
     if (Object.keys(denominaciones).length === 0 || totalApertura === 0) {
-      toast.error('Debe ingresar al menos una denominación.')
-      return
+      toast.error("Debe ingresar al menos una denominación.");
+      return;
     }
 
-    onSave(denominaciones)
-    handleVolverAtras()
-  }
+    onSave(denominaciones);
+    handleVolverAtras();
+  };
 
   const handleVolverAtras = () => {
     // Se resetea el estado a su valor inicial
-    setDenominaciones({})
-    setTotalApertura(0)
-    onClose()
-  }
+    setDenominaciones({});
+    setTotalApertura(0);
+    onClose();
+  };
 
-  if (!isOpen) return null
+  if (!isOpen) return null;
 
   return (
     <div
       style={{
-        position: 'fixed',
+        position: "fixed",
         inset: 0,
-        backdropFilter: 'blur(8px)',
-        backgroundColor: 'rgba(255, 255, 255, 0.3)',
-        display: 'flex',
-        justifyContent: 'center',
-        alignItems: 'center',
-        zIndex: 201
+        backdropFilter: "blur(8px)",
+        backgroundColor: "rgba(255, 255, 255, 0.3)",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        zIndex: 201,
       }}
-      onClick={handleVolverAtras}
+      onClick={() => onClose()}
     >
       <div
         style={{
-          backgroundColor: '#ffffff',
+          backgroundColor: "#ffffff",
           padding: 24,
           borderRadius: 20,
-          boxShadow: '0 4px 20px rgba(0,0,0,0.1)',
-          width: '100%',
-          maxWidth: 480,
-          maxHeight: '90vh',
-          overflowY: 'auto',
-          boxSizing: 'border-box'
+          boxShadow: "0 4px 20px rgba(0,0,0,0.1)",
+          width: "100%",
+          maxWidth: 1100,
+          maxHeight: "90vh",
+          overflowY: "auto",
+          boxSizing: "border-box",
         }}
         onClick={(e) => e.stopPropagation()}
       >
         <header
           style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            marginBottom: 24
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 24,
           }}
         >
           <button onClick={handleVolverAtras}>
@@ -89,7 +93,7 @@ const FormAperturaDeCaja: React.FC<ModalFormProps> = ({ isOpen, onClose, onSave 
             style={{
               fontSize: 20,
               fontWeight: 600,
-              color: '#374151'
+              color: "#374151",
             }}
           >
             Apertura de caja
@@ -104,30 +108,33 @@ const FormAperturaDeCaja: React.FC<ModalFormProps> = ({ isOpen, onClose, onSave 
               setDenominaciones={setDenominaciones}
               setTotal={setTotalApertura}
             />
-            <p style={{ marginTop: '16px', fontWeight: 'bold' }}>
-              Total inicial: ${totalApertura.toLocaleString('es-CO')}
+            <p style={{ marginTop: "16px", fontWeight: "bold" }}>
+              Total inicial: ${totalApertura.toLocaleString("es-CO")}
             </p>
           </div>
 
           <footer
             style={{
-              display: 'flex',
-              justifyContent: 'flex-end',
+              display: "flex",
+              justifyContent: "flex-end",
               gap: 12,
-              marginTop: 24
+              marginTop: 24,
             }}
           >
-            <BotonRestaurante label="Cancelar" variacion="claro" onClick={handleVolverAtras} />
+            <BotonRestaurante
+              label="Cancelar"
+              variacion="claro"
+              onClick={handleVolverAtras}
+            />
             <BotonRestaurante type="submit" label="Aceptar" />
           </footer>
         </form>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default FormAperturaDeCaja
-
+export default FormAperturaDeCaja;
 
 // 'use client'
 // import BotonRestaurante from '@/components/ui/Boton'
