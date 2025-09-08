@@ -112,8 +112,7 @@ export default function TopBar() {
                 event.origin
               );
               return;
-            } // validar contra el mismo dominio
-
+            } 
             try {
               if (event.data?.ready) {
                 console.log("Facturador listo, enviando token...");
@@ -137,8 +136,6 @@ export default function TopBar() {
       { label: "Reportes", href: "/reportes", icon: BarChart3 },
     ];
   }
-
-  // Componente reutilizable para los enlaces de navegación
   const NavLinks = ({ onClick }: { onClick?: () => void }) => (
     <>
       {routes.map((route) => (
@@ -185,7 +182,7 @@ export default function TopBar() {
 
   return (
     <header
-      className="w-full flex items-center justify-between px-4 h-16 shadow-md relative" // Relative para el menú
+      className="w-full flex items-center justify-between px-4 h-16 shadow-md relative" 
       style={{
         background: "linear-gradient(90deg, #000 0%, #ff7f00 100%)",
         color: "#fff",
