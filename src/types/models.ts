@@ -239,7 +239,7 @@ export interface IFormPedidos {
   id?: string;
   origen: string;
   telefono: string;
-  notas: string;
+  notas?: string;
   nombre: string;
   direccion: string;
   idOrdenExterna: string;
