@@ -137,7 +137,7 @@ const DenominacionInputs: React.FC<DenominacionInputsProps> = ({
                   type="number"
                   min={0}
                   className="w-10 sm:w-12 p-1 text-center border border-gray-300 rounded-md text-xs sm:text-sm"
-                  value={denominaciones[value] || 0}
+                  value={denominaciones[value] || ""}
                   onChange={(e) => handleCountChange(value, e.target.value)}
                 />
                 <button
