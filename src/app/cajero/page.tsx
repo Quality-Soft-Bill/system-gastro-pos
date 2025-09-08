@@ -1,89 +1,75 @@
-"use client";
-
-import { FONDO, FONDO_COMPONENTES, ORANGE } from "../../styles/colors";
-import { useCallback, useEffect, useState } from "react";
-import FormCancelacion from "../../features/listaDePedidos/FormCancelacion";
-import { useConfirm } from "../../components/feedback/confirmModal";
-import { RefreshCcw } from "lucide-react";
-import Spinner from "@/components/feedback/Spinner";
-import { conectarSocket } from "../../helpers/socket";
-import { PlayCircle, Lock } from "lucide-react";
-import { Tooltip } from "react-tooltip";
-import "react-tooltip/dist/react-tooltip.css";
-import FormCierreCaja, {
-  IFormCierreCaja,
-} from "../../features/listaDePedidos/FormCierreDeCaja";
-import FormAperturaDeCaja from "../../features/listaDePedidos/FormAperturaDeCaja";
-import { usePedidosStore } from "@/stores/pedidosStore";
-import { useAuthStore } from "@/stores/authStore";
-import BotonRestaurante from "@/components/ui/Boton";
-import {
-  DenominacionData,
-  IDataParaAperturaDeCaja,
-  IDataParaCierreDeCaja,
-  useCajaStore,
-} from "@/stores/cierreDeCajaStore";
-import { useRouter } from "next/navigation";
-import toast from "react-hot-toast";
-import { IItemsPedidos, IPedidos } from "@/types/models";
-
+"use client"
+import { FONDO, FONDO_COMPONENTES, ORANGE } from '../../styles/colors'
+import { useCallback, useEffect, useState } from 'react'
+import FormCancelacion from '../../features/listaDePedidos/FormCancelacion'
+import { useConfirm } from '../../components/feedback/confirmModal'
+import { RefreshCcw } from 'lucide-react'
+import Spinner from '@/components/feedback/Spinner'
+import { conectarSocket } from '../../helpers/socket'
+import { PlayCircle, Lock } from 'lucide-react'
+import { Tooltip } from 'react-tooltip'
+import 'react-tooltip/dist/react-tooltip.css'
+import FormCierreCaja, { IFormCierreCaja } from '../../features/listaDePedidos/FormCierreDeCaja'
+import FormAperturaDeCaja from '../../features/listaDePedidos/FormAperturaDeCaja'
+import { usePedidosStore } from '@/stores/pedidosStore'
+import { useAuthStore } from '@/stores/authStore'
+import BotonRestaurante from '@/components/ui/Boton'
+import { DenominacionData, IDataParaAperturaDeCaja, IDataParaCierreDeCaja, useCajaStore } from '@/stores/cierreDeCajaStore'
+import { useRouter } from 'next/navigation'
+import toast from 'react-hot-toast'
+import { IItemsPedidos, IPedidos } from '@/types/models'
 export default function Pedidos() {
-  const router = useRouter();
-  const confirm = useConfirm();
-  const { cierreDeCaja, aperturaDeCaja, loading: loadingCaja } = useCajaStore();
-  const { traerPedidos, pedidos, loading, pedidosPendientes, imprimirComanda } =
-    usePedidosStore();
-  const [cancelarOpen, setCancelarOpen] = useState<boolean>(false);
-  const [openCaja, setOpenCaja] = useState<boolean>(false);
-  const [cierreDeCajaAbierto, setCierreDeCajaAbierto] =
-    useState<boolean>(false);
-  const [idCancelar, setIdCancelar] = useState<string>("");
-  const [pedidosGuardados, setPedidosGuardados] = useState<any[]>([]);
-  const { user, isAuthenticated, logout } = useAuthStore();
-  const formatearPedidos = useCallback(
-    (nuevosPedidos: IPedidos[]): IPedidos[] => {
-      return nuevosPedidos.filter(
-        (pedido: IPedidos) =>
-          pedido.estado !== "PAGADO" && pedido.estado !== "CANCELADO"
-      );
-    },
-    []
-  );
-  useEffect(() => {
-    async function init() {
-      try {
-        if (!user?.establecimiento_id) return;
-        const socket = await conectarSocket(user.establecimiento_id);
-        socket.on("pedidoCreated", ({ pedidoId }) => {
-          console.log("[WS] Nuevo pedido recibido:", pedidoId);
-          usePedidosStore.getState().traerPedidos();
-        });
-        socket.on("pedidos_actualizados", (nuevosPedidos: IPedidos[]) => {
-          const pedidosFormateados = formatearPedidos(nuevosPedidos);
-          usePedidosStore.setState({ pedidos: pedidosFormateados });
-        });
-      } catch (error) {
-        console.error("Error al inicializar la aplicación:", error);
-      }
-    }
-    init();
-  }, [formatearPedidos, user]);
-  useEffect(() => {
-    const checkPedidosEnProceso = async () => {
-      await traerPedidos();
-      if (pedidosPendientes.length > 0) {
-        const confirmado = await confirm({
-          title: "Hay pedidos en proceso de pago",
-          description: "¿Deseas continuar con el pago del pedido pendiente?",
-          confirmText: "Sí, continuar",
-          cancelText: "No, guardar como pendiente",
-        });
-        if (confirmado) {
-          router.push(
-            "/cajero/tarjetas?pedidoId=" + pedidosPendientes[0].pedido_id
-          );
-        } else {
-          setPedidosGuardados(pedidosPendientes);
+    const router = useRouter()
+    const confirm = useConfirm()
+    const { cajaActiva, cierreDeCaja, aperturaDeCaja, loading: loadingCaja } = useCajaStore()
+    const { traerPedidos, pedidos, loading, pedidosPendientes } = usePedidosStore()
+    const imprimirComanda = usePedidosStore((state) => state.imprimirComanda)
+    const [cancelarOpen, setCancelarOpen] = useState<boolean>(false)
+    const [openCaja, setOpenCaja] = useState<boolean>(false)
+    const [cierreDeCajaAbierto, setCierreDeCajaAbierto] = useState<boolean>(false)
+    const [idCancelar, setIdCancelar] = useState<string>('')
+    const [pedidosGuardados, setPedidosGuardados] = useState<any[]>([])
+    const { user, isAuthenticated, logout } = useAuthStore()
+    const formatearPedidos = useCallback((nuevosPedidos: IPedidos[]): IPedidos[] => {
+        return nuevosPedidos.filter((pedido: IPedidos) =>
+            pedido.estado !== 'PAGADO' && pedido.estado !== 'CANCELADO'
+        );
+    }, []);
+    useEffect(() => {
+        async function init() {
+            try {
+                if (!user?.establecimiento_id) return
+                const socket = await conectarSocket(user.establecimiento_id)
+                socket.on('pedidoCreated', ({ pedidoId }) => {
+                    console.log('[WS] Nuevo pedido recibido:', pedidoId)
+                    usePedidosStore.getState().traerPedidos()
+                })
+                socket.on('pedidos_actualizados', (nuevosPedidos: IPedidos[]) => {
+                    const pedidosFormateados = formatearPedidos(nuevosPedidos)
+                    usePedidosStore.setState({ pedidos: pedidosFormateados })
+                })
+            } catch (error) {
+                console.error('Error al inicializar la aplicación:', error);
+            }
+        }
+        init()
+    }, [formatearPedidos, user])
+    useEffect(() => {
+        const checkPedidosEnProceso = async () => {
+            await traerPedidos()
+            if (pedidosPendientes.length > 0) {
+                const confirmado = await confirm({
+                    title: 'Hay pedidos en proceso de pago',
+                    description: '¿Deseas continuar con el pago del pedido pendiente?',
+                    confirmText: 'Sí, continuar',
+                    cancelText: 'No, guardar como pendiente'
+                })
+                if (confirmado) {
+                    router.push('/cajero/tarjetas?pedidoId=' + pedidosPendientes[0].pedido_id)
+                } else {
+                    setPedidosGuardados(pedidosPendientes)
+                }
+            }
         }
       }
     };
@@ -110,42 +96,60 @@ export default function Pedidos() {
         prev.filter((pedido) => pedido.pedido_id !== pedidoId)
       );
     }
-  };
-  const handleInicioDeCaja = async (denominaciones: DenominacionData) => {
-    try {
-      if (!user?.establecimiento_id) return;
-      const formattedData: IDataParaAperturaDeCaja = {
-        denominaciones_apertura: denominaciones,
-      };
-      aperturaDeCaja(formattedData);
-    } catch (error) {
-      console.error("Error al iniciar la caja:", error);
-    }
-  };
+    const handleInicioDeCaja = async (denominaciones: DenominacionData) => {
 
-  const handleCierreDeCaja = async (data: IFormCierreCaja) => {
-    try {
-      if (!user?.establecimiento_id) return;
-      const formattedData: IDataParaCierreDeCaja = {
-        denominaciones_cierre: data.denominaciones_cierre,
-        observaciones: data.observaciones,
-      };
-      cierreDeCaja(formattedData);
-    } catch (error) {
-      console.error("Error al cerrar la caja:", error);
-    }
-  };
-  const handleCancelPedido = async (razon: string) => {
-    try {
-      await usePedidosStore
-        .getState()
-        .cambiarEstadoPedido(idCancelar, "CANCELADO");
-      toast.success(`El pedido ${idCancelar} ha sido cancelado.`);
-      setCancelarOpen(false);
-      setIdCancelar("");
-    } catch (error) {
-      console.error("Error al cancelar el pedido:", error);
-      toast.error("No se pudo cancelar el pedido. Inténtalo de nuevo.");
+        try {
+            if (!user?.establecimiento_id) return;
+            const formattedData: IDataParaAperturaDeCaja = {
+                denominaciones_apertura: denominaciones,
+            };
+            aperturaDeCaja(formattedData);
+            setOpenCaja(false);
+        } catch (error) {
+            console.error('Error al iniciar la caja:', error);
+        }
+    };
+    const handleCierreDeCaja = async (data: IFormCierreCaja) => {
+        try {
+            if (!user?.establecimiento_id) return;
+            const formattedData: IDataParaCierreDeCaja = {
+                denominaciones_cierre: data.denominaciones_cierre,
+                observaciones: data.observaciones,
+            };
+            cierreDeCaja(formattedData);
+            setCierreDeCajaAbierto(false);
+        } catch (error) {
+            console.error('Error al cerrar la caja:', error);
+        }
+    };
+
+
+
+    const handleBotonCajaClick = () => {
+        if (cajaActiva) {
+            setCierreDeCajaAbierto(true);
+        } else {
+            setOpenCaja(true);
+        }
+    };
+
+
+
+
+
+
+
+
+    const handleCancelPedido = async (razon: string) => {
+        try {
+            await usePedidosStore.getState().cambiarEstadoPedido(idCancelar, 'CANCELADO');
+            toast.success(`El pedido ${idCancelar} ha sido cancelado.`);
+            setCancelarOpen(false);
+            setIdCancelar('');
+        } catch (error) {
+            console.error('Error al cancelar el pedido:', error);
+            toast.error('No se pudo cancelar el pedido. Inténtalo de nuevo.');
+        }
     }
   };
   const handleLogout = async () => {
@@ -159,111 +163,101 @@ export default function Pedidos() {
       await logout();
       router.push("/");
     }
-  };
-  const handleFetch = () => {
-    traerPedidos();
-  };
-  return (
-    <div
-      style={{
-        minHeight: "100vh",
-        backgroundColor: FONDO,
-        fontFamily: "Lato, sans-serif",
-        padding: 32,
-        boxSizing: "border-box",
-      }}
-    >
-      {loading && <Spinner />}
-      <div style={{ margin: "0 auto" }}>
-        <header
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 32,
-            padding: "16px 24px",
-            backgroundColor: "#ffffff",
-            borderRadius: 12,
-            boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
-            color: "#333",
-          }}
-        >
-          <h2
+    const handleFetch = () => {
+        traerPedidos()
+    }
+    return (
+        <div
             style={{
-              fontSize: 22,
-              fontWeight: 600,
-              margin: 0,
-              color: "#333",
+                minHeight: '100vh',
+                backgroundColor: FONDO,
+                fontFamily: 'Lato, sans-serif',
+                padding: 32,
+                boxSizing: 'border-box'
             }}
-          >
-            Lista de Pedidos
-          </h2>
-          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
-            {loading ? (
-              <h1>Cargando...</h1>
-            ) : (
-              <>
-                <span
-                  data-tooltip-id="tooltip"
-                  data-tooltip-content="Refrescar"
+        >
+            <div style={{ margin: '0 auto' }}>
+                <header
+                    style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        marginBottom: 32,
+                        padding: '16px 24px',
+                        backgroundColor: '#ffffff',
+                        borderRadius: 12,
+                        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
+                        color: '#333'
+                    }}
                 >
-                  <RefreshCcw
-                    onClick={handleFetch}
-                    style={{ cursor: "pointer", color: "#666" }}
-                    onMouseEnter={(e) =>
-                      (e.currentTarget.style.color = "#28a745")
-                    }
-                    onMouseLeave={(e) => (e.currentTarget.style.color = "#666")}
-                  />
-                </span>
-              </>
-            )}
-            <span
-              data-tooltip-id="tooltip"
-              data-tooltip-content="Inicio de caja"
-            >
-              <PlayCircle
-                onClick={() => setOpenCaja(true)}
-                style={{ cursor: "pointer", color: "#666" }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = "#28a745")}
-                onMouseLeave={(e) => (e.currentTarget.style.color = "#666")}
-              />
-            </span>
-            <span
-              data-tooltip-id="tooltip"
-              data-tooltip-content="Cierre de caja"
-            >
-              <Lock
-                onClick={() => setCierreDeCajaAbierto(true)}
-                style={{ cursor: "pointer", color: "#666" }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = "#28a745")}
-                onMouseLeave={(e) => (e.currentTarget.style.color = "#666")}
-              />
-            </span>
+                    <h2
+                        style={{
+                            fontSize: 22,
+                            fontWeight: 600,
+                            margin: 0,
+                            color: '#333'
+                        }}
+                    >
+                        Lista de Pedidos
+                    </h2>
+                    <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                        {loading ? (
+                            <h1>Cargando...</h1>
+                        ) : (
+                            <>
+                                <span data-tooltip-id="tooltip" data-tooltip-content="Refrescar">
+                                    <RefreshCcw
+                                        onClick={handleFetch}
+                                        style={{ cursor: 'pointer', color: '#666' }}
+                                        onMouseEnter={(e) => (e.currentTarget.style.color = '#28a745')}
+                                        onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
+                                    />
+                                </span>
+                            </>
+                        )}
+                        {/* <span data-tooltip-id="tooltip" data-tooltip-content="Inicio de caja">
+                            <PlayCircle
+                                onClick={() => setOpenCaja(true)}
+                                style={{ cursor: 'pointer', color: '#666' }}
+                                onMouseEnter={(e) => (e.currentTarget.style.color = '#28a745')}
+                                onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
+                            />
+                        </span>
+                        <span data-tooltip-id="tooltip" data-tooltip-content="Cierre de caja">
+                            <Lock
+                                onClick={() => setCierreDeCajaAbierto(true)}
+                                style={{ cursor: 'pointer', color: '#666' }}
+                                onMouseEnter={(e) => (e.currentTarget.style.color = '#28a745')}
+                                onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
+                            />
+                        </span> */}
 
-            {/* <BotonRestaurante label="Agregar Pedido" onClick={() => router.push('/cajero/crear_pedido')} /> */}
-            <BotonRestaurante
-              label="Agregar Pedido"
-              onClick={() => {
-                const { cajaActiva } = useCajaStore.getState();
-                if (cajaActiva) {
-                  router.push("/cajero/crear_pedido");
-                } else {
-                  toast.error(
-                    "Debes abrir la caja antes de agregar un pedido."
-                  );
-                  setOpenCaja(true);
-                }
-              }}
-            />
-            <BotonRestaurante
-              label="Cerrar Sesión"
-              variacion="claro"
-              onClick={handleLogout}
-            />
-            <Tooltip id="tooltip" place="bottom" />
-          </div>
-        </header>
+                        <Lock
+                            onClick={handleBotonCajaClick}
+                            color={cajaActiva ? 'green' : 'red'}
+                        />
+
+
+                        <BotonRestaurante label="Agregar Pedido" onClick={() => router.push('/cajero/crear_pedido')} />
+                        {/* <BotonRestaurante
+                            label="Agregar Pedido"
+                            onClick={() => {
+                                const { cajaActiva } = useCajaStore.getState();
+                                if (cajaActiva) {
+                                    router.push('/cajero/crear_pedido');
+                                } else {
+                                    toast.error('Debes abrir la caja antes de agregar un pedido.');
+                                    setOpenCaja(true);
+                                }
+                            }}
+                        />*/}
+
+
+
+                        <BotonRestaurante label="Cerrar Sesión" variacion="claro" onClick={handleLogout} />
+                        <Tooltip id="tooltip" place="bottom" />
+                    </div>
+                </header>
 
         {["MESA", "PARA_LLEVAR", "DOMICILIO"].map((tipo) => {
           const pedidosFiltrados = pedidos.filter(
@@ -516,54 +510,67 @@ export default function Pedidos() {
                       </div>
                     </div>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 12,
-                      }}
-                    >
-                      <BotonRestaurante
-                        label="Cancelar"
-                        onClick={() => {
-                          setCancelarOpen(true);
-                          setIdCancelar(pedido.id);
-                        }}
-                      />
-                      <BotonRestaurante
-                        label="Editar"
-                        onClick={() => {
-                          router.push("/cajero/editar/" + pedido.id);
-                        }}
-                      />
-                      <BotonRestaurante
-                        label="Pagar"
-                        onClick={() => {
-                          router.push("/cajero/pagar?pedidoId=" + pedido.id);
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-        {pedidosGuardados.length > 0 && (
-          <div style={{ marginBottom: 48 }}>
-            <h2
-              style={{
-                fontSize: 24,
-                fontWeight: 700,
-                color: "#111827",
-                marginBottom: 16,
-                borderBottom: "2px solid #E5E7EB",
-                paddingBottom: 8,
-              }}
-            >
-              💳 Pedidos por pagar
-            </h2>
+                                        <div
+                                            style={{
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'center',
+                                                gap: 12
+                                            }}
+                                        >
+                                            <BotonRestaurante
+                                                label="Cancelar"
+                                                onClick={() => {
+                                                    setCancelarOpen(true)
+                                                    setIdCancelar(pedido.id)
+                                                }}
+                                            />
+                                            <BotonRestaurante
+                                                label="Editar"
+                                                onClick={() => {
+                                                    router.push('/cajero/editar/' + pedido.id);
+                                                }}
+                                            />
+                                            {/* <BotonRestaurante
+                                                label="Pagar"
+                                                onClick={() => {
+                                                    router.push('/cajero/pagar?pedidoId=' + pedido.id)
+                                                }}
+                                            /> */}
+
+                                            <BotonRestaurante
+                                                label="Pagar"
+                                                onClick={() => {
+                                                    const { cajaActiva } = useCajaStore.getState();
+                                                    if (cajaActiva) {
+                                                        router.push('/cajero/pagar?pedidoId=' + pedido.id)
+                                                    } else {
+                                                        toast.error('Debes abrir la caja antes de pagar un pedido.');
+                                                        setOpenCaja(true);
+                                                    }
+                                                }}
+                                            />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )
+                })}
+                {pedidosGuardados.length > 0 && (
+                    <div style={{ marginBottom: 48 }}>
+                        <h2
+                            style={{
+                                fontSize: 24,
+                                fontWeight: 700,
+                                color: '#111827',
+                                marginBottom: 16,
+                                borderBottom: '2px solid #E5E7EB',
+                                paddingBottom: 8
+                            }}
+                        >
+                            💳 Pedidos por pagar
+                        </h2>
 
             <div
               style={{

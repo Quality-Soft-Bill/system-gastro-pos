@@ -5,12 +5,10 @@ import { useAuthStore } from "./authStore";
 import { useEstablecimientosStore } from "./establecimientosStore";
 import { IFormPedidos, IPedidos } from "@/types/models";
 
-// Se elimina la función imprimirTicketFront, ya no es necesaria en el frontend.
-// const imprimirTicketFront = (pedido: IPedidos) => { ... };
-
 type PedidosState = {
   loading: boolean;
   pedidos: IPedidos[];
+  pedidosTotal: number;
   pedidosPendientes: any[];
   traerPedidos: () => Promise<void>;
   traerPedidoPorId: (id: string) => Promise<IPedidos | null>;
@@ -26,8 +24,16 @@ type PedidosState = {
     itemData: any
   ) => Promise<boolean>;
   eliminarItem: (pedidoId: string, itemId: string) => Promise<boolean>;
-  imprimirComanda: (pedidoId: string) => Promise<void>; // Esta función ahora se encargará de la impresión manual (PDF).
+  imprimirComanda: (pedidoId: string) => Promise<void>;
   takePedido: (pedidoId: string) => Promise<boolean>;
+  traerPedidosPaginados: (
+    page?: number,
+    limit?: number,
+    search?: string,
+    fechaInicio?: string,
+    fechaFin?: string,
+    estado?: string
+  ) => Promise<void>;
 };
 
 const transformarPedido = (dataOriginal: IFormPedidos) => {
@@ -97,7 +103,9 @@ const getNombreEstablecimiento = () => {
 export const usePedidosStore = create<PedidosState>((set, get) => ({
   loading: false,
   pedidos: [],
+  pedidosTotal: 0,
   pedidosPendientes: [],
+
   traerPedidos: async () => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
@@ -128,6 +136,55 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       set({ loading: false });
     }
   },
+
+  traerPedidosPaginados: async (
+    page = 1,
+    limit = 25,
+    search = "",
+    fechaInicio = "",
+    fechaFin = "",
+    estado = ""
+  ) => {
+    set({ loading: true });
+    const token = useAuthStore.getState().token;
+
+    try {
+      const url = new URL(`${RUTA}/pedidos/historial`);
+      url.searchParams.append("page", page.toString());
+      url.searchParams.append("limit", limit.toString());
+
+      if (search) url.searchParams.append("search", search);
+      if (fechaInicio) url.searchParams.append("fechaInicio", fechaInicio);
+      if (fechaFin) url.searchParams.append("fechaFin", fechaFin);
+      if (estado && estado.toUpperCase() !== "TODOS")
+        url.searchParams.append("estado", estado);
+
+      const res = await fetch(url.toString(), {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const responseData = await res.json();
+      if (!res.ok) throw new Error(responseData.message);
+
+      const { data, total } = responseData.data;
+      const pedidosFormateados = formatearPedidos(data);
+
+      set({
+        pedidos: pedidosFormateados,
+        pedidosTotal: total,
+        loading: false,
+      });
+    } catch (error: any) {
+      console.error("No se pudo traer los pedidos paginados", error);
+      toast.error(error.message || "No se pudo traer los pedidos");
+      set({ loading: false });
+    }
+  },
+
   crearPedido: async (data) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
@@ -149,8 +206,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       if (!res.ok) throw new Error(responseData.message);
       toast.success(responseData.message);
       const pedidoId = responseData.data.id;
-      // No necesitas llamar a traerPedidoPorId aquí ni imprimir el ticket.
-      // El backend ya se encargará de la impresión automática.
       await get().traerPedidos();
       set({ loading: false });
       return true;
@@ -161,6 +216,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       return false;
     }
   },
+
   actualizarPedido: async (data) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
@@ -185,6 +241,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       set({ loading: false });
     }
   },
+
   traerPedidoPorId: async (id: string) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
@@ -209,6 +266,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       return null;
     }
   },
+
   cambiarEstadoPedido: async (id, estado) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
@@ -238,6 +296,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       return false;
     }
   },
+
   eliminarPedido: async (id) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
@@ -264,6 +323,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       return false;
     }
   },
+
   transferirMesa: async (id, newMesaId) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
@@ -291,6 +351,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       return false;
     }
   },
+
   agregarItem: async (pedidoId, itemData) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
@@ -316,6 +377,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       return false;
     }
   },
+
   actualizarItem: async (pedidoId, itemId, itemData) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
@@ -341,6 +403,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       return false;
     }
   },
+
   eliminarItem: async (pedidoId, itemId) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
@@ -366,7 +429,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       return false;
     }
   },
-  // Esta función ahora se encarga de llamar al endpoint del backend para obtener el PDF.
+
   imprimirComanda: async (pedidoId) => {
     const token = useAuthStore.getState().token;
     set({ loading: true });
@@ -401,6 +464,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       set({ loading: false });
     }
   },
+
   takePedido: async (pedidoId) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
@@ -440,11 +504,14 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 // import { useAuthStore } from "./authStore";
 // import { useEstablecimientosStore } from "./establecimientosStore";
 // import { IFormPedidos, IPedidos } from "@/types/models";
+
 // type PedidosState = {
 //   loading: boolean;
 //   pedidos: IPedidos[];
+//   pedidosTotal: number; // NUEVO: Estado para almacenar el total de pedidos
 //   pedidosPendientes: any[];
 //   traerPedidos: () => Promise<void>;
+//   traerTodosLosPedidos: () => Promise<void>;
 //   traerPedidoPorId: (id: string) => Promise<IPedidos | null>;
 //   crearPedido: (data: IFormPedidos) => Promise<boolean>;
 //   actualizarPedido: (data: IFormPedidos) => Promise<void>;
@@ -456,7 +523,12 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 //   eliminarItem: (pedidoId: string, itemId: string) => Promise<boolean>;
 //   imprimirComanda: (pedidoId: string) => Promise<void>;
 //   takePedido: (pedidoId: string) => Promise<boolean>;
+//     traerTodosLosPedidosPaginado: (
+//     page?: number,
+//     limit?: number
+//   ) => Promise<void>;
 // };
+
 // const transformarPedido = (dataOriginal: IFormPedidos) => {
 //   const payload: any = {
 //     mesa_id: dataOriginal.origen === "MESA" ? dataOriginal.mesa : null,
@@ -483,6 +555,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 //   }
 //   return payload;
 // };
+
 // export const formatearPedidos = (dataOriginal: any[]): IPedidos[] => {
 //   return dataOriginal.map((pedido) => ({
 //     id: pedido.id,
@@ -518,64 +591,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 //   );
 //   return establecimiento?.nombre || "Establecimiento no encontrado";
 // };
-// const imprimirTicketFront = (pedido: IPedidos) => {
-//   if (!pedido) return;
-//   const nombreEstablecimiento = getNombreEstablecimiento();
-//   const contenidoHTML = `
-//       <html>
-//       <head>
-//           <style>
-//               body {
-//                   width: 56mm;
-//                   font-family: monospace;
-//                   font-size: 10px;
-//                   margin: 0;
-//                   padding: 5px;
-//               }
-//               h3, h4 {
-//                   text-align: center;
-//                   margin: 5px 0;
-//               }
-//               hr {
-//                   border: 1px dashed black;
-//                   margin: 5px 0;
-//               }
-//               ul {
-//                   list-style-type: none;
-//                   padding: 0;
-//                   margin: 0;
-//               }
-//           </style>
-//       </head>
-//       <body>
-//           <h3 style="margin-top: 0;">${nombreEstablecimiento}</h3>
-//           <h4>--- Ticket de Pedido ---</h4>
-//           <p><strong>Origen:</strong> ${pedido.tipo_pedido}</p>
-//           ${pedido.mesa_numero ? `<p><strong>Mesa:</strong> ${pedido.mesa_numero}</p>` : ''}
-//           ${pedido.cliente_nombre ? `<p><strong>Cliente:</strong> ${pedido.cliente_nombre}</p>` : ''}
-//           <hr>
-//           <h4>Productos</h4>
-//           <ul>
-//               ${pedido.pedidoItems.map(item =>
-//                   `<li>${item.cantidad} x ${item.nombre} ${item.notas ? `(Nota: ${item.notas})` : ''}</li>`
-//               ).join('')}
-//           </ul>
-//           <hr>
-//           <p><strong>Notas:</strong> ${pedido.notas || 'N/A'}</p>
-//       </body>
-//       </html>
-//   `;
-//   const ventanaImpresion = window.open('', '_blank');
-//   if (ventanaImpresion) {
-//       ventanaImpresion.document.write(contenidoHTML);
-//       ventanaImpresion.document.close();
-//       ventanaImpresion.focus();
-//       ventanaImpresion.print();
-//       ventanaImpresion.close();
-//   } else {
-//     toast.error('Por favor, permite ventanas emergentes para imprimir el ticket.');
-//   }
-// };
 // export const usePedidosStore = create<PedidosState>((set, get) => ({
 //   loading: false,
 //   pedidos: [],
@@ -585,7 +600,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 //     const token = useAuthStore.getState().token;
 //     try {
 //       const res = await fetch(`${RUTA}/pedidos`, {
-//         method: "GET",
+//         method: "GET",x
 //         headers: {
 //           "Content-Type": "application/json",
 //           Authorization: `Bearer ${token}`,
@@ -628,12 +643,8 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 //       if (!res.ok) throw new Error(responseData.message);
 //       toast.success(responseData.message);
 //       const pedidoId = responseData.data.id;
-//       const pedidoCompleto = await get().traerPedidoPorId(pedidoId);
 //       await get().traerPedidos();
 //       set({ loading: false });
-//       if (pedidoCompleto) {
-//         imprimirTicketFront(pedidoCompleto);
-//       }
 //       return true;
 //     } catch (error: any) {
 //       console.error("Error al generar el pedido", error);
@@ -839,16 +850,34 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 //     }
 //   },
 //   imprimirComanda: async (pedidoId) => {
+//     const token = useAuthStore.getState().token;
 //     try {
-//       const pedido = await get().traerPedidoPorId(pedidoId);
-//       if (pedido) {
-//         imprimirTicketFront(pedido);
-//       } else {
-//         toast.error("No se pudo encontrar el pedido para imprimir.");
+//       const res = await fetch(`${RUTA}/impresoras/comanda/${pedidoId}/pdf`, {
+//         method: "GET",
+//         headers: {
+//           Authorization: `Bearer ${token}`,
+//         },
+//       });
+
+//       if (!res.ok) {
+//         const errorData = await res.json();
+//         throw new Error(errorData.message || "Error al generar el PDF.");
 //       }
+
+//       const blob = await res.blob();
+//       const url = window.URL.createObjectURL(blob);
+//       const link = document.createElement('a');
+//       link.href = url;
+//       link.setAttribute('download', `comanda-${pedidoId}.pdf`);
+//       document.body.appendChild(link);
+//       link.click();
+//       link.remove();
+//       window.URL.revokeObjectURL(url);
+
+//       toast.success("PDF de la comanda generado exitosamente.");
 //     } catch (error: any) {
-//       console.error("Error al imprimir la comanda:", error);
-//       toast.error(error.message || "Error al imprimir la comanda.");
+//       console.error("Error al generar el PDF de la comanda:", error);
+//       toast.error(error.message || "Error al generar el PDF de la comanda.");
 //     }
 //   },
 //   takePedido: async (pedidoId) => {
@@ -875,6 +904,30 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 //       toast.error(error.message || "No se pudo asignar el pedido.");
 //       set({ loading: false });
 //       return false;
+//     }
+//   },
+//    traerTodosLosPedidos: async () => {
+//     set({ loading: true });
+//     const token = useAuthStore.getState().token;
+//     try {
+//       const res = await fetch(`${RUTA}/pedidos`, {
+//         method: "GET",
+//         headers: {
+//           "Content-Type": "application/json",
+//           Authorization: `Bearer ${token}`,
+//         },
+//       });
+//       const responseData = await res.json();
+//       if (!res.ok) throw new Error(responseData.message);
+//       const pedidosFormateados = formatearPedidos(responseData.data);
+//       const pedidosOrdenados = pedidosFormateados.sort(
+//         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+//       );
+//       set({ pedidos: pedidosOrdenados, loading: false });
+//     } catch (error: any) {
+//       console.error("No se pudo traer todos los pedidos", error);
+//       toast.error(error.message || "No se pudo traer los pedidos");
+//       set({ loading: false });
 //     }
 //   },
 // }));

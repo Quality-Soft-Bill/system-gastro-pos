@@ -274,6 +274,7 @@ export type IPedidos = {
   idOrdenExterna?: string;
   codigo_pedido?: string;
   numero_secuencial_diario?: number;
+  factura_id?: string;
 };
 
 
@@ -288,3 +289,33 @@ export type IItemsPedidos = {
   opcionesSeleccionadas?: any[];
 };
 
+export interface IFacturaPedido {
+  id: string;
+  factura_id: string;
+  pedido_id: string;
+  monto_aplicado: number;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface IFactura {
+  id: string;
+  establecimiento_id: string;
+  usuario_cajero_id: string;
+  tipo_factura: 'TOTAL' | 'PARCIAL';
+  subtotal: number;
+  impuestos: number;
+  descuentos: number;
+  propina: number;
+  total_factura: number;
+  sales_code: string;
+  estado_envio_api: 'PENDIENTE' | 'ENVIADO' | 'FALLIDO';
+  pdf_factura_data: string | null;
+  error_envio_api: string | null;
+  notas: string | null;
+  fecha_hora_factura: Date;
+  created_at: Date;
+  updated_at: Date;
+  cierre_caja_id: string | null;
+  facturaPedidos: IFacturaPedido[]; // Relación con los pedidos de la factura
+}

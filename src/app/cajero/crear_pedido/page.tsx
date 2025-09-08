@@ -460,7 +460,7 @@ export default function CreacionDePedidos() {
                       )}
                       {(cantidadEnCarrito > 0 || isConfigurable) && (
                         <textarea
-                          className="w-full border border-gray-300 rounded-lg p-2 text-sm resize-y mt-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                          className="w-full border border-gray-800 rounded-lg p-2 text-sm text-black resize-y mt-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
                           placeholder="Nota (sin azúcar, etc.)"
                           value={findNota(item.id)}
                           onChange={(e) => handleNotaChange(item.id, e.target.value)}
