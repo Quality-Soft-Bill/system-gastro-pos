@@ -211,6 +211,7 @@ const FormProveedores: React.FC<ModalFormProps> = ({
             <BotonRestaurante
               label="Cancelar"
               variacion="claro"
+              type="button"
               onClick={handleCancel}
             />
             <BotonRestaurante

@@ -18,10 +18,14 @@ type PedidosState = {
   eliminarPedido: (id: string) => Promise<boolean>;
   transferirMesa: (id: string, newMesaId: string) => Promise<boolean>;
   agregarItem: (pedidoId: string, itemData: any) => Promise<boolean>;
-  actualizarItem: (pedidoId: string, itemId: string, itemData: any) => Promise<boolean>;
+  actualizarItem: (
+    pedidoId: string,
+    itemId: string,
+    itemData: any
+  ) => Promise<boolean>;
   eliminarItem: (pedidoId: string, itemId: string) => Promise<boolean>;
-  imprimirComanda: (pedidoId: string) => Promise<void>; 
-  takePedido: (pedidoId: string) => Promise<boolean>; 
+  imprimirComanda: (pedidoId: string) => Promise<void>;
+  takePedido: (pedidoId: string) => Promise<boolean>;
   traerPedidosPaginados: (
     page?: number,
     limit?: number,
@@ -39,7 +43,8 @@ const transformarPedido = (dataOriginal: IFormPedidos) => {
     cliente_nombre: null,
     cliente_telefono: null,
     cliente_direccion: null,
-    notas: dataOriginal.idOrdenExterna || null, 
+
+    notas: dataOriginal.notas || null,
     pedidoItems: dataOriginal.productos.map((prod) => ({
       producto_id: prod.id,
       cantidad: prod.cantidad,
@@ -70,7 +75,7 @@ export const formatearPedidos = (dataOriginal: any[]): IPedidos[] => {
     cliente_nombre: pedido.cliente_nombre || "",
     cliente_telefono: pedido.cliente_telefono || "",
     cliente_direccion: pedido.cliente_direccion || "",
-    total_estimado: parseFloat(pedido.total_estimado), 
+    total_estimado: parseFloat(pedido.total_estimado),
     descuentos_aplicados: pedido.descuentos_aplicados,
     notas: pedido.notas || "",
     pedidoItems: (pedido.pedidoItems || []).map((item: any) => ({
@@ -117,10 +122,13 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       if (!res.ok) throw new Error(responseData.message);
       const pedidosFormateados = formatearPedidos(responseData.data);
       const pedidosFiltrados = pedidosFormateados.filter(
-        (pedido) => pedido.estado.toUpperCase() !== "PAGADO" && pedido.estado.toUpperCase() !== "CANCELADO"
+        (pedido) =>
+          pedido.estado.toUpperCase() !== "PAGADO" &&
+          pedido.estado.toUpperCase() !== "CANCELADO"
       );
       const pedidosOrdenados = pedidosFiltrados.sort(
-        (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        (a, b) =>
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
       set({ pedidos: pedidosOrdenados, loading: false });
     } catch (error: any) {
@@ -130,60 +138,59 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     }
   },
 
+  traerPedidosPaginados: async (
+    page = 1,
+    limit = 25,
+    search = "",
+    fechaInicio = "",
+    fechaFin = "",
+    estado = ""
+  ) => {
+    set({ loading: true });
+    const token = useAuthStore.getState().token;
 
+    try {
+      const url = new URL(`${RUTA}/pedidos/historial`);
+      url.searchParams.append("page", page.toString());
+      url.searchParams.append("limit", limit.toString());
 
-traerPedidosPaginados: async (
-  page = 1,
-  limit = 25,
-  search = "",
-  fechaInicio = "",
-  fechaFin = "",
-  estado = ""
-) => {
-  set({ loading: true });
-  const token = useAuthStore.getState().token;
+      if (search) url.searchParams.append("search", search);
+      if (fechaInicio) url.searchParams.append("fechaInicio", fechaInicio);
+      if (fechaFin) url.searchParams.append("fechaFin", fechaFin);
+      if (estado && estado.toUpperCase() !== "TODOS")
+        url.searchParams.append("estado", estado);
 
-  try {
-    const url = new URL(`${RUTA}/pedidos/historial`);
-    url.searchParams.append("page", page.toString());
-    url.searchParams.append("limit", limit.toString());
+      const res = await fetch(url.toString(), {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-    if (search) url.searchParams.append("search", search);
-    if (fechaInicio) url.searchParams.append("fechaInicio", fechaInicio);
-    if (fechaFin) url.searchParams.append("fechaFin", fechaFin);
-    if (estado && estado.toUpperCase() !== "TODOS") url.searchParams.append("estado", estado);
+      const responseData = await res.json();
+      if (!res.ok) throw new Error(responseData.message);
 
-    const res = await fetch(url.toString(), {
-      method: "GET",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-    });
+      const { data, total } = responseData.data;
+      const pedidosFormateados = formatearPedidos(data);
 
-    const responseData = await res.json();
-    if (!res.ok) throw new Error(responseData.message);
+      set({
+        pedidos: pedidosFormateados,
+        pedidosTotal: total,
+        loading: false,
+      });
+    } catch (error: any) {
+      console.error("No se pudo traer los pedidos paginados", error);
+      toast.error(error.message || "No se pudo traer los pedidos");
+      set({ loading: false });
+    }
+  },
 
-    const { data, total } = responseData.data;
-    const pedidosFormateados = formatearPedidos(data);
-
-    set({
-      pedidos: pedidosFormateados,
-      pedidosTotal: total,
-      loading: false,
-    });
-  } catch (error: any) {
-    console.error("No se pudo traer los pedidos paginados", error);
-    toast.error(error.message || "No se pudo traer los pedidos");
-    set({ loading: false });
-  }
-},
-
-  
   crearPedido: async (data) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
     const payload = transformarPedido(data);
+    console.warn("RAW crear: ", payload);
     try {
       const establecimientosStore = useEstablecimientosStore.getState();
       if (establecimientosStore.establecimientos.length === 0) {
@@ -249,7 +256,8 @@ traerPedidosPaginados: async (
         },
       });
       const responseData = await res.json();
-      if (!res.ok) throw new Error(responseData.message || "Pedido no encontrado.");
+      if (!res.ok)
+        throw new Error(responseData.message || "Pedido no encontrado.");
       const pedidoCompleto = responseData.data;
       set({ loading: false });
       return pedidoCompleto;
@@ -275,13 +283,17 @@ traerPedidosPaginados: async (
       });
       const responseData = await res.json();
       if (!res.ok) throw new Error(responseData.message);
-      toast.success(responseData.message || `Estado del pedido #${id} actualizado.`);
+      toast.success(
+        responseData.message || `Estado del pedido #${id} actualizado.`
+      );
       await get().traerPedidos();
       set({ loading: false });
       return true;
     } catch (error: any) {
       console.error("Error al cambiar el estado del pedido:", error);
-      toast.error(error.message || "No se pudo actualizar el estado del pedido.");
+      toast.error(
+        error.message || "No se pudo actualizar el estado del pedido."
+      );
       set({ loading: false });
       return false;
     }
@@ -300,7 +312,9 @@ traerPedidosPaginados: async (
       });
       const responseData = await res.json();
       if (!res.ok) throw new Error(responseData.message);
-      toast.success(responseData.message || `Pedido #${id} eliminado exitosamente.`);
+      toast.success(
+        responseData.message || `Pedido #${id} eliminado exitosamente.`
+      );
       await get().traerPedidos();
       set({ loading: false });
       return true;
@@ -326,7 +340,9 @@ traerPedidosPaginados: async (
       });
       const responseData = await res.json();
       if (!res.ok) throw new Error(responseData.message);
-      toast.success(responseData.message || "Pedido transferido de mesa exitosamente.");
+      toast.success(
+        responseData.message || "Pedido transferido de mesa exitosamente."
+      );
       await get().traerPedidos();
       set({ loading: false });
       return true;
@@ -418,6 +434,7 @@ traerPedidosPaginados: async (
 
   imprimirComanda: async (pedidoId) => {
     const token = useAuthStore.getState().token;
+    set({ loading: true });
     try {
       const res = await fetch(`${RUTA}/impresoras/comanda/${pedidoId}/pdf`, {
         method: "GET",
@@ -433,9 +450,9 @@ traerPedidosPaginados: async (
 
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
+      const link = document.createElement("a");
       link.href = url;
-      link.setAttribute('download', `comanda-${pedidoId}.pdf`);
+      link.setAttribute("download", `comanda-${pedidoId}.pdf`);
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -445,6 +462,8 @@ traerPedidosPaginados: async (
     } catch (error: any) {
       console.error("Error al generar el PDF de la comanda:", error);
       toast.error(error.message || "Error al generar el PDF de la comanda.");
+    } finally {
+      set({ loading: false });
     }
   },
 
@@ -452,16 +471,21 @@ traerPedidosPaginados: async (
     set({ loading: true });
     const token = useAuthStore.getState().token;
     try {
-      const res = await fetch(`${RUTA}/pedidos/${pedidoId}/asignar-domiciliario`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const res = await fetch(
+        `${RUTA}/pedidos/${pedidoId}/asignar-domiciliario`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
       const responseData = await res.json();
       if (!res.ok) {
-        throw new Error(responseData.message || "No se pudo asignar el pedido.");
+        throw new Error(
+          responseData.message || "No se pudo asignar el pedido."
+        );
       }
       toast.success(responseData.message || "Pedido asignado exitosamente.");
       await get().traerPedidos();
@@ -475,12 +499,6 @@ traerPedidosPaginados: async (
     }
   },
 }));
-
-
-
-
-
-
 
 // import { create } from "zustand";
 // import toast from "react-hot-toast";
@@ -505,8 +523,8 @@ traerPedidosPaginados: async (
 //   agregarItem: (pedidoId: string, itemData: any) => Promise<boolean>;
 //   actualizarItem: (pedidoId: string, itemId: string, itemData: any) => Promise<boolean>;
 //   eliminarItem: (pedidoId: string, itemId: string) => Promise<boolean>;
-//   imprimirComanda: (pedidoId: string) => Promise<void>; 
-//   takePedido: (pedidoId: string) => Promise<boolean>; 
+//   imprimirComanda: (pedidoId: string) => Promise<void>;
+//   takePedido: (pedidoId: string) => Promise<boolean>;
 //     traerTodosLosPedidosPaginado: (
 //     page?: number,
 //     limit?: number
@@ -520,7 +538,7 @@ traerPedidosPaginados: async (
 //     cliente_nombre: null,
 //     cliente_telefono: null,
 //     cliente_direccion: null,
-//     notas: dataOriginal.idOrdenExterna || null, 
+//     notas: dataOriginal.idOrdenExterna || null,
 //     pedidoItems: dataOriginal.productos.map((prod) => ({
 //       producto_id: prod.id,
 //       cantidad: prod.cantidad,
@@ -551,7 +569,7 @@ traerPedidosPaginados: async (
 //     cliente_nombre: pedido.cliente_nombre || "",
 //     cliente_telefono: pedido.cliente_telefono || "",
 //     cliente_direccion: pedido.cliente_direccion || "",
-//     total_estimado: parseFloat(pedido.total_estimado), 
+//     total_estimado: parseFloat(pedido.total_estimado),
 //     descuentos_aplicados: pedido.descuentos_aplicados,
 //     notas: pedido.notas || "",
 //     pedidoItems: (pedido.pedidoItems || []).map((item: any) => ({

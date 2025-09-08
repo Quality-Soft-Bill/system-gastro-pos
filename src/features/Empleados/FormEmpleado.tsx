@@ -107,19 +107,15 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const isPasswordValid = (password: string): boolean => {
-    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
-    return regex.test(password);
-  };
-
   const onUpdate = (updatedFields: Partial<EmpleadoFormData>) => {
     setFormData((prev) => ({ ...prev, ...updatedFields }));
   };
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    e.stopPropagation(); // 👈 evita que cierre el modal
 
     // Expresión regular para validar contraseña
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)[A-Za-z\d]{8,}$/;
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
     // Validación básica
     const newErrors: Errors = {
@@ -218,7 +214,9 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
   return (
     <div
       className="fixed inset-0 backdrop-blur-md bg-white/30 dark:bg-black/20 flex items-center justify-center z-[201] transition-all"
-      onClick={handleCancel}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleCancel(); // 👈 solo cerrar si clic en el fondo, no por cualquier burbuja
+      }}
     >
       <div
         className="bg-white p-6 rounded-2xl shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto"
@@ -257,15 +255,6 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
             onChange={handleChange}
             error={errors.username}
           />
-
-          {/* <SimpleSelect
-            label="Establecimientos"
-            options={establecimientos}
-            placeholder="Seleccione una opción"
-            width="100%"
-            value={formData.establecimiento_id}
-            onChange={(val) => onUpdate({ establecimiento_id: val })}
-          /> */}
 
           <SimpleSelect
             label="Rol"
@@ -324,6 +313,7 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
           <footer className="flex justify-end space-x-3 mt-6">
             <BotonRestaurante
               label="Cancelar"
+              type="button"
               variacion="claro"
               onClick={handleCancel}
             />
