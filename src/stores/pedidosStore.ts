@@ -43,7 +43,8 @@ const transformarPedido = (dataOriginal: IFormPedidos) => {
     cliente_nombre: null,
     cliente_telefono: null,
     cliente_direccion: null,
-    notas: dataOriginal.idOrdenExterna || null,
+
+    notas: dataOriginal.notas || null,
     pedidoItems: dataOriginal.productos.map((prod) => ({
       producto_id: prod.id,
       cantidad: prod.cantidad,
@@ -189,6 +190,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     set({ loading: true });
     const token = useAuthStore.getState().token;
     const payload = transformarPedido(data);
+    console.warn("RAW crear: ", payload);
     try {
       const establecimientosStore = useEstablecimientosStore.getState();
       if (establecimientosStore.establecimientos.length === 0) {

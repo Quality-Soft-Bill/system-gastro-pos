@@ -95,9 +95,6 @@ export interface PedidoItem {
   producto: Producto;
 }
 
-
-
-
 export interface Pedido {
   id: string;
   establecimiento_id: string;
@@ -238,52 +235,48 @@ export type IProveedorForm = {
   email: string;
 };
 
-
-
-
 export interface IFormPedidos {
-  id?: string;
-  origen: string;
-  telefono: string;
-  nombre: string;
-  direccion: string;
-  idOrdenExterna: string;
-  mesa: string;
-  productos: Array<{
-    id: string;
-    cantidad: number;
-    nota?: string;
-  }>;
+  id?: string;
+  origen: string;
+  telefono: string;
+  notas: string;
+  nombre: string;
+  direccion: string;
+  idOrdenExterna: string;
+  mesa: string;
+  productos: Array<{
+    id: string;
+    cantidad: number;
+    nota?: string;
+  }>;
 }
 
 export type IPedidos = {
-  id: string;
-  mesa_id: string;
-  mesa_numero: string;
-  usuario_domiciliario_id?: string;
-  estado: string;
-  tipo_pedido: string;
-  cliente_nombre?: string;
-  cliente_telefono?: string;
-  cliente_direccion?: string;
-  total_estimado: number;
-  descuentos_aplicados: string;
-  notas?: string;
-  pedidoItems: IItemsPedidos[];
-  created_at: Date;
-  idOrdenExterna?: string;
+  id: string;
+  mesa_id: string;
+  mesa_numero: string;
+  usuario_domiciliario_id?: string;
+  estado: string;
+  tipo_pedido: string;
+  cliente_nombre?: string;
+  cliente_telefono?: string;
+  cliente_direccion?: string;
+  total_estimado: number;
+  descuentos_aplicados: string;
+  notas?: string;
+  pedidoItems: IItemsPedidos[];
+  created_at: Date;
+  idOrdenExterna?: string;
   codigo_pedido?: string;
   numero_secuencial_diario?: number;
   factura_id?: string;
 };
 
-
-
 export type IItemsPedidos = {
-  id: string;
-  nombre: string;
-  cantidad: number;
-  precio: number;
+  id: string;
+  nombre: string;
+  cantidad: number;
+  precio: number;
   notas?: string;
   tipo?: string;
   opcionesSeleccionadas?: any[];
@@ -302,14 +295,14 @@ export interface IFactura {
   id: string;
   establecimiento_id: string;
   usuario_cajero_id: string;
-  tipo_factura: 'TOTAL' | 'PARCIAL';
+  tipo_factura: "TOTAL" | "PARCIAL";
   subtotal: number;
   impuestos: number;
   descuentos: number;
   propina: number;
   total_factura: number;
   sales_code: string;
-  estado_envio_api: 'PENDIENTE' | 'ENVIADO' | 'FALLIDO';
+  estado_envio_api: "PENDIENTE" | "ENVIADO" | "FALLIDO";
   pdf_factura_data: string | null;
   error_envio_api: string | null;
   notas: string | null;

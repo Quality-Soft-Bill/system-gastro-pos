@@ -388,8 +388,11 @@ export default function Pedidos() {
                       display: "flex",
                       flexDirection: "column",
                       justifyContent: "space-between",
-                      height: 300,
+                      maxHeight: 300, // máximo alto
+                      minHeight: 300,
+                      overflowY: "auto", // permite scroll vertical si el contenido es mayor
                       maxWidth: 350,
+
                       width: "100%",
                       color: "#000000",
                       position: "relative",
@@ -441,6 +444,17 @@ export default function Pedidos() {
                           ? "Para llevar"
                           : "Domicilio"}
                       </h3>
+                      {pedido.notas && (
+                        <p
+                          style={{
+                            marginBottom: 12,
+                            fontSize: 14,
+                            color: "#374151",
+                          }}
+                        >
+                          <strong>Notas:</strong> {pedido.notas}
+                        </p>
+                      )}
                       {pedido.tipo_pedido === "DOMICILIO" && (
                         <div
                           style={{
@@ -458,6 +472,9 @@ export default function Pedidos() {
                           <p>
                             <strong>Dirección:</strong>{" "}
                             {pedido.cliente_direccion}
+                          </p>
+                          <p>
+                            <strong>Notas:</strong> {pedido.notas}
                           </p>
                         </div>
                       )}
