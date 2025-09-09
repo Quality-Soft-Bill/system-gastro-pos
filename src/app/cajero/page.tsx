@@ -31,6 +31,7 @@ export default function Pedidos() {
   const {
     cajaActiva,
     cierreDeCaja,
+    traerCajaActiva,
     aperturaDeCaja,
     loading: loadingCaja,
   } = useCajaStore();
@@ -53,6 +54,11 @@ export default function Pedidos() {
     },
     []
   );
+
+  useEffect(() => {
+    traerCajaActiva();
+  }, [formatearPedidos, user]);
+
   useEffect(() => {
     async function init() {
       try {
@@ -154,7 +160,6 @@ export default function Pedidos() {
       await usePedidosStore
         .getState()
         .cambiarEstadoPedido(idCancelar, "CANCELADO");
-      toast.success(`El pedido ${idCancelar} ha sido cancelado.`);
       setCancelarOpen(false);
       setIdCancelar("");
     } catch (error) {
@@ -231,22 +236,6 @@ export default function Pedidos() {
                 </span>
               </>
             )}
-            {/* <span data-tooltip-id="tooltip" data-tooltip-content="Inicio de caja">
-                            <PlayCircle
-                                onClick={() => setOpenCaja(true)}
-                                style={{ cursor: 'pointer', color: '#666' }}
-                                onMouseEnter={(e) => (e.currentTarget.style.color = '#28a745')}
-                                onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
-                            />
-                        </span>
-                        <span data-tooltip-id="tooltip" data-tooltip-content="Cierre de caja">
-                            <Lock
-                                onClick={() => setCierreDeCajaAbierto(true)}
-                                style={{ cursor: 'pointer', color: '#666' }}
-                                onMouseEnter={(e) => (e.currentTarget.style.color = '#28a745')}
-                                onMouseLeave={(e) => (e.currentTarget.style.color = '#666')}
-                            />
-                        </span> */}
 
             <Lock
               onClick={handleBotonCajaClick}
@@ -257,18 +246,6 @@ export default function Pedidos() {
               label="Agregar Pedido"
               onClick={() => router.push("/cajero/crear_pedido")}
             />
-            {/* <BotonRestaurante
-                            label="Agregar Pedido"
-                            onClick={() => {
-                                const { cajaActiva } = useCajaStore.getState();
-                                if (cajaActiva) {
-                                    router.push('/cajero/crear_pedido');
-                                } else {
-                                    toast.error('Debes abrir la caja antes de agregar un pedido.');
-                                    setOpenCaja(true);
-                                }
-                            }}
-                        />*/}
 
             <BotonRestaurante
               label="Cerrar Sesión"
