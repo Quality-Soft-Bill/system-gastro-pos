@@ -11,7 +11,7 @@ type SimpleSelectOption =
 
 interface SimpleSelectProps {
   options: SimpleSelectOption[];
-  label: string;
+  label?: string;
   placeholder?: string;
   value: string | number;
   onChange: (value: string) => void;
@@ -153,29 +153,32 @@ const SimpleSelect: React.FC<SimpleSelectProps> = ({
   const COLOR_TEXTO = "#2A2A2A";
 
   return (
-    <div style={{ width: width, marginBottom: 15 }}>
-      <label
-        style={{
-          display: "block",
-          fontSize: 16,
-          fontWeight: 500,
-          fontFamily: "Lato, sans-serif",
-          color: "#555",
-          marginBottom: 8,
-        }}
-      >
-        {label}
-        <span
+    <div className={`w-[${width}] ${label ? "mb-4 mt-4" : ""}`}>
+      {label && (
+        <label
           style={{
-            color: "#f56565",
-            marginLeft: 4,
-            visibility: error ? "visible" : "hidden",
+            display: "block",
+            fontSize: 16,
+            fontWeight: 500,
+            fontFamily: "Lato, sans-serif",
+            color: "#555",
+            marginBottom: 8,
           }}
         >
-          *
-        </span>
-      </label>
-      <div ref={ref} style={{ position: "relative", marginTop: 12 }}>
+          {label}
+          <span
+            style={{
+              color: "#f56565",
+              marginLeft: 4,
+              visibility: error ? "visible" : "hidden",
+            }}
+          >
+            *
+          </span>
+        </label>
+      )}
+
+      <div ref={ref} style={{ position: "relative" }}>
         <input
           type="text"
           autoComplete="off"
