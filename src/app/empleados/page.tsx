@@ -35,27 +35,7 @@ export default function Empleados() {
     setIsFormOpen(false);
     setSelectedId("");
   };
-  // const handleSaveEmpleado = async (data: EmpleadoFormData) => {
-  //   const isEditing = Boolean(data.id);
-  //   if (isEditing) {
-  //     actualizarEmpleado(data);
-  //   } else {
-  //     crearEmpleado(data);
-  //   }
-  // };
 
-  const handleEliminarEmpleado = async (id: string) => {
-    const confirmado = await confirm({
-      title: "¿Eliminar Empleado?",
-      description: "Esta accion no se puede deshacer",
-      confirmText: "Eliminar",
-      cancelText: "Cancelar",
-    });
-
-    if (confirmado) {
-      eliminarEmpleados(id);
-    }
-  };
   return (
     <div className="p-6 bg-gray-50 min-h-[calc(100vh-4rem)] font-lato">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between mb-6">

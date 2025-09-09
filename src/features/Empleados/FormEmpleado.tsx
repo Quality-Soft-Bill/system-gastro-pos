@@ -114,25 +114,21 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
     e.preventDefault();
     e.stopPropagation(); // 👈 evita que cierre el modal
 
-    // Expresión regular para validar contraseña
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
-    // Validación básica
     const newErrors: Errors = {
       rol_id: formData.rol_id === "",
       nombre: formData.nombre.trim() === "",
       apellido: formData.apellido.trim() === "",
       username: formData.username.trim() === "",
-      password: false, // 👈 se inicializa sin error
+      password: false,
     };
 
-    // Si estamos creando un empleado, la contraseña es obligatoria y debe validarse
     if (!empleado) {
       newErrors.password =
         !formData.password || !passwordRegex.test(formData.password.trim());
     }
 
-    // Si estamos editando, solo validamos si la contraseña fue escrita
     if (empleado && formData.password?.trim()) {
       newErrors.password = !passwordRegex.test(formData.password.trim());
     }
@@ -158,10 +154,16 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
     }
 
     // Construimos payload limpio
-    const dataConRolId = {
+    let dataConRolId: any = {
       ...formData,
       rolName: rolSeleccionado.nombre,
     };
+
+    // 🚨 Si es admin, no mandamos el rol
+    if (rolSeleccionado.nombre.toLowerCase() === "admin") {
+      delete dataConRolId.rol_id;
+      delete dataConRolId.rolName;
+    }
 
     // 🚨 Solo agregamos password_nueva si realmente la editaron
     const conRolYNuevaPassword = {
@@ -171,7 +173,6 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
         : {}),
     };
 
-    //===========
     let respuesta = false;
     if (empleado) {
       respuesta = await actualizarEmpleado(conRolYNuevaPassword);
@@ -263,6 +264,7 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
             width="100%"
             value={formData.rol_id}
             onChange={(val) => onUpdate({ rol_id: val })}
+            readOnly={empleado ? true : false}
           />
 
           {!empleado ? (

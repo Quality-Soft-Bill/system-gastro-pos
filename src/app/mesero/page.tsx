@@ -669,6 +669,13 @@ export default function MeseroDashboard() {
                 className="mt-2 w-full bg-orange-500 hover:bg-orange-600"
               />
             )}
+
+            <BotonRestaurante
+              label="Cancelar"
+              variacion="claro"
+              className="mt-2 w-full bg-orange-500 hover:bg-orange-600"
+              onClick={() => router.back()}
+            />
           </div>
         </div>
         {currentView === "editar" && (
