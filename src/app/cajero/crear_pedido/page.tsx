@@ -25,6 +25,7 @@ import { FONDO, ORANGE } from "@/styles/colors";
 import Modal from "@/components/modals/Modal";
 import ModalConfigurable from "@/components/modals/ModalConfigurable";
 import { ResumenPedido } from "@/features/crearPedido/resumenPedido";
+import { useAuthStore } from "@/stores/authStore";
 
 export interface CrearPedidoItem {
   id: string;
@@ -97,6 +98,7 @@ export default function CreacionDePedidos() {
     loading,
     traerProductoConfigurable,
   } = useProductosStore();
+  const { user } = useAuthStore();
   const {
     crearPedido,
     actualizarPedido,
@@ -136,11 +138,19 @@ export default function CreacionDePedidos() {
     setSearchMesaTerm(e.target.value);
   };
 
+  const tiposDeOrigenFiltrados = useMemo(() => {
+    if (user?.rol === "MESERO") {
+      return tiposDeOrigen.filter((origen) => origen.id !== "DOMICILIO");
+    }
+    return tiposDeOrigen;
+  }, [user]);
+
   useEffect(() => {
     traerCategorias();
     traerProductos();
     traerMesasLibres();
   }, [traerCategorias, traerProductos, traerMesasLibres]);
+
   useEffect(() => {
     if (categorias.length > 0 && !activeCat) {
       setActiveCat(categorias[0].nombre);
@@ -316,15 +326,16 @@ export default function CreacionDePedidos() {
 
     if (isEditing) {
       actualizarPedido(pedido);
-      router.push("/cajero");
     } else {
       crearPedido(pedido);
+    }
+    if (user?.rol === "MESERO") {
+      router.push("/mesero");
+    } else {
       router.push("/cajero");
     }
   };
-  const handleCancel = () => {
-    router.back();
-  };
+
   const filteredItems = useMemo(() => {
     if (searchTerm) {
       return productos.filter((item) =>
@@ -363,7 +374,7 @@ export default function CreacionDePedidos() {
               {isEditing ? "Actualizando" : "Creando"} Pedido
             </h1>
             <div className="flex flex-col gap-4 w-full max-w-xs mt-6">
-              {tiposDeOrigen.map((origen) => {
+              {tiposDeOrigenFiltrados.map((origen) => {
                 const isActive = infoPedido.origen === origen.id;
                 const imgClassName = isActive ? "invert" : "";
                 return (
@@ -639,9 +650,6 @@ export default function CreacionDePedidos() {
         </div>
         <footer className="fixed bottom-0 left-0 right-0 p-6 bg-white shadow-lg flex justify-between items-center z-10">
           <BotonRestaurante label="Cancelar" onClick={() => router.back()} />
-          {/* <div className="text-xl font-semibold text-gray-900">
-            TOTAL: ${total.toFixed(2)}
-          </div> */}
           <BotonRestaurante
             label={
               isEditing

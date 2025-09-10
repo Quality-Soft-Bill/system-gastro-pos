@@ -1,621 +1,685 @@
+// // pages/mesero/page.tsx
+
 // "use client";
-// import Checkbox from "@/components/ui/CheckBox";
+
+// import { useState, useEffect, useMemo } from "react";
+// import { useRouter } from "next/navigation";
 // import {
-//   Trash2,
-//   Printer,
-//   Edit3,
-//   Save,
-//   X,
-//   Settings,
-//   CircleDollarSign,
+//   Search,
+//   Minus,
+//   Plus,
+//   CheckCircle,
+//   Clock,
+//   UtensilsCrossed,
 // } from "lucide-react";
-// import { useState } from "react";
+// import { useMesasStore, IMesasLibres } from "@/stores/mesasStore";
+// import { usePedidosStore } from "@/stores/pedidosStore";
+// import {
+//   useProductosStore,
+//   IProductoConfigurableCompleto,
+//   Producto,
+// } from "@/stores/productosStore";
+// import { IPedidos, EstadoPedido } from "@/types/models";
+// import BotonRestaurante from "@/components/ui/Boton";
+// import Spinner from "@/components/feedback/Spinner";
+// import { FONDO } from "@/styles/colors";
+// import { toast } from "react-hot-toast";
+// import { useAuthStore } from "@/stores/authStore";
+// import { conectarSocket } from "@/helpers/socket";
+// import TransferirMesaModal from "@/components/modals/TransferirMesaModal";
 
-// // Simulando los colores y componentes que usas
-// const ORANGE = "#f97316";
-// const COLOR_TEXTO = "#374151";
-
-// // Componentes UI simulados
-// const BotonRestaurante = ({
-//   label,
-//   onClick,
-//   variant = "primary",
-// }: {
-//   label: string;
-//   onClick: () => void;
-//   variant?: "primary" | "secondary" | "danger";
-// }) => {
-//   const getButtonStyle = () => {
-//     switch (variant) {
-//       case "secondary":
-//         return {
-//           backgroundColor: "#6b7280",
-//           color: "white",
-//         };
-//       case "danger":
-//         return {
-//           backgroundColor: "#dc2626",
-//           color: "white",
-//         };
-//       default:
-//         return {
-//           backgroundColor: ORANGE,
-//           color: "white",
-//         };
-//     }
-//   };
-
-//   return (
-//     <button
-//       onClick={onClick}
-//       className="px-4 py-2 rounded-xl text-sm font-semibold transition-all hover:opacity-90"
-//       style={{ ...getButtonStyle(), boxShadow: "0 2px 6px rgba(0,0,0,0.25)" }}
-//     >
-//       {label}
-//     </button>
-//   );
-// };
-
-// // Tipos para impresoras
-// export type IImpresora = {
+// export interface CrearPedidoItem {
 //   id: string;
 //   nombre: string;
-//   ip_address: string;
-//   puerto: number;
-//   tipo_impresion: string;
-//   activa: boolean;
-// };
+//   precio: number;
+//   cantidad: number;
+//   nota?: string;
+//   categoria?: string;
+//   tipo?: "simple" | "configurable";
+//   opcionesSeleccionadas?: {
+//     nombreOpcion: string;
+//     valor: string;
+//     precio: number;
+//   }[];
+// }
 
-// export type IFormMedioDePago = {
-//   es_efectivo: boolean;
+// export interface IFormPedidos {
+//   id?: string;
+//   origen: string;
+//   telefono: string;
 //   nombre: string;
+//   direccion: string;
+//   idOrdenExterna: string;
+//   mesa: string;
+//   notas?: string;
+// }
+
+// const convertirAItemPedido = (producto: Producto): CrearPedidoItem => {
+//   return {
+//     id: producto.id,
+//     nombre: producto.nombre,
+//     precio: Number(producto.precio),
+//     cantidad: 1,
+//     tipo: "simple",
+//     nota: "",
+//   };
 // };
 
-// type FormState = {
-//   limite_cancelacion_preparacion_minutos: number;
-//   limite_cancelacion_enviado_cocina_minutos: number;
-//   limite_edicion_pedido_minutos: number;
-//   maximoCuentas: string;
-//   mesas: string | number;
-//   electronica: boolean;
-// };
-
-// type FormErrors = {
-//   minutos?: boolean;
-//   mesas?: boolean;
-//   maximoCuentas?: boolean;
-// };
-
-// type ImpresoraFormState = {
-//   nombre: string;
-//   ip_address: string;
-//   puerto: string;
-//   tipo_impresion: string;
-//   activa: boolean;
-// };
-
-// type ImpresoraFormErrors = {
-//   nombre?: boolean;
-//   ip_address?: boolean;
-//   puerto?: boolean;
-//   tipo_impresion?: boolean;
-// };
-
-// export default function Configuracion() {
-//   // Estados existentes
-//   const [form, setForm] = useState<FormState>({
-//     limite_cancelacion_preparacion_minutos: 0,
-//     limite_cancelacion_enviado_cocina_minutos: 0,
-//     limite_edicion_pedido_minutos: 0,
-//     mesas: "",
-//     maximoCuentas: "",
-//     electronica: false,
-//   });
-
-//   const [esEfectivo, setEsEfectivo] = useState(false);
-//   const [errors, setErrors] = useState<FormErrors>({});
-//   const [nuevoMedio, setNuevoMedio] = useState<string>("");
-
-//   // Estados para impresoras
-//   const [impresoras, setImpresoras] = useState<IImpresora[]>([
-//     {
-//       id: "1",
-//       nombre: "Impresora Cocina 1",
-//       ip_address: "192.168.1.100",
-//       puerto: 9100,
-//       tipo_impresion: "COCINA",
-//       activa: true,
-//     },
-//     {
-//       id: "2",
-//       nombre: "Impresora Bar",
-//       ip_address: "192.168.1.101",
-//       puerto: 9100,
-//       tipo_impresion: "BAR",
-//       activa: true,
-//     },
-//   ]);
-
-//   const [impresoraForm, setImpresoraForm] = useState<ImpresoraFormState>({
+// export default function MeseroDashboard() {
+//   const router = useRouter();
+//   const { user, token } = useAuthStore();
+//   const [currentView, setCurrentView] = useState("dashboard");
+//   const { fetchMesas, mesas, loading: loadingMesas } = useMesasStore();
+//   const {
+//     traerPedidos,
+//     pedidos,
+//     loading: loadingPedidos,
+//     traerPedidoPorId,
+//     crearPedido,
+//     actualizarPedido,
+//     transferirMesa,
+//     imprimirComanda,
+//   } = usePedidosStore();
+//   const [searchMesaTerm, setSearchMesaTerm] = useState("");
+//   const {
+//     traerCategorias,
+//     categorias,
+//     traerProductos,
+//     productos,
+//     loading: loadingProductos,
+//   } = useProductosStore();
+//   const [pedidoItems, setPedidoItems] = useState<CrearPedidoItem[]>([]);
+//   const [total, setTotal] = useState(0);
+//   const [infoPedido, setInfoPedido] = useState<IFormPedidos>({
+//     origen: "MESA",
+//     telefono: "",
 //     nombre: "",
-//     ip_address: "",
-//     puerto: "",
-//     tipo_impresion: "",
-//     activa: true,
+//     direccion: "",
+//     idOrdenExterna: "",
+//     mesa: "",
 //   });
+//   const [errors, setErrors] = useState({
+//     origen: false,
+//     telefono: false,
+//     direccion: false,
+//     nombre: false,
+//     idOrdenExterna: false,
+//     mesa: false,
+//   });
+//   const [searchTerm, setSearchTerm] = useState("");
+//   const [activeCat, setActiveCat] = useState("");
+//   const [loadingInitialData, setLoadingInitialData] = useState(false);
+//   const [currentPedidoId, setCurrentPedidoId] = useState<string | null>(null);
+//   const [showTransferModal, setShowTransferModal] = useState(false);
 
-//   const [impresoraErrors, setImpresoraErrors] = useState<ImpresoraFormErrors>(
-//     {}
-//   );
-//   const [editandoImpresora, setEditandoImpresora] = useState<string | null>(
-//     null
-//   );
-
-//   // Estados simulados para medios de pago
-//   const [mediosDePago] = useState([
-//     { id: "1", nombre: "Efectivo", es_efectivo: true },
-//     { id: "2", nombre: "Tarjeta", es_efectivo: false },
-//   ]);
-
-//   // Funciones existentes simuladas
-//   const onUpdate = (updatedFields: Partial<FormState>) => {
-//     setForm((prev) => ({ ...prev, ...updatedFields }));
-//     const cleanedErrors: Partial<FormErrors> = {};
-//     Object.keys(updatedFields).forEach((key) => {
-//       cleanedErrors[key as keyof FormErrors] = false;
-//     });
-//     setErrors((prev) => ({ ...prev, ...cleanedErrors }));
-//   };
-
-//   const validateForm = () => {
-//     const newErrors: FormErrors = {};
-//     if (form.limite_cancelacion_preparacion_minutos < 0)
-//       newErrors.minutos = true;
-//     if (form.limite_cancelacion_enviado_cocina_minutos < 0)
-//       newErrors.minutos = true;
-//     if (form.limite_edicion_pedido_minutos < 0) newErrors.minutos = true;
-//     setErrors(newErrors);
-//     return Object.keys(newErrors).length === 0;
-//   };
-
-//   const handleSubmit = async () => {
-//     if (validateForm()) {
-//       console.log("Guardando configuración...");
-//       // Aquí iría tu lógica de guardado
-//     } else {
-//       console.error("Hay errores en el formulario");
-//     }
-//   };
-
-//   const agregarMedio = () => {
-//     const trimmed = nuevoMedio.trim();
-//     if (!trimmed) {
-//       console.error("El nombre no puede estar vacío");
-//       return;
-//     }
-//     console.log("Agregando medio:", {
-//       nombre: trimmed,
-//       es_efectivo: esEfectivo,
-//     });
-//     setNuevoMedio("");
-//     setEsEfectivo(false);
-//   };
-
-//   const eliminarMedio = (id: string) => {
-//     console.log("Eliminando medio:", id);
-//   };
-
-//   // Funciones para impresoras
-//   const validateImpresoraForm = () => {
-//     const newErrors: ImpresoraFormErrors = {};
-
-//     if (!impresoraForm.nombre.trim()) newErrors.nombre = true;
-//     if (!impresoraForm.ip_address.trim()) newErrors.ip_address = true;
-//     if (!impresoraForm.puerto || Number(impresoraForm.puerto) <= 0)
-//       newErrors.puerto = true;
-//     if (!impresoraForm.tipo_impresion) newErrors.tipo_impresion = true;
-
-//     // Validar formato IP
-//     const ipRegex =
-//       /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-//     if (impresoraForm.ip_address && !ipRegex.test(impresoraForm.ip_address)) {
-//       newErrors.ip_address = true;
-//     }
-
-//     setImpresoraErrors(newErrors);
-//     return Object.keys(newErrors).length === 0;
-//   };
-
-//   const agregarOEditarImpresora = () => {
-//     if (!validateImpresoraForm()) {
-//       console.error("Hay errores en el formulario de impresora");
-//       return;
-//     }
-
-//     const nuevaImpresora: IImpresora = {
-//       id: editandoImpresora || Date.now().toString(),
-//       nombre: impresoraForm.nombre.trim(),
-//       ip_address: impresoraForm.ip_address.trim(),
-//       puerto: Number(impresoraForm.puerto),
-//       tipo_impresion: impresoraForm.tipo_impresion,
-//       activa: impresoraForm.activa,
-//     };
-
-//     if (editandoImpresora) {
-//       setImpresoras((prev) =>
-//         prev.map((imp) => (imp.id === editandoImpresora ? nuevaImpresora : imp))
+//   useEffect(() => {
+//     const calculateTotal = () => {
+//       const newTotal = pedidoItems.reduce(
+//         (acc, item) => acc + item.precio * item.cantidad,
+//         0
 //       );
-//       setEditandoImpresora(null);
-//     } else {
-//       setImpresoras((prev) => [...prev, nuevaImpresora]);
+//       setTotal(newTotal);
+//     };
+//     calculateTotal();
+//   }, [pedidoItems]);
+
+//   useEffect(() => {
+//     if (!token || !user?.establecimiento_id) {
+//       router.push("/login");
+//       return;
 //     }
+//     fetchMesas();
+//     traerPedidos();
+//     const socketPromise = conectarSocket(user.establecimiento_id);
+//     socketPromise
+//       .then((s) => {
+//         s.on("pedidoStatusUpdated", () => {
+//           traerPedidos();
+//         });
+//         s.on("pedidoCreated", () => {
+//           traerPedidos();
+//         });
+//         s.on("mesaStatusUpdated", () => {
+//           fetchMesas();
+//         });
+//         return () => {
+//           s.off("pedidoStatusUpdated");
+//           s.off("pedidoCreated");
+//           s.off("mesaStatusUpdated");
+//         };
+//       })
+//       .catch((err) => {
+//         console.error("[WS Mesero] Fallo al conectar el socket:", err);
+//         toast.error("No se pudo establecer la conexión en tiempo real.");
+//       });
+//   }, [token, user, router, fetchMesas, traerPedidos]);
 
-//     // Limpiar formulario
-//     setImpresoraForm({
-//       nombre: "",
-//       ip_address: "",
-//       puerto: "",
-//       tipo_impresion: "",
-//       activa: true,
-//     });
-//     setImpresoraErrors({});
-//   };
-
-//   const editarImpresora = (impresora: IImpresora) => {
-//     setImpresoraForm({
-//       nombre: impresora.nombre,
-//       ip_address: impresora.ip_address,
-//       puerto: impresora.puerto.toString(),
-//       tipo_impresion: impresora.tipo_impresion,
-//       activa: impresora.activa,
-//     });
-//     setEditandoImpresora(impresora.id);
-//     setImpresoraErrors({});
-//   };
-
-//   const cancelarEdicion = () => {
-//     setImpresoraForm({
-//       nombre: "",
-//       ip_address: "",
-//       puerto: "",
-//       tipo_impresion: "",
-//       activa: true,
-//     });
-//     setEditandoImpresora(null);
-//     setImpresoraErrors({});
-//   };
-
-//   const eliminarImpresora = (id: string) => {
-//     setImpresoras((prev) => prev.filter((imp) => imp.id !== id));
-//     if (editandoImpresora === id) {
-//       cancelarEdicion();
+//   useEffect(() => {
+//     if (currentView !== "dashboard") {
+//       traerCategorias();
+//       traerProductos();
 //     }
+//   }, [currentView, traerCategorias, traerProductos]);
+
+//   useEffect(() => {
+//     const fetchPedidoData = async () => {
+//       if (currentView === "editar" && currentPedidoId) {
+//         setLoadingInitialData(true);
+//         const pedidoCompleto = await traerPedidoPorId?.(currentPedidoId);
+//         if (pedidoCompleto) {
+//           setInfoPedido({
+//             origen: pedidoCompleto.tipo_pedido,
+//             telefono: pedidoCompleto.cliente_telefono || "",
+//             nombre: pedidoCompleto.cliente_nombre || "",
+//             direccion: pedidoCompleto.cliente_direccion || "",
+//             idOrdenExterna: (pedidoCompleto as any).idOrdenExterna || "",
+//             mesa: pedidoCompleto.mesa_id || "",
+//           });
+//           const items = pedidoCompleto.pedidoItems.map((item: any) => {
+//             const nombreProducto =
+//               item.producto?.nombre || "Producto Desconocido";
+//             const precioProducto = Number(item.producto?.precio) || 0;
+//             const tipo: "simple" | "configurable" =
+//               item.producto_configurable_id ? "configurable" : "simple";
+
+//             return {
+//               id: item.producto_id,
+//               nombre: nombreProducto,
+//               precio: precioProducto,
+//               cantidad: item.cantidad,
+//               nota: item.notas_item || "",
+//               tipo: tipo,
+//               opcionesSeleccionadas: item.configuracion_json
+//                 ? JSON.parse(item.configuracion_json)
+//                 : [],
+//             };
+//           });
+//           setPedidoItems(items);
+//         } else {
+//           toast.error(
+//             "No se pudo cargar el pedido. Por favor, intente de nuevo."
+//           );
+//         }
+//         setLoadingInitialData(false);
+//       }
+//     };
+//     fetchPedidoData();
+//   }, [currentView, currentPedidoId, traerPedidoPorId]);
+
+//   const mesasConEstado = useMemo(() => {
+//     const pedidosPorMesa = new Map(pedidos.map((p) => [p.mesa_id, p]));
+//     return mesas.map((mesa) => ({
+//       ...mesa,
+//       estado: pedidosPorMesa.has(mesa.id) ? "ocupada" : "libre",
+//       pedido: pedidosPorMesa.get(mesa.id) || null,
+//     }));
+//   }, [mesas, pedidos]);
+
+//   const mesasLibres = useMemo(() => {
+//     return mesas.filter((m) => !pedidos.some((p) => p.mesa_id === m.id));
+//   }, [mesas, pedidos]);
+
+//   const filteredItems = useMemo(() => {
+//     if (searchTerm) {
+//       return productos.filter((item) =>
+//         item.nombre.toLowerCase().includes(searchTerm.toLowerCase())
+//       );
+//     }
+//     return productos.filter(
+//       (it) => "categoria" in it && it.categoria === activeCat
+//     );
+//   }, [productos, activeCat, searchTerm]);
+
+//   const handleCantidad = (item: CrearPedidoItem, delta: number) => {
+//     setPedidoItems((prev) => {
+//       const existing = prev.find((p) => p.id === item.id);
+//       if (existing) {
+//         const updated = prev
+//           .map((p) =>
+//             p.id === item.id
+//               ? { ...p, cantidad: Math.max(0, p.cantidad + delta) }
+//               : p
+//           )
+//           .filter((p) => p.cantidad > 0);
+//         return updated;
+//       } else if (delta > 0) {
+//         return [...prev, { ...item, cantidad: 1, nota: "" }];
+//       }
+//       return prev;
+//     });
 //   };
 
-//   const toggleImpresoraActiva = (id: string) => {
-//     setImpresoras((prev) =>
-//       prev.map((imp) => (imp.id === id ? { ...imp, activa: !imp.activa } : imp))
+//   const handleNotaChange = (id: string, nota: string) => {
+//     setPedidoItems((prev) =>
+//       prev.map((p) => (p.id === id ? { ...p, nota } : p))
 //     );
 //   };
 
-//   const onImpresoraFormUpdate = (
-//     field: keyof ImpresoraFormState,
-//     value: any
-//   ) => {
-//     setImpresoraForm((prev) => ({ ...prev, [field]: value }));
-//     setImpresoraErrors((prev) => ({ ...prev, [field]: false }));
+//   const findCantidad = (id: string) =>
+//     pedidoItems.find((p) => p.id === id)?.cantidad || 0;
+//   const findNota = (id: string) =>
+//     pedidoItems.find((p) => p.id === id)?.nota || "";
+
+//   const handleGenerarPedido = () => {
+//     const isEditing = currentView === "editar";
+//     const newErrors = {
+//       origen: false,
+//       telefono: false,
+//       direccion: false,
+//       nombre: false,
+//       idOrdenExterna: false,
+//       mesa: false,
+//     };
+//     let valid = true;
+//     if (infoPedido.origen === "MESA" && !infoPedido.mesa) {
+//       newErrors.mesa = true;
+//       toast.error("Número de mesa es requerido");
+//       valid = false;
+//     }
+//     setErrors(newErrors);
+//     if (!valid || pedidoItems.length === 0) {
+//       if (pedidoItems.length === 0)
+//         toast.error("Agrega al menos un producto al pedido");
+//       return;
+//     }
+//     const payloadProductos = pedidoItems.map((item) => ({
+//       id: item.id,
+//       cantidad: item.cantidad,
+//       nota: item.nota,
+//       opciones:
+//         item.tipo === "configurable" ? item.opcionesSeleccionadas : undefined,
+//     }));
+//     const pedido = {
+//       ...infoPedido,
+//       productos: payloadProductos,
+//       total,
+//       ...(isEditing && currentPedidoId ? { id: currentPedidoId } : {}),
+//     };
+//     if (isEditing) {
+//       actualizarPedido(pedido);
+//     } else {
+//       crearPedido(pedido);
+//     }
+//     handleCancel();
 //   };
 
-//   return (
-//     <div className="p-6 bg-gray-50 min-h-screen font-sans">
-//       <header className="flex flex-col sm:flex-row sm:items-center justify-between mb-6">
-//         <h1
-//           className="text-3xl font-bold mb-4 sm:mb-0"
-//           style={{ color: ORANGE }}
-//         >
-//           Configuración
+//   const handleTransfer = async (newMesaId: string) => {
+//     if (!currentPedidoId) {
+//       toast.error("No se pudo transferir el pedido. ID no encontrado.");
+//       return;
+//     }
+//     const success = await transferirMesa(currentPedidoId, newMesaId);
+//     if (success) {
+//       handleCancel();
+//     }
+//   };
+
+//   const startCrearPedido = (mesaId: string) => {
+//     if (pedidos.some((p) => p.mesa_id === mesaId)) {
+//       toast.error(
+//         "Esta mesa ya está ocupada. Por favor, edite el pedido existente o seleccione otra mesa."
+//       );
+//       return;
+//     }
+//     setInfoPedido({ ...infoPedido, mesa: mesaId, origen: "MESA" });
+//     setCurrentView("crear");
+//   };
+
+//   const startEditarPedido = (pedidoId: string) => {
+//     setCurrentPedidoId(pedidoId);
+//     setCurrentView("editar");
+//   };
+
+//   const handleCancel = () => {
+//     setPedidoItems([]);
+//     setInfoPedido({
+//       origen: "MESA",
+//       telefono: "",
+//       nombre: "",
+//       direccion: "",
+//       idOrdenExterna: "",
+//       mesa: "",
+//     });
+//     setCurrentPedidoId(null);
+//     setCurrentView("dashboard");
+//   };
+
+//   if (
+//     loadingMesas ||
+//     loadingPedidos ||
+//     loadingProductos ||
+//     loadingInitialData
+//   ) {
+//     return <Spinner />;
+//   }
+
+//   if (currentView === "dashboard") {
+//     return (
+//       <div
+//         className="min-h-screen p-6 font-lato"
+//         style={{ backgroundColor: FONDO }}
+//       >
+//         <h1 className="text-3xl font-bold text-gray-900 mb-6 text-center">
+//           Panel del Mesero
 //         </h1>
-//       </header>
-
-//       <div className="w-full space-y-6">
-//         {/* Sección de configuración de pedidos */}
-//         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-//           <div className="bg-white p-6 rounded-xl shadow-sm">
-//             <div className="flex gap-4 align-center">
-//               <Settings className="text-orange-500" />
-//               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-//                 Configuración de Pedidos
-//               </h2>
-//             </div>
-
-//             <InputField
-//               label="Límite de cancelación preparación en minutos"
-//               type="number"
-//               value={form.limite_cancelacion_preparacion_minutos}
-//               onChange={(e) =>
-//                 onUpdate({
-//                   limite_cancelacion_preparacion_minutos: Number(
-//                     e.target.value
-//                   ),
-//                 })
-//               }
+//         <section className="bg-white rounded-2xl shadow-xl p-6 mb-8">
+//           <h2 className="text-xl font-semibold text-gray-800 mb-4">
+//             Mesas del Restaurante
+//           </h2>
+//           <div className="relative w-full mb-4">
+//             <Search
+//               className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+//               size={20}
 //             />
-
-//             <InputField
-//               label="Límite de cancelación ya enviado a cocina en minutos"
-//               type="number"
-//               value={form.limite_cancelacion_enviado_cocina_minutos}
-//               onChange={(e) =>
-//                 onUpdate({
-//                   limite_cancelacion_enviado_cocina_minutos: Number(
-//                     e.target.value
-//                   ),
-//                 })
-//               }
-//             />
-
-//             <InputField
-//               label="Límite de edición pedido en minutos"
-//               type="number"
-//               value={form.limite_edicion_pedido_minutos}
-//               onChange={(e) =>
-//                 onUpdate({
-//                   limite_edicion_pedido_minutos: Number(e.target.value),
-//                 })
-//               }
-//             />
-
-//             <InputField
-//               label="Máximo que puede un cliente dividir la cuenta"
-//               name="maximoCuentas"
-//               type="number"
-//               value={form.maximoCuentas}
-//               onChange={(e) => onUpdate({ maximoCuentas: e.target.value })}
-//               error={errors.maximoCuentas}
+//             <input
+//               type="text"
+//               placeholder="Buscar mesa por nombre..."
+//               value={searchMesaTerm}
+//               onChange={(e) => setSearchMesaTerm(e.target.value)}
+//               className="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 bg-gray-50 text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all duration-200"
 //             />
 //           </div>
-
-//           {/* Sección de medios de pago */}
-//           <div className="bg-white p-6 rounded-xl shadow-sm">
-//             <div className="flex gap-4 align-center">
-//               <CircleDollarSign className="text-orange-500" />
-//               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-//                 Medios de Pago
-//               </h2>
+//           {mesasConEstado.length === 0 ? (
+//             <div className="text-center text-gray-500 p-4">
+//               <p>No hay mesas registradas.</p>
 //             </div>
+//           ) : (
+//             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+//               {mesasConEstado
+//                 .filter((mesa) =>
+//                   mesa.numero
+//                     .toLowerCase()
+//                     .includes(searchMesaTerm.toLowerCase())
+//                 )
+//                 .map((mesa) => {
+//                   const isOcupada = mesa.estado === "ocupada";
+//                   const pedidoDeMesa = mesa.pedido;
+//                   const getStatusInfo = (status: EstadoPedido) => {
+//                     switch (status) {
+//                       case EstadoPedido.ABIERTO:
+//                         return {
+//                           text: "Pedido Abierto",
+//                           color: "bg-orange-500",
+//                           icon: <Clock size={20} />,
+//                         };
+//                       case EstadoPedido.EN_PREPARACION:
+//                         return {
+//                           text: "En Preparación",
+//                           color: "bg-yellow-500",
+//                           icon: <UtensilsCrossed size={20} />,
+//                         };
+//                       case EstadoPedido.LISTO_PARA_ENTREGAR:
+//                         return {
+//                           text: "Listo para Entregar",
+//                           color: "bg-blue-500",
+//                           icon: <CheckCircle size={20} />,
+//                         };
+//                       default:
+//                         return {
+//                           text: "Ocupada",
+//                           color: "bg-gray-500",
+//                           icon: null,
+//                         };
+//                     }
+//                   };
+//                   const statusInfo = isOcupada
+//                     ? getStatusInfo(pedidoDeMesa?.estado as EstadoPedido)
+//                     : { text: "Libre", color: "bg-gray-500", icon: null };
+//                   const colorClass = isOcupada
+//                     ? statusInfo.color
+//                     : "bg-green-500";
+//                   const hoverClass = isOcupada
+//                     ? "hover:scale-105"
+//                     : "hover:bg-green-600";
 
-//             <div className="flex gap-2 mb-4 items-center">
+//                   return (
+//                     <button
+//                       key={mesa.id}
+//                       className={`        relative flex flex-col items-center justify-center p-6 rounded-xl shadow-md transition-transform transform ${colorClass} ${hoverClass} text-white
+
+//                                             `}
+//                       onClick={() =>
+//                         isOcupada
+//                           ? startEditarPedido(pedidoDeMesa!.id)
+//                           : startCrearPedido(mesa.id)
+//                       }
+//                     >
+//                       <img
+//                         src="/mesa.svg"
+//                         alt="Mesa"
+//                         width={60}
+//                         height={60}
+//                         className="invert"
+//                       />
+//                       <span className="mt-2 text-lg font-semibold">
+//                         {mesa.numero}
+//                       </span>
+//                       <div className="flex items-center gap-1 mt-1 text-sm font-medium">
+//                         {statusInfo.icon}
+//                         <span>{statusInfo.text}</span>
+//                       </div>
+//                       {isOcupada && pedidoDeMesa && (
+//                         <button
+//                           className="absolute top-2 right-2 p-2 rounded-full bg-white/30 text-white hover:bg-white/50 transition-colors"
+//                           onClick={(e) => {
+//                             e.stopPropagation();
+//                             imprimirComanda(pedidoDeMesa.id);
+//                           }}
+//                           title="Imprimir comanda"
+//                         >
+//                           <svg
+//                             xmlns="http://www.w3.org/2000/svg"
+//                             width="20"
+//                             height="20"
+//                             viewBox="0 0 24 24"
+//                             fill="currentColor"
+//                           >
+//                             <path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z" />
+//                           </svg>
+//                         </button>
+//                       )}
+//                     </button>
+//                   );
+//                 })}
+//             </div>
+//           )}
+//         </section>
+//       </div>
+//     );
+//   } else {
+//     return (
+//       <div
+//         className="min-h-screen p-6 font-lato flex flex-col gap-8"
+//         style={{ backgroundColor: FONDO }}
+//       >
+//         <button
+//           onClick={handleCancel}
+//           className="flex items-center gap-2 text-gray-700 hover:text-orange-500 transition-colors self-start"
+//         >
+//           <svg
+//             xmlns="http://www.w3.org/2000/svg"
+//             width="24"
+//             height="24"
+//             viewBox="0 0 24 24"
+//             fill="none"
+//             stroke="currentColor"
+//             strokeWidth="2"
+//             strokeLinecap="round"
+//             strokeLinejoin="round"
+//             className="lucide lucide-arrow-left"
+//           >
+//             <path d="m12 19-7-7 7-7" />
+//             <path d="M19 12H5" />
+//           </svg>
+//           Volver
+//         </button>
+//         <div className="flex flex-col lg:flex-row w-full gap-8">
+//           <div className="flex-grow flex flex-col w-full lg:w-3/4">
+//             <h1 className="text-2xl font-semibold text-gray-900 m-0 text-center lg:text-left mb-6">
+//               {currentView === "editar" ? "Actualizando" : "Creando"} Pedido
+//               para Mesa {infoPedido.mesa}
+//             </h1>
+//             <div className="relative w-full mb-4">
+//               <Search
+//                 className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+//                 size={20}
+//               />
 //               <input
 //                 type="text"
-//                 placeholder="Nuevo medio de pago"
-//                 value={nuevoMedio}
-//                 onChange={(e) => setNuevoMedio(e.target.value)}
-//                 className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500"
+//                 placeholder="Buscar productos por nombre..."
+//                 value={searchTerm}
+//                 onChange={(e) => setSearchTerm(e.target.value)}
+//                 className="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-orange-500 transition-all duration-200"
 //               />
-//               <label className="flex items-center gap-1 text-sm">
-//                 <input
-//                   type="checkbox"
-//                   checked={esEfectivo}
-//                   onChange={(e) => setEsEfectivo(e.target.checked)}
-//                 />
-//                 ¿Es efectivo?
-//               </label>
-//               <BotonRestaurante label="Agregar" onClick={agregarMedio} />
 //             </div>
-
-//             <ul className="space-y-2">
-//               {mediosDePago.map((medio) => (
-//                 <li
-//                   key={medio.id}
-//                   className="flex justify-between items-center bg-gray-50 px-4 py-3 rounded-lg"
+//             <nav className="flex items-center justify-start gap-2 my-2 overflow-x-auto whitespace-nowrap scrollbar-hide">
+//               {categorias.map((cat) => (
+//                 <button
+//                   key={cat.id}
+//                   className={`py-2 px-4 rounded-full text-sm font-semibold cursor-pointer transition-colors duration-200 ease-in-out flex-shrink-0 ${
+//                     activeCat === cat.nombre
+//                       ? "bg-orange-500 text-white shadow-md"
+//                       : "bg-white text-gray-700 border border-gray-300"
+//                   }`}
+//                   onClick={() => setActiveCat(cat.nombre)}
 //                 >
-//                   <div style={{ color: COLOR_TEXTO }}>
-//                     <span className="font-medium">{medio.nombre}</span>
-//                     {medio.es_efectivo && (
-//                       <span className="ml-2 text-xs text-green-600 font-semibold bg-green-100 px-2 py-1 rounded-full">
-//                         Efectivo
-//                       </span>
+//                   {cat.nombre}
+//                 </button>
+//               ))}
+//             </nav>
+//             <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+//               {filteredItems.map((item) => {
+//                 const isConfigurable = item.tipo === "configurable";
+//                 const itemPrecio = isConfigurable
+//                   ? item.precio_base
+//                   : item.precio;
+//                 const cantidadEnCarrito = findCantidad(item.id);
+//                 return (
+//                   <div
+//                     key={item.id}
+//                     className="
+//                                             border border-gray-200 rounded-xl p-4 bg-white shadow-md flex flex-col items-center text-center cursor-pointer transition-transform transform hover:scale-105 hover:shadow-lg
+//                                         "
+//                     onClick={() =>
+//                       handleCantidad(convertirAItemPedido(item), 1)
+//                     }
+//                   >
+//                     <h2 className="text-lg font-bold text-gray-800 mb-1">
+//                       {item.nombre}
+//                     </h2>
+//                     <div className="text-sm text-gray-600 mb-3">
+//                       Precio: ${Number(itemPrecio).toFixed(2)}
+//                     </div>
+//                     {isConfigurable ? (
+//                       <BotonRestaurante
+//                         label="Configurar"
+//                         onClick={(e) => {
+//                           e.stopPropagation();
+//                         }}
+//                       />
+//                     ) : (
+//                       <div className="flex items-center gap-2 my-2">
+//                         <button
+//                           className="w-8 h-8 flex items-center justify-center rounded-full bg-white text-gray-700 border border-gray-300 shadow-sm hover:bg-gray-100 transition-colors"
+//                           onClick={(e) => {
+//                             e.stopPropagation();
+//                             handleCantidad(convertirAItemPedido(item), -1);
+//                           }}
+//                         >
+//                           <Minus size={16} />
+//                         </button>
+//                         <div className="w-10 text-center font-semibold text-lg">
+//                           {cantidadEnCarrito}
+//                         </div>
+//                         <button
+//                           className="w-8 h-8 flex items-center justify-center rounded-full bg-orange-500 text-white shadow-sm hover:bg-orange-600 transition-colors"
+//                           onClick={(e) => {
+//                             e.stopPropagation();
+//                             handleCantidad(convertirAItemPedido(item), 1);
+//                           }}
+//                         >
+//                           <Plus size={16} />
+//                         </button>
+//                       </div>
+//                     )}
+//                     {(cantidadEnCarrito > 0 || isConfigurable) && (
+//                       <textarea
+//                         className="w-full border border-gray-300 rounded-lg p-2 text-sm resize-y mt-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+//                         placeholder="Nota (sin azúcar, etc.)"
+//                         value={findNota(item.id)}
+//                         onChange={(e) =>
+//                           handleNotaChange(item.id, e.target.value)
+//                         }
+//                       />
 //                     )}
 //                   </div>
-//                   <button
-//                     onClick={() => eliminarMedio(medio.id)}
-//                     className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-//                     title="Eliminar medio de pago"
+//                 );
+//               })}
+//             </section>
+//           </div>
+//           <div className="flex-shrink-0 w-full lg:w-1/4 bg-white rounded-2xl shadow-xl p-6 h-fit">
+//             <h2 className="text-xl font-semibold text-gray-800 mb-4">
+//               Resumen del Pedido
+//             </h2>
+//             <div className="space-y-4 max-h-[50vh] overflow-y-auto mb-4">
+//               {pedidoItems.length === 0 ? (
+//                 <div className="text-gray-500 text-center">
+//                   Agregue productos para ver el resumen.
+//                 </div>
+//               ) : (
+//                 pedidoItems.map((item, index) => (
+//                   <div
+//                     key={index}
+//                     className="flex justify-between items-center border-b border-gray-200 pb-2 last:border-0"
 //                   >
-//                     <Trash2 size={16} />
-//                   </button>
-//                 </li>
-//               ))}
-//             </ul>
-//           </div>
-//         </div>
-
-//         {/* Sección de configuración de impresoras */}
-//         <div className="bg-white p-6 rounded-xl shadow-sm">
-//           <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
-//             <Printer className="text-orange-500" size={24} />
-//             Configuración de Impresoras
-//           </h2>
-
-//           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-//             {/* Formulario de impresora */}
-//             <div className="border border-gray-200 rounded-lg p-4">
-//               <h3 className="text-lg font-medium mb-4">
-//                 {editandoImpresora
-//                   ? "Editar Impresora"
-//                   : "Agregar Nueva Impresora"}
-//               </h3>
-
-//               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-//                 <InputField
-//                   label="Nombre"
-//                   value={impresoraForm.nombre}
-//                   onChange={(e) =>
-//                     onImpresoraFormUpdate("nombre", e.target.value)
-//                   }
-//                   error={impresoraErrors.nombre}
-//                   placeholder="Ej: Impresora Cocina 1"
-//                 />
-
-//                 <InputField
-//                   label="Dirección IP"
-//                   value={impresoraForm.ip_address}
-//                   onChange={(e) =>
-//                     onImpresoraFormUpdate("ip_address", e.target.value)
-//                   }
-//                   error={impresoraErrors.ip_address}
-//                   placeholder="192.168.1.100"
-//                 />
-
-//                 <InputField
-//                   label="Puerto"
-//                   type="number"
-//                   value={impresoraForm.puerto}
-//                   onChange={(e) =>
-//                     onImpresoraFormUpdate("puerto", e.target.value)
-//                   }
-//                   error={impresoraErrors.puerto}
-//                   placeholder="9100"
-//                 />
-
-//                 <InputField
-//                   label="Tipo de Impresión"
-//                   type="select"
-//                   value={impresoraForm.tipo_impresion}
-//                   onChange={(e) =>
-//                     onImpresoraFormUpdate("tipo_impresion", e.target.value)
-//                   }
-//                   error={impresoraErrors.tipo_impresion}
-//                 />
-//               </div>
-
-//               <div className="flex items-center gap-2 mt-4 mb-4">
-//                 <input
-//                   type="checkbox"
-//                   id="activa"
-//                   checked={impresoraForm.activa}
-//                   onChange={(e) =>
-//                     onImpresoraFormUpdate("activa", e.target.checked)
-//                   }
-//                   className="w-4 h-4 text-orange-600 border-gray-300 rounded focus:ring-orange-500"
-//                 />
-//                 <label
-//                   htmlFor="activa"
-//                   className="text-sm font-medium text-gray-700"
-//                 >
-//                   Impresora activa
-//                 </label>
-//               </div>
-
-//               <div className="flex gap-2">
-//                 <BotonRestaurante
-//                   label={
-//                     editandoImpresora ? "Guardar Cambios" : "Agregar Impresora"
-//                   }
-//                   onClick={agregarOEditarImpresora}
-//                 />
-//                 {editandoImpresora && (
-//                   <BotonRestaurante
-//                     label="Cancelar"
-//                     onClick={cancelarEdicion}
-//                     variant="secondary"
-//                   />
-//                 )}
-//               </div>
-//             </div>
-
-//             {/* Lista de impresoras */}
-//             <div>
-//               <h3 className="text-lg font-medium mb-4">
-//                 Impresoras Configuradas
-//               </h3>
-//               <div className="space-y-3 max-h-96 overflow-y-auto">
-//                 {impresoras.length === 0 ? (
-//                   <p className="text-gray-500 text-center py-8">
-//                     No hay impresoras configuradas
-//                   </p>
-//                 ) : (
-//                   impresoras.map((impresora) => (
-//                     <div
-//                       key={impresora.id}
-//                       className={`p-4 rounded-lg border-2 transition-all ${
-//                         impresora.activa
-//                           ? "border-green-200 bg-green-50"
-//                           : "border-gray-200 bg-gray-50"
-//                       } ${
-//                         editandoImpresora === impresora.id
-//                           ? "ring-2 ring-orange-300"
-//                           : ""
-//                       }`}
-//                     >
-//                       <div className="flex justify-between items-start mb-2">
-//                         <div className="flex-1">
-//                           <h4 className="font-semibold text-gray-800 flex items-center gap-2">
-//                             {impresora.nombre}
-//                             <span
-//                               className={`px-2 py-1 text-xs font-medium rounded-full ${
-//                                 impresora.activa
-//                                   ? "bg-green-100 text-green-800"
-//                                   : "bg-red-100 text-red-800"
-//                               }`}
-//                             >
-//                               {impresora.activa ? "Activa" : "Inactiva"}
-//                             </span>
-//                           </h4>
-//                           <div className="text-sm text-gray-600 mt-1 space-y-1">
-//                             <p>
-//                               <strong>IP:</strong> {impresora.ip_address}
-//                             </p>
-//                             <p>
-//                               <strong>Puerto:</strong> {impresora.puerto}
-//                             </p>
-//                             <p>
-//                               <strong>Tipo:</strong>
-//                               <span className="ml-1 px-2 py-0.5 bg-blue-100 text-blue-800 text-xs rounded-full font-medium">
-//                                 {impresora.tipo_impresion}
-//                               </span>
-//                             </p>
-//                           </div>
-//                         </div>
-
-//                         <div className="flex gap-1 ml-4">
-//                           <Checkbox
-//                             checked={impresora.activa}
-//                             onChange={() => toggleImpresoraActiva(impresora.id)}
-//                           />
-
-//                           <button
-//                             onClick={() => editarImpresora(impresora)}
-//                             className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
-//                             title="Editar impresora"
-//                           >
-//                             <Edit3 size={16} />
-//                           </button>
-//                           <button
-//                             onClick={() => eliminarImpresora(impresora.id)}
-//                             className="p-2 text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-//                             title="Eliminar impresora"
-//                           >
-//                             <Trash2 size={16} />
-//                           </button>
-//                         </div>
-//                       </div>
+//                     <div>
+//                       <h3 className="text-lg font-bold text-gray-800">
+//                         {item.nombre}
+//                       </h3>
+//                       <p className="text-sm text-gray-600">
+//                         Cantidad: {item.cantidad}
+//                       </p>
 //                     </div>
-//                   ))
-//                 )}
-//               </div>
+//                     <div className="font-semibold text-gray-900">
+//                       ${(item.precio * item.cantidad).toFixed(2)}
+//                     </div>
+//                   </div>
+//                 ))
+//               )}
 //             </div>
+//             <textarea
+//               className="w-full border text-gray-500 rounded-lg p-3 text-sm resize-y mt-2 mb-4 focus:outline-none focus:ring-2 focus:ring-orange-500"
+//               placeholder="Notas generales del pedido (ej: mesa 5 sin queso, etc.)"
+//               value={infoPedido.notas}
+//               onChange={(e) =>
+//                 setInfoPedido({ ...infoPedido, notas: e.target.value })
+//               }
+//             />
+//             <BotonRestaurante
+//               label={
+//                 currentView === "editar" ? "Guardar Cambios" : `Generar Pedido`
+//               }
+//               onClick={handleGenerarPedido}
+//               className="mt-4 w-full"
+//             />
+//             {currentView === "editar" && (
+//               <BotonRestaurante
+//                 label="Transferir a otra Mesa"
+//                 onClick={() => setShowTransferModal(true)}
+//                 className="mt-2 w-full bg-orange-500 hover:bg-orange-600"
+//               />
+//             )}
 //           </div>
 //         </div>
-
-//         {/* Botón de guardar configuración general */}
-//         <div className="flex justify-end">
-//           <BotonRestaurante
-//             label="Guardar Configuración"
-//             onClick={handleSubmit}
+//         {currentView === "editar" && (
+//           <TransferirMesaModal
+//             show={showTransferModal}
+//             onClose={() => setShowTransferModal(false)}
+//             mesasLibres={mesasLibres}
+//             onTransfer={handleTransfer}
 //           />
-//         </div>
+//         )}
 //       </div>
-//     </div>
-//   );
+//     );
+//   }
 // }

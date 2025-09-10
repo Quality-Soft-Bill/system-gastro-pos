@@ -123,6 +123,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       // console.log("CRUDO  CRUDO: ", responseData);
       if (!res.ok) throw new Error(responseData.message);
       const pedidosFormateados = formatearPedidos(responseData.data);
+
       // const pedidosFiltrados = pedidosFormateados.filter(
       //   (pedido) =>
       //     pedido.estado.toUpperCase() !== "PAGADO" &&
@@ -208,10 +209,12 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         body: JSON.stringify(payload),
       });
       const responseData = await res.json();
+      console.log("Raw ", responseData);
       if (!res.ok) throw new Error(responseData.message);
       toast.success(responseData.message);
       const pedidoId = responseData.data.id;
-      await get().traerPedidos();
+      const response = await get().imprimirComanda(pedidoId);
+
       set({ loading: false });
       return true;
     } catch (error: any) {

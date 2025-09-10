@@ -674,6 +674,8 @@ export default function EditarPedido({
         </div>
       </div>
       <footer className="fixed bottom-0 left-0 right-0 p-6 bg-white shadow-lg flex justify-between items-center z-10">
+        <BotonRestaurante label="Cancelar" onClick={() => router.back()} />
+
         <div className="text-xl font-semibold text-gray-900">
           TOTAL: ${total.toFixed(2)}
         </div>
