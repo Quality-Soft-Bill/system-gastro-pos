@@ -42,7 +42,8 @@ export default function Pedidos() {
     pedidosPendientes,
     traerPedidoPorId,
   } = usePedidosStore();
-  const imprimirComanda = usePedidosStore((state) => state.imprimirComanda);
+
+  const { imprimirComanda, loading: loadingComanda } = usePedidosStore();
   const [cancelarOpen, setCancelarOpen] = useState<boolean>(false);
   const [openCaja, setOpenCaja] = useState<boolean>(false);
   const [cierreDeCajaAbierto, setCierreDeCajaAbierto] =
@@ -669,7 +670,8 @@ export default function Pedidos() {
           isOpen={cierreDeCajaAbierto}
         />
       </div>
-      {loading || (loadingCaja && <Spinner />)}
+      {loadingComanda && <Spinner />}
+      {loading || loadingCaja || (loadingComanda && <Spinner />)}
     </div>
   );
 }

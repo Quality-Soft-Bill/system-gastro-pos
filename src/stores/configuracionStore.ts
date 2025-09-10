@@ -8,6 +8,11 @@ export type IMediosDePago = {
   es_efectivo: boolean;
   nombre: string;
 };
+export type ListaMediosDePago = {
+  id: string;
+  es_efectivo: boolean;
+  nombre: string;
+};
 
 export type IConfiguracionPedidos = {
   limite_cancelacion_preparacion_minutos: number;
@@ -17,7 +22,7 @@ export type IConfiguracionPedidos = {
 
 type ConfiguracionState = {
   loading: boolean;
-  mediosDePago: IMediosDePago[];
+  mediosDePago: ListaMediosDePago[];
   configuracionPedidos: IConfiguracionPedidos | null;
   traerMediosDePago: () => Promise<void>;
   eliminarMedioDePago: (id: string) => Promise<void>;
@@ -51,6 +56,7 @@ export const useConfiguracionStore = create<ConfiguracionState>((set, get) => ({
       if (!res.ok) {
         throw new Error(data.message);
       }
+
       set({
         mediosDePago: data.data,
         loading: false,
