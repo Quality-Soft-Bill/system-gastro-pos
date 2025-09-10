@@ -3,7 +3,12 @@ import { FONDO, FONDO_COMPONENTES, ORANGE } from "../../styles/colors";
 import { useCallback, useEffect, useState } from "react";
 import FormCancelacion from "../../features/listaDePedidos/FormCancelacion";
 import { useConfirm } from "../../components/feedback/confirmModal";
-import { RefreshCcw } from "lucide-react";
+import {
+  ArrowDownCircle,
+  ArrowUpCircle,
+  CircleDollarSign,
+  RefreshCcw,
+} from "lucide-react";
 import Spinner from "@/components/feedback/Spinner";
 import { conectarSocket } from "../../helpers/socket";
 import { PlayCircle, Lock } from "lucide-react";
@@ -25,6 +30,8 @@ import {
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { IItemsPedidos, IPedidos } from "@/types/models";
+import { BiMoney } from "react-icons/bi";
+import FormExtraMoney from "@/features/listaDePedidos/FormIngresosEgresosExtra";
 export default function Pedidos() {
   const router = useRouter();
   const confirm = useConfirm();
@@ -49,6 +56,9 @@ export default function Pedidos() {
   const [cierreDeCajaAbierto, setCierreDeCajaAbierto] =
     useState<boolean>(false);
   const [idCancelar, setIdCancelar] = useState<string>("");
+  const [gastosEIngresosOpen, setGastosEIngresosOpen] =
+    useState<boolean>(false);
+
   const [pedidosGuardados, setPedidosGuardados] = useState<any[]>([]);
   const { user, isAuthenticated, logout } = useAuthStore();
   const formatearPedidos = useCallback(
@@ -247,6 +257,18 @@ export default function Pedidos() {
               onClick={handleBotonCajaClick}
               color={cajaActiva ? "green" : "red"}
             />
+
+            <span
+              data-tooltip-id="tooltip"
+              data-tooltip-content="Gastos e Ingresos Extra"
+            >
+              <CircleDollarSign
+                onClick={() => setGastosEIngresosOpen(true)}
+                style={{ cursor: "pointer", color: "#666" }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = "#28a745")}
+                onMouseLeave={(e) => (e.currentTarget.style.color = "#666")}
+              />
+            </span>
 
             <BotonRestaurante
               label="Agregar Pedido"
@@ -668,6 +690,10 @@ export default function Pedidos() {
           onClose={() => setCierreDeCajaAbierto(false)}
           onSave={(e) => handleCierreDeCaja(e)}
           isOpen={cierreDeCajaAbierto}
+        />
+        <FormExtraMoney
+          onClose={() => setGastosEIngresosOpen(false)}
+          isOpen={gastosEIngresosOpen}
         />
       </div>
       {loadingComanda && <Spinner />}
