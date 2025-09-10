@@ -119,6 +119,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         },
       });
       const responseData = await res.json();
+      // console.log("CRUDO  CRUDO: ", responseData);
       if (!res.ok) throw new Error(responseData.message);
       const pedidosFormateados = formatearPedidos(responseData.data);
       const pedidosFiltrados = pedidosFormateados.filter(
