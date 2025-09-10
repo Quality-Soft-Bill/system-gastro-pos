@@ -18,6 +18,7 @@ import { IPedidos } from "@/types/models";
 import { ListaItems } from "@/features/pagar/ListaDeItems";
 import { formatearNumero } from "@/features/pagar/ListaDeItems";
 import { usePedidosStore } from "@/stores/pedidosStore";
+import InputField from "@/components/ui/InputField";
 
 const formatearPedidoCompleto = (pedido: any): IPedidos => {
   return {
@@ -71,7 +72,7 @@ export default function DivisionCuentas() {
   const [pedido, setPedido] = useState<IPedidos>();
   const [active, setActive] = useState<number>(0);
   const [moneyCount, setMoneyCount] = useState<number>(2);
-  const [descuento, _setDescuento] = useState<number>(0);
+  const [descuento, setDescuento] = useState<number>(0);
   const [divisiones, setDivisiones] = useState<Division[]>([]);
   const [errors, setErrors] = useState<DivisionErrors[]>([]);
   const [locked, setLocked] = useState(false);
@@ -118,17 +119,6 @@ export default function DivisionCuentas() {
   useEffect(() => {
     traerPedidoParaPagar();
   }, []);
-
-  // useEffect(() => {
-  //   if (!pedidoPorPagar || !pedidoPorPagar.pedidoItems) {
-  //     toast.error("Error: No se recibió un pedido válido.");
-  //     router.push("/cajero");
-  //     return;
-  //   }
-
-  //   // Si necesitas transformar los items, hazlo aquí
-  //   setPedido(pedidoPorPagar);
-  // }, [pedidoPorPagar, router]);
 
   useEffect(() => {
     setErrors([]);
@@ -707,16 +697,17 @@ export default function DivisionCuentas() {
             </div>
           </div>
         )}
-        <div
-          style={{
-            display: "flex",
-          }}
-        >
-          <div
-            style={{
-              display: "flex",
-            }}
-          >
+        <div className="flex">
+          <div className="w-[80%]">
+            <InputField
+              label="Descuento %"
+              onChange={(e) =>
+                setDescuento(Math.min(100, Math.max(0, Number(e.target.value))))
+              }
+              value={descuento}
+            />
+          </div>
+          <div className="mt-8 ml-auto">
             {active !== 0 && mode && (
               <div
                 style={{
