@@ -13,13 +13,14 @@
 //   UtensilsCrossed,
 // } from "lucide-react";
 // import { useMesasStore, IMesasLibres } from "@/stores/mesasStore";
-// import { usePedidosStore } from "@/stores/pedidosStore";
+// import { usePedidosStore } from "@/stores/pesdidosStore";ssss
 // import {
 //   useProductosStore,
 //   IProductoConfigurableCompleto,
 //   Producto,
 // } from "@/stores/productosStore";
 // import { IPedidos, EstadoPedido } from "@/types/models";
+
 // import BotonRestaurante from "@/components/ui/Boton";
 // import Spinner from "@/components/feedback/Spinner";
 // import { FONDO } from "@/styles/colors";
