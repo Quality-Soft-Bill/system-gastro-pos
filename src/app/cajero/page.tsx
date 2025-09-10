@@ -35,8 +35,13 @@ export default function Pedidos() {
     aperturaDeCaja,
     loading: loadingCaja,
   } = useCajaStore();
-  const { traerPedidos, pedidos, loading, pedidosPendientes } =
-    usePedidosStore();
+  const {
+    traerPedidos,
+    pedidos,
+    loading,
+    pedidosPendientes,
+    traerPedidoPorId,
+  } = usePedidosStore();
   const imprimirComanda = usePedidosStore((state) => state.imprimirComanda);
   const [cancelarOpen, setCancelarOpen] = useState<boolean>(false);
   const [openCaja, setOpenCaja] = useState<boolean>(false);
@@ -545,18 +550,12 @@ export default function Pedidos() {
                           router.push("/cajero/editar/" + pedido.id);
                         }}
                       />
-                      {/* <BotonRestaurante
-                                                label="Pagar"
-                                                onClick={() => {
-                                                    router.push('/cajero/pagar?pedidoId=' + pedido.id)
-                                                }}
-                                            /> */}
 
                       <BotonRestaurante
                         label="Pagar"
                         onClick={() => {
-                          const { cajaActiva } = useCajaStore.getState();
                           if (cajaActiva) {
+                            console.log("le llevamossss");
                             router.push("/cajero/pagar?pedidoId=" + pedido.id);
                           } else {
                             toast.error(

@@ -33,10 +33,12 @@ const ALL_DENOMINATIONS = [...BILL_DENOMINATIONS, ...COIN_DENOMINATIONS];
 export default function Cambio() {
   const router = useRouter();
   const searchParams = useSearchParams();
-
+  const propina = searchParams.get("propina");
+  const parsedPropina = Number(propina);
   const locationState = useMemo(() => {
     const pedidoId = searchParams.get("pedidoId") ?? "";
     const total = searchParams.get("total");
+
     const idx = searchParams.get("idx");
     return {
       pedidoId: pedidoId,
@@ -151,7 +153,7 @@ export default function Cambio() {
         pedidoId,
         idx,
         division: divisionFinal,
-        total,
+        total: total - parsedPropina,
         esEfectivo: true,
         denominacionesEfectivo: declarar ? counts : undefined,
       });

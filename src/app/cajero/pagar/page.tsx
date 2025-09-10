@@ -19,6 +19,33 @@ import { ListaItems } from "@/features/pagar/ListaDeItems";
 import { formatearNumero } from "@/features/pagar/ListaDeItems";
 import { usePedidosStore } from "@/stores/pedidosStore";
 
+const formatearPedidoCompleto = (pedido: any): IPedidos => {
+  return {
+    id: pedido.id,
+    mesa_id: pedido.mesa?.id || "",
+    mesa_numero: pedido.mesa?.numero || "",
+    usuario_domiciliario_id: pedido.usuario_domiciliario_id || "",
+    estado: pedido.estado,
+    tipo_pedido: pedido.tipo_pedido,
+    cliente_nombre: pedido.cliente_nombre || "",
+    cliente_telefono: pedido.cliente_telefono || "",
+    cliente_direccion: pedido.cliente_direccion || "",
+    total_estimado: parseFloat(pedido.total_estimado),
+    descuentos_aplicados: pedido.descuentos_aplicados,
+    notas: pedido.notas || "",
+    pedidoItems: (pedido.pedidoItems || []).map((item: any) => ({
+      id: item.id,
+      nombre: item.producto?.nombre || "Producto Desconocido", // mejor si tomás del producto
+      cantidad: item.cantidad,
+      precio: parseFloat(item.precio_unitario_al_momento_venta || "0"),
+      notas: item.notas_item || "",
+    })),
+    created_at: new Date(pedido.created_at),
+    codigo_pedido: pedido.codigo_pedido,
+    numero_secuencial_diario: pedido.numero_secuencial_diario,
+  };
+};
+
 export type DivisionMode = "PRODUCTS" | "MONEY" | undefined;
 
 const TOLERANCE_PESOS = 100;
@@ -33,11 +60,14 @@ interface PedidoItem {
 export default function DivisionCuentas() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { pedidos } = usePedidosStore();
+  const { traerPedidoPorId, loading } = usePedidosStore();
   const pedidoId = searchParams.get("pedidoId");
-  const pedidoPorPagar: IPedidos | undefined = pedidos.find(
-    (p) => p.id === pedidoId
-  );
+
+  // const pedidoPorPagar: IPedidos | undefined = pedidos.find(
+  //   (p) => p.id === pedidoId
+  // );
+  const [pedidoPorPagar, setPedidoPorPagar] = useState<IPedidos | null>(null);
+
   const [pedido, setPedido] = useState<IPedidos>();
   const [active, setActive] = useState<number>(0);
   const [moneyCount, setMoneyCount] = useState<number>(2);
@@ -76,16 +106,29 @@ export default function DivisionCuentas() {
 
   const subtotal = totalPedido;
 
+  const traerPedidoParaPagar = async () => {
+    if (!pedidoId) return;
+    const pedido = await traerPedidoPorId(pedidoId);
+    console.log("El pedido que llegaaa al fronntttt: ", pedido);
+    if (!pedido) return;
+    const formateado = formatearPedidoCompleto(pedido);
+    setPedidoPorPagar(formateado);
+    setPedido(formateado);
+  };
   useEffect(() => {
-    if (!pedidoPorPagar || !pedidoPorPagar.pedidoItems) {
-      toast.error("Error: No se recibió un pedido válido.");
-      router.push("/cajero");
-      return;
-    }
+    traerPedidoParaPagar();
+  }, []);
 
-    // Si necesitas transformar los items, hazlo aquí
-    setPedido(pedidoPorPagar);
-  }, [pedidoPorPagar, router]);
+  // useEffect(() => {
+  //   if (!pedidoPorPagar || !pedidoPorPagar.pedidoItems) {
+  //     toast.error("Error: No se recibió un pedido válido.");
+  //     router.push("/cajero");
+  //     return;
+  //   }
+
+  //   // Si necesitas transformar los items, hazlo aquí
+  //   setPedido(pedidoPorPagar);
+  // }, [pedidoPorPagar, router]);
 
   useEffect(() => {
     setErrors([]);
@@ -294,70 +337,6 @@ export default function DivisionCuentas() {
       (e) => !e.name && !e.docType && !e.cedula && !e.correo
     );
   };
-
-  // const handleProcess = async () => {
-  //     if (!pedidoPorPagar?.id) {
-  //         toast.error("No se encontró el ID del pedido.");
-  //         return;
-  //     }
-
-  //     if (active === 0) {
-  //         if (!validateSingle()) return;
-
-  //         const data = {
-  //             pedido_id: pedidoPorPagar.id,
-  //             propina: tipAmount,
-  //             descuento,
-  //             monto_a_pagar: totalWithTip,
-  //             tipo_documento: singleDivision.docType,
-  //             numero_documento: singleDivision.cedula,
-  //             pagada: false,
-  //             nombre_completo: singleDivision.name,
-  //             correo_electronico: singleDivision.correo
-  //         };
-  //         localStorage.setItem(`respaldo_unico_${pedidoPorPagar.id}`, JSON.stringify(data));
-  //     } else {
-  //         if (!validateAll() || !validateItemDistribution()) return;
-
-  //         const pagos = divisiones.map((d) => {
-  //             const base =
-  //                 d.mode === 'MONEY' && d.customAmount != null
-  //                     ? d.customAmount
-  //                     : d.items.reduce((s, it) => s + it.cantidad * it.precio, 0);
-
-  //             const baseConDescuento = base * (1 - descuento / 100);
-  //             const { tipAmount, totalWithTip } = calculateTip(
-  //                 baseConDescuento,
-  //                 d.tipPercent ?? 0,
-  //                 d.tipEnabled ?? false
-  //             );
-
-  //             if (totalWithTip <= 0) {
-  //                 toast.error('No puedes continuar, hay tarjetas sin monto a pagar asignado.');
-  //                 return null;
-  //             }
-
-  //             return {
-  //                 monto_a_pagar: totalWithTip,
-  //                 tipo_documento: d.docType || '',
-  //                 propina: tipAmount.toFixed(2),
-  //                 pagada: false,
-  //                 numero_documento: d.cedula || '',
-  //                 nombre_completo: d.name || '',
-  //                 correo_electronico: d.correo || '',
-  //             };
-  //         }).filter(Boolean);
-
-  //         const data = {
-  //             pedido_id: pedidoPorPagar.id,
-  //             descuento,
-  //             pagos
-  //         };
-
-  //         localStorage.setItem(`respaldo_dividido_${pedidoPorPagar.id}`, JSON.stringify(data));
-  //     }
-  //     router.push(`/cajero/tarjetas?pedidoId=${pedidoPorPagar.id}`);
-  // };
   const handleProcess = async () => {
     if (!pedidoPorPagar?.id) {
       toast.error("No se encontró el ID del pedido.");
@@ -515,7 +494,7 @@ export default function DivisionCuentas() {
         >
           <ArrowLeft
             size={24}
-            onClick={() => router.push("/pedidos")}
+            onClick={() => router.push("/cajero")}
             style={{ cursor: "pointer", stroke: ORANGE }}
           />
           <h1
