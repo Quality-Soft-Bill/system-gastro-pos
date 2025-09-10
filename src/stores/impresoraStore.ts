@@ -15,6 +15,7 @@ type ImpresoraState = {
     id: number | string
   ) => Promise<void>;
   eliminarImpresora: (id: number | string) => Promise<void>;
+  // imprimirComanda: (pedidoId: string) => Promise<void>;
 };
 
 export const useImpresoraStore = create<ImpresoraState>((set, get) => ({
@@ -143,4 +144,31 @@ export const useImpresoraStore = create<ImpresoraState>((set, get) => ({
       set({ loading: false });
     }
   },
+
+  // imprimirComanda: async (pedidoId) => {
+  //   set({ loading: true });
+  //   const token = useAuthStore.getState().token;
+
+  //   try {
+  //     const res = await fetch(`${RUTA}/impresoras/comanda/${pedidoId}/enviar`, {
+  //       method: "POST",
+  //       headers: {
+  //         "Content-Type": "application/json",
+  //         Authorization: `Bearer ${token}`,
+  //       },
+  //     });
+
+  //     const responseData = await handleApiResponse({
+  //       backResponse: res,
+  //       mensajeDeFallo: "No se pudo eliminar la impresora",
+  //       debugg: true,
+  //     });
+  //     toast.success("Comanda enviada exitosamente");
+  //   } catch (error: any) {
+  //     console.error(error);
+  //     toast.error(error.message || "Error al eliminar impresora");
+  //   } finally {
+  //     set({ loading: false });
+  //   }
+  // },
 }));
