@@ -614,7 +614,7 @@ export default function CreacionDePedidos() {
                             >
                               <Minus size={16} />
                             </button>
-                            <div className="w-10 text-center font-semibold text-lg">
+                            <div className="w-10 text-center font-semibold text-lg text-gray-700">
                               {cantidadEnCarrito}
                             </div>
                             <button

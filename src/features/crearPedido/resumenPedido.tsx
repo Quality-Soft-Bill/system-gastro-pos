@@ -68,7 +68,7 @@ export function ResumenPedido({
                 placeholder="Agregar nota..."
                 value={item.nota}
                 onChange={(e) => handleNotaChange(item.id, e.target.value)}
-                className="mt-3 w-full border border-gray-200 h-10 rounded-lg p-2 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-orange-400 shadow-sm"
+                className="mt-3 w-full border border-gray-200 h-10 rounded-lg text-gray-700 p-2 text-sm resize-y focus:outline-none focus:ring-2 focus:ring-orange-400 shadow-sm"
               />
             </div>
           ))}

@@ -14,6 +14,7 @@ import { FONDO } from "@/styles/colors";
 import { toast } from "react-hot-toast";
 import { useAuthStore } from "@/stores/authStore";
 import { conectarSocket } from "@/helpers/socket";
+import BotonRestaurante from "@/components/ui/Boton";
 
 export interface CrearPedidoItem {
   id: string;
@@ -185,19 +186,28 @@ export default function MeseroDashboard() {
         <h2 className="text-xl font-semibold text-gray-800 mb-4">
           Mesas del Restaurante
         </h2>
-        <div className="relative w-full mb-4">
-          <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-            size={20}
-          />
-          <input
-            type="text"
-            placeholder="Buscar mesa por nombre..."
-            value={searchMesaTerm}
-            onChange={(e) => setSearchMesaTerm(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 bg-gray-50 text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all duration-200"
+        <div className="flex items-center gap-2 w-full mb-10">
+          <div className="relative flex-1">
+            <Search
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+              size={20}
+            />
+            <input
+              type="text"
+              placeholder="Buscar mesa por nombre..."
+              value={searchMesaTerm}
+              onChange={(e) => setSearchMesaTerm(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 rounded-full border border-gray-300 bg-gray-50 text-gray-700 focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all duration-200"
+            />
+          </div>
+
+          <BotonRestaurante
+            label="Crear pedido"
+            onClick={() => router.push("/cajero/crear_pedido")}
+            className="ml-auto"
           />
         </div>
+
         {mesasConEstado.length === 0 ? (
           <div className="text-center text-gray-500 p-4">
             <p>No hay mesas registradas.</p>
@@ -324,27 +334,26 @@ export default function MeseroDashboard() {
                         ? "border-orange-500 shadow-[0_4px_15px_rgba(0,0,0,0.08)]"
                         : "border-gray-300 shadow-[0_4px_15px_rgba(0,0,0,0.08)]"
                     } hover:translate-y-[-4px] hover:shadow-[0_12px_30px_rgba(0,0,0,0.12)]`}
-                    // onClick={() => setPedidoSeleccionado(pedido)}
                   >
                     {/* Botón imprimir */}
-                    <button
+                    <div
+                      className="absolute top-2 right-2 p-2 rounded-full bg-white text-gray-400 hover:bg-gray-400 transition-colors hover:text-white"
                       onClick={(e) => {
                         e.stopPropagation();
                         imprimirComanda(pedido.id);
                       }}
-                      className="absolute top-2 right-2 p-0 text-gray-500 hover:text-orange-500 transition-colors"
-                      aria-label="Imprimir comanda"
+                      title="Imprimir comanda"
                     >
                       <svg
                         xmlns="http://www.w3.org/2000/svg"
-                        width="24"
-                        height="24"
+                        width="20"
+                        height="20"
                         viewBox="0 0 24 24"
                         fill="currentColor"
                       >
                         <path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z" />
                       </svg>
-                    </button>
+                    </div>
 
                     {/* Título de mesa / pedido */}
                     <h3 className="text-lg font-semibold text-gray-900 mb-2">
@@ -376,7 +385,7 @@ export default function MeseroDashboard() {
                       {pedido.pedidoItems.map((item, idx) => (
                         <div
                           key={idx}
-                          className="flex justify-between items-start flex-wrap text-sm border-b border-gray-200 pb-1 mb-1"
+                          className="flex justify-between items-start flex-wrap text-sm border-b border-gray-200  text-gray-700 pb-1 mb-1"
                         >
                           <span>{item.nombre}</span>
                           <span className="font-semibold">
@@ -397,7 +406,7 @@ export default function MeseroDashboard() {
                     </div>
 
                     {/* Botones */}
-                    <div className="flex flex-wrap justify-between items-center gap-2 mt-3">
+                    <div className="flex flex-wrap  items-center gap-2 mt-3 justify-center">
                       {pedido.estado === "LISTO_PARA_ENTREGAR" ? (
                         <button
                           className="px-3 py-1 rounded bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition-colors"
@@ -410,7 +419,7 @@ export default function MeseroDashboard() {
                         </button>
                       ) : (
                         <button
-                          className="px-3 py-1 rounded bg-orange-100 text-orange-600 text-sm font-medium hover:bg-orange-200 transition-colors"
+                          className="px-3 py-1 rounded-full bg-orange-100 text-orange-600 text-sm font-medium hover:bg-orange-200 transition-colors w-40"
                           onClick={(e) => {
                             e.stopPropagation();
                             router.push(`/cajero/editar/${pedido.id}`);

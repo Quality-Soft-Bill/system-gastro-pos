@@ -11,7 +11,7 @@ type PedidosState = {
   pedidosTotal: number;
   pedidosPendientes: any[];
   traerPedidos: () => Promise<void>;
-  traerPedidoPorId: (id: string) => Promise<IPedidos | null>;
+  traerPedidoPorId: (id: string) => Promise<any | null>;
   crearPedido: (data: IFormPedidos) => Promise<boolean>;
   actualizarPedido: (data: IFormPedidos) => Promise<void>;
   cambiarEstadoPedido: (id: string, estado: string) => Promise<boolean>;
@@ -262,6 +262,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         },
       });
       const responseData = await res.json();
+      console.log("RAW", responseData);
       if (!res.ok)
         throw new Error(responseData.message || "Pedido no encontrado.");
       const pedidoCompleto = responseData.data;
