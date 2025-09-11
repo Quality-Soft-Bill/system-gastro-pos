@@ -4,7 +4,10 @@ import "./globals.css";
 import TopBar from "@/components/layout/TopBar";
 import { Toaster } from "react-hot-toast";
 import { COLOR_ERROR, FONDO_COMPONENTES, ORANGE } from "@/styles/colors";
-import { ConfirmProvider } from "@/components/feedback/confirmModal";
+import {
+  ConfirmProvider,
+  useConfirm,
+} from "@/components/feedback/confirmModal";
 import AuthInitializer from "@/components/auth/AuthInitializer";
 import ScrollToTopOnRouteChange from "@/helpers/ScrollToTop";
 import RouteLoader from "@/components/feedback/RouteLoader";

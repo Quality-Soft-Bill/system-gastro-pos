@@ -25,6 +25,8 @@ import Spinner from "@/components/feedback/Spinner";
 import { FONDO, ORANGE } from "@/styles/colors";
 import ModalConfigurable from "@/components/modals/ModalConfigurable";
 import { IPedidos, Mesa } from "@/types/models";
+import { useAuthStore } from "@/stores/authStore";
+import TransferirMesaModal from "@/components/modals/TransferirMesaModal";
 interface PedidoItem {
   id: string;
   uniqueId: string;
@@ -102,19 +104,24 @@ export default function EditarPedido({
 }) {
   const { pedidoId } = use(params);
   const router = useRouter();
+  const { user } = useAuthStore();
   const { traerCategorias, categorias, traerProductos, productos, loading } =
     useProductosStore();
+  const [nombreMesa, setNombreMesa] = useState<string>("");
+
   const { traerProductoConfigurable } = useProductosStore();
   const {
     traerPedidoPorId,
     actualizarPedido,
     loading: loadingPedidos,
+    transferirMesa,
   } = usePedidosStore();
   const { traerMesasLibres, mesasLibres, fetchMesaById } = useMesasStore();
   const [pedidoItems, setPedidoItems] = useState<PedidoItem[]>([]);
   const [total, setTotal] = useState(0);
   const [readyCount, setReadyCount] = useState(0);
   const [activeCat, setActiveCat] = useState("");
+  const [showTransferModal, setShowTransferModal] = useState(false);
   const [infoPedido, setInfoPedido] = useState<IFormPedidos>({
     origen: "",
     telefono: "",
@@ -137,20 +144,19 @@ export default function EditarPedido({
   const [productoConfigurable, setProductoConfigurable] =
     useState<IProductoConfigurableCompleto | null>(null);
   const [loadingInitialData, setLoadingInitialData] = useState(true);
-  const [searchMesaTerm, setSearchMesaTerm] = useState("");
   const [mesaDelPedido, setMesaDelPedido] = useState<Mesa | null>(null);
-  const handleSearchMesaChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setSearchMesaTerm(e.target.value);
-  };
+
   useEffect(() => {
     traerCategorias();
     traerProductos();
   }, [traerCategorias, traerProductos]);
+
   useEffect(() => {
     if (categorias.length > 0 && !activeCat) {
       setActiveCat(categorias[0].nombre);
     }
   }, [categorias, activeCat]);
+
   useEffect(() => {
     const totalCount = pedidoItems.reduce(
       (acc, cur) => acc + cur.cantidad * cur.precio,
@@ -159,17 +165,17 @@ export default function EditarPedido({
     setTotal(totalCount);
     setReadyCount(pedidoItems.length);
   }, [pedidoItems]);
+
   useEffect(() => {
     const fetchPedidoData = async () => {
       if (pedidoId && productos.length > 0) {
         setLoadingInitialData(true);
         try {
-          const pedido: IPedidos | null = await traerPedidoPorId?.(pedidoId);
+          const pedido = await traerPedidoPorId(pedidoId);
           if (!pedido) {
             toast.error(
               "No se pudo cargar el pedido. Por favor, intente de nuevo."
             );
-            router.push("/cajero/pedidos");
             return;
           }
           if (pedido.mesa_id) {
@@ -190,6 +196,9 @@ export default function EditarPedido({
             idOrdenExterna: pedido.idOrdenExterna || "",
             mesa: pedido.mesa_id || "",
           });
+          if (pedido?.mesa?.numero) {
+            setNombreMesa(pedido.mesa.numero);
+          }
           const items = pedido.pedidoItems.map((item: any) => {
             const tipo: "simple" | "configurable" =
               item.producto_configurable_id ? "configurable" : "simple";
@@ -217,7 +226,7 @@ export default function EditarPedido({
           toast.error(
             "Hubo un error al cargar el pedido. Intente de nuevo más tarde."
           );
-          router.push("/cajero/pedidos");
+          // router.push("/cajero/pedidos");
         } finally {
           setLoadingInitialData(false);
         }
@@ -342,11 +351,29 @@ export default function EditarPedido({
       id: pedidoId,
     };
     actualizarPedido(pedido);
-    router.push("/cajero");
+    volver();
   };
-  const handleCancel = () => {
-    router.back();
+
+  const volver = () => {
+    if (user?.rol === "MESERO") {
+      router.push("/mesero");
+    } else {
+      router.push("/cajero");
+    }
   };
+
+  const handleTransfer = async (newMesaId: string) => {
+    if (!pedidoId) {
+      toast.error("No se pudo transferir el pedido. ID no encontrado.");
+      return;
+    }
+    const success = await transferirMesa(pedidoId, newMesaId);
+    if (success) {
+      setShowTransferModal(false);
+      volver();
+    }
+  };
+
   const filteredItems = useMemo(() => {
     if (searchTerm) {
       return productos.filter((item) =>
@@ -357,6 +384,7 @@ export default function EditarPedido({
       (it) => "categoria" in it && it.categoria === activeCat
     );
   }, [productos, activeCat, searchTerm]);
+
   const mesasADesplegar = useMemo(() => {
     const mesas = [...mesasLibres];
     if (mesaDelPedido) {
@@ -375,11 +403,13 @@ export default function EditarPedido({
   }, [mesasLibres, mesaDelPedido]);
   const findCantidad = (id: string) =>
     pedidoItems.find((p) => p.id === id)?.cantidad || 0;
-  const findNota = (id: string) =>
-    pedidoItems.find((p) => p.id === id)?.nota || "";
+  const findNota = (uniqueId: string) =>
+    pedidoItems.find((p) => p.uniqueId === uniqueId)?.nota || "";
+
   const origenParaMostrar = tiposDeOrigen.find(
     (o) => o.id === infoPedido.origen
   );
+
   if (loading || loadingPedidos || loadingInitialData) {
     return <Spinner />;
   }
@@ -392,7 +422,13 @@ export default function EditarPedido({
         <div className="flex-shrink-0 flex flex-col items-center lg:w-1/4">
           <h1 className="text-2xl font-semibold text-gray-900 m-0 text-center lg:text-left">
             Actualizando Pedido
+            {infoPedido.origen === "MESA" && mesaDelPedido && (
+              <div className="mt-2 text-lg font-bold text-orange-500">
+                {nombreMesa}
+              </div>
+            )}
           </h1>
+
           {origenParaMostrar && (
             <div className="flex flex-col gap-4 w-full max-w-xs mt-6">
               <button
@@ -414,6 +450,14 @@ export default function EditarPedido({
                   {origenParaMostrar.nombre}
                 </h2>
               </button>
+            </div>
+          )}
+          {infoPedido.origen === "MESA" && (
+            <div className="mt-6">
+              <BotonRestaurante
+                label="Transferir a otra Mesa"
+                onClick={() => setShowTransferModal(true)}
+              />
             </div>
           )}
           <div className="mt-8 p-4 bg-white rounded-xl shadow-lg w-full max-w-xs overflow-y-auto">
@@ -448,7 +492,7 @@ export default function EditarPedido({
                         >
                           <Minus size={16} />
                         </button>
-                        <span className="text-sm font-semibold">
+                        <span className="text-sm font-semibold text-gray-700">
                           {item.cantidad}
                         </span>
                         <button
@@ -534,27 +578,28 @@ export default function EditarPedido({
                     </div>
                   ) : (
                     <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4">
-                      {mesasADesplegar.map((mesa) => (
-                        <button
-                          key={mesa.id}
-                          className={`
+                      {infoPedido.origen !== "MESA" &&
+                        mesasADesplegar.map((mesa) => (
+                          <button
+                            key={mesa.id}
+                            className={`
                             flex flex-col items-center p-4 rounded-lg shadow-sm transition-colors duration-200
                             bg-orange-500 text-white
                           `}
-                          disabled={true}
-                        >
-                          <img
-                            src="/mesa.svg"
-                            alt="Mesa"
-                            width={60}
-                            height={60}
-                            className="invert"
-                          />
-                          <span className="mt-1 font-semibold">
-                            {mesa.nombre}
-                          </span>
-                        </button>
-                      ))}
+                            disabled={true}
+                          >
+                            <img
+                              src="/mesa.svg"
+                              alt="Mesa"
+                              width={60}
+                              height={60}
+                              className="invert"
+                            />
+                            <span className="mt-1 font-semibold">
+                              {mesa.nombre}
+                            </span>
+                          </button>
+                        ))}
                     </div>
                   )}
                 </>
@@ -641,7 +686,7 @@ export default function EditarPedido({
                           >
                             <Minus size={16} />
                           </button>
-                          <div className="w-10 text-center font-semibold text-lg">
+                          <div className="w-10 text-center font-semibold text-lg text-gray-700">
                             {cantidadEnCarrito}
                           </div>
                           <button
@@ -655,16 +700,22 @@ export default function EditarPedido({
                           </button>
                         </div>
                       )}
-                      {(cantidadEnCarrito > 0 || isConfigurable) && (
-                        <textarea
-                          className="w-full border border-gray-300 rounded-lg p-2 text-sm resize-y mt-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
-                          placeholder="Nota (sin azúcar, etc.)"
-                          value={findNota(item.id)}
-                          onChange={(e) =>
-                            handleNotaChange(item.id, e.target.value)
-                          }
-                        />
-                      )}
+                      {pedidoItems
+                        .filter((p) => p.id === item.id)
+                        .map((pedidoItem) => (
+                          <textarea
+                            key={pedidoItem.uniqueId}
+                            className="w-full border border-gray-300 text-gray-500 rounded-lg placeholder:text-gray-500 p-2 text-sm resize-y mt-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                            placeholder="Nota (sin azúcar, etc.)"
+                            value={pedidoItem.nota}
+                            onChange={(e) =>
+                              handleNotaChange(
+                                pedidoItem.uniqueId,
+                                e.target.value
+                              )
+                            }
+                          />
+                        ))}
                     </div>
                   );
                 })}
@@ -674,6 +725,8 @@ export default function EditarPedido({
         </div>
       </div>
       <footer className="fixed bottom-0 left-0 right-0 p-6 bg-white shadow-lg flex justify-between items-center z-10">
+        <BotonRestaurante label="Cancelar" onClick={() => router.back()} />
+
         <div className="text-xl font-semibold text-gray-900">
           TOTAL: ${total.toFixed(2)}
         </div>
@@ -682,6 +735,13 @@ export default function EditarPedido({
           onClick={handleGuardarCambios}
         />
       </footer>
+
+      <TransferirMesaModal
+        show={showTransferModal}
+        onClose={() => setShowTransferModal(false)}
+        mesasLibres={mesasLibres}
+        onTransfer={handleTransfer}
+      />
       {showConfigurableModal && (
         <ModalConfigurable
           producto={productoConfigurable}
