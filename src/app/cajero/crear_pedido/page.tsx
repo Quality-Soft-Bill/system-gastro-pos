@@ -103,6 +103,8 @@ export default function CreacionDePedidos() {
     crearPedido,
     actualizarPedido,
     loading: loadingPedidos,
+    imprimirComanda,
+    loadingComanda,
   } = usePedidosStore();
   const { traerMesasLibres, mesasLibres } = useMesasStore();
   const [pedidoItems, setPedidoItems] = useState<CrearPedidoItem[]>([]);
@@ -270,7 +272,7 @@ export default function CreacionDePedidos() {
     });
   };
 
-  const handleGenerarPedido = () => {
+  const handleGenerarPedido = async () => {
     const newErrors = {
       origen: false,
       telefono: false,
@@ -331,16 +333,14 @@ export default function CreacionDePedidos() {
       ...(isEditing && pedidoId ? { id: pedidoId } : {}),
     };
 
-    if (isEditing) {
-      actualizarPedido(pedido);
-    } else {
-      crearPedido(pedido);
-    }
-    if (user?.rol === "MESERO") {
-      router.push("/mesero");
-    } else {
-      router.push("/cajero");
-    }
+    const pedidoID = await crearPedido(pedido);
+
+    if (pedidoID === "error") return;
+
+    console.log("Casi imprimimos");
+    await imprimirComanda(pedidoID);
+
+    router.push(user?.rol === "MESERO" ? "/mesero" : "/cajero");
   };
 
   const filteredItems = useMemo(() => {
@@ -375,6 +375,8 @@ export default function CreacionDePedidos() {
       className="min-h-screen p-6 font-lato flex flex-col lg:flex-row gap-8"
       style={{ backgroundColor: FONDO }}
     >
+      {loadingComanda && <Spinner />}
+      {loadingPedidos && <Spinner />}
       <div className="flex flex-col w-full lg:w-2/3 gap-8">
         <div className="min-h-screen p-6 font-lato flex flex-col lg:flex-row gap-8">
           <div className="flex-shrink-0 flex flex-col items-center lg:w-1/4">

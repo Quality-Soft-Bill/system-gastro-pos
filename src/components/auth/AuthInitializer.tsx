@@ -85,6 +85,7 @@ const isTokenExpired = (token: string | null) => {
 const allProtectedRoutes = Object.values(roleRoutes).flat();
 export default function AuthInitializer({ children }: AuthInitializerProps) {
   const { isAuthenticated, loading, user, token, logout } = useAuthStore();
+
   const router = useRouter();
   const pathname = usePathname();
   const [isClient, setIsClient] = useState(false);

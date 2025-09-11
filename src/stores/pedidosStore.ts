@@ -7,12 +7,13 @@ import { IFormPedidos, IPedidos } from "@/types/models";
 
 type PedidosState = {
   loading: boolean;
+  loadingComanda: boolean;
   pedidos: IPedidos[];
   pedidosTotal: number;
   pedidosPendientes: any[];
   traerPedidos: () => Promise<void>;
   traerPedidoPorId: (id: string) => Promise<any | null>;
-  crearPedido: (data: IFormPedidos) => Promise<boolean>;
+  crearPedido: (data: IFormPedidos) => Promise<string>;
   actualizarPedido: (data: IFormPedidos) => Promise<void>;
   cambiarEstadoPedido: (id: string, estado: string) => Promise<boolean>;
   eliminarPedido: (id: string) => Promise<boolean>;
@@ -103,6 +104,7 @@ const getNombreEstablecimiento = () => {
 
 export const usePedidosStore = create<PedidosState>((set, get) => ({
   loading: false,
+  loadingComanda: false,
   pedidos: [],
   pedidosTotal: 0,
   pedidosPendientes: [],
@@ -111,7 +113,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     set({ loading: true });
     const token = useAuthStore.getState().token;
     try {
-      // const res = await fetch(`${RUTA}/pedidos`, {
       const res = await fetch(`${RUTA}/pedidos/lista-pedidos`, {
         method: "GET",
         headers: {
@@ -120,21 +121,9 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         },
       });
       const responseData = await res.json();
-      // console.log("CRUDO  CRUDO: ", responseData);
       if (!res.ok) throw new Error(responseData.message);
       const pedidosFormateados = formatearPedidos(responseData.data);
-
-      // const pedidosFiltrados = pedidosFormateados.filter(
-      //   (pedido) =>
-      //     pedido.estado.toUpperCase() !== "PAGADO" &&
-      //     pedido.estado.toUpperCase() !== "CANCELADO"
-      // );
-      // const pedidosOrdenados = pedidosFiltrados.sort(
-      //   (a, b) =>
-      //     new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      // );
       set({ pedidos: pedidosFormateados, loading: false });
-      // set({ pedidos: pedidosOrdenados, loading: false });
     } catch (error: any) {
       console.error("No se pudo traer los pedidos", error);
       toast.error(error.message || "No se pudo traer los pedidos");
@@ -196,10 +185,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     const payload = transformarPedido(data);
     console.warn("RAW crear: ", payload);
     try {
-      // const establecimientosStore = useEstablecimientosStore.getState();
-      // if (establecimientosStore.establecimientos.length === 0) {
-      //   await establecimientosStore.fetchEstablecimientos();
-      // }
       const res = await fetch(`${RUTA}/pedidos`, {
         method: "POST",
         headers: {
@@ -214,15 +199,14 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       if (!res.ok) throw new Error(responseData.message);
       toast.success(responseData.message);
       const pedidoId = responseData.data.id;
-      const response = await get().imprimirComanda(pedidoId);
 
       set({ loading: false });
-      return true;
+      return pedidoId;
     } catch (error: any) {
       console.error("Error al generar el pedido", error);
       toast.error(error.message || "Error al generar el pedido");
       set({ loading: false });
-      return false;
+      return "error";
     }
   },
 
@@ -242,7 +226,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       const responseData = await res.json();
       if (!res.ok) throw new Error(responseData.message);
       toast.success(responseData.message);
-      await get().traerPedidos();
       set({ loading: false });
     } catch (error: any) {
       console.error("Error al actualizar el pedido", error);
@@ -439,9 +422,11 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       return false;
     }
   },
+
   imprimirComanda: async (pedidoId) => {
+    set({ loadingComanda: true });
+    console.log("Vamos a imprimir");
     const token = useAuthStore.getState().token;
-    // set({ loading: true });
     try {
       const res = await fetch(`${RUTA}/impresoras/comanda/${pedidoId}/pdf`, {
         method: "GET",
@@ -464,6 +449,8 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     } catch (error: any) {
       console.error("Error al generar el PDF de la comanda:", error);
       toast.error(error.message || "Error al generar el PDF de la comanda.");
+    } finally {
+      set({ loadingComanda: false });
     }
   },
 

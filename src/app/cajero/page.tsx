@@ -69,6 +69,7 @@ export default function Pedidos() {
 
   useEffect(() => {
     traerCajaActiva();
+    handleFetch();
   }, [formatearPedidos, user]);
 
   useEffect(() => {
@@ -89,10 +90,10 @@ export default function Pedidos() {
       }
     }
     init();
-  }, [formatearPedidos, user]);
+  }, [user]);
+
   useEffect(() => {
     const checkPedidosEnProceso = async () => {
-      await traerPedidos();
       if (pedidosPendientes.length > 0) {
         const confirmado = await confirm({
           title: "Hay pedidos en proceso de pago",
@@ -110,8 +111,8 @@ export default function Pedidos() {
       }
     };
     checkPedidosEnProceso();
-    traerPedidos();
   }, [traerPedidos, traerPedidos, pedidosPendientes, router, confirm]);
+
   const handleEliminarPedidoPendiente = async (pedidoId: string) => {
     const confirmado = await confirm({
       title: "¿Cancelar proceso de pago?",
