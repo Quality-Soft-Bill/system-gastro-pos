@@ -26,11 +26,11 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(true);
 
-  useEffect(() => {
-    if (isAuthenticated && !loading) {
-      router.push("/dashboard");
-    }
-  }, [isAuthenticated, loading]);
+  // useEffect(() => {
+  //   if (isAuthenticated && !loading) {
+  //     router.push("/dashboard");
+  //   }
+  // }, [isAuthenticated, loading]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -38,10 +38,12 @@ export default function Home() {
     setLoading(true);
 
     try {
-      await loginAsync(email, password);
+      const response = await loginAsync(email, password);
+      if (!response) return;
+      router.push("/dashboard");
     } catch (err: any) {
       setError(err.message || "Ocurrió un error inesperado.");
-      setLoading(false); 
+      setLoading(false);
     }
   };
 
