@@ -35,6 +35,7 @@ type PedidosState = {
     fechaFin?: string,
     estado?: string
   ) => Promise<void>;
+  actualizarEstadoPedido: (id: string, estado: string) => Promise<void>;
 };
 
 const transformarPedido = (dataOriginal: IFormPedidos) => {
@@ -483,6 +484,39 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       toast.error(error.message || "No se pudo asignar el pedido.");
       set({ loading: false });
       return false;
+    }
+  },
+  actualizarEstadoPedido: async (id, estado) => {
+    const token = useAuthStore.getState().token;
+    set({ loading: true });
+
+    try {
+      const res = await fetch(`${RUTA}/pedidos/${id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ estado: estado }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message);
+      }
+      if (data.status) {
+        toast.success(data.message);
+        await get().traerPedidos(); //No eliminar estos
+      } else {
+        toast.error(data.message);
+      }
+
+      set({ loading: false });
+    } catch (error: any) {
+      const mensajeDev = "Error al cambiar el estado del  pedido";
+      console.error(mensajeDev, error);
+      set({ loading: false });
     }
   },
 }));
