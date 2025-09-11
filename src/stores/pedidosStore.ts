@@ -196,10 +196,10 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     const payload = transformarPedido(data);
     console.warn("RAW crear: ", payload);
     try {
-      const establecimientosStore = useEstablecimientosStore.getState();
-      if (establecimientosStore.establecimientos.length === 0) {
-        await establecimientosStore.fetchEstablecimientos();
-      }
+      // const establecimientosStore = useEstablecimientosStore.getState();
+      // if (establecimientosStore.establecimientos.length === 0) {
+      //   await establecimientosStore.fetchEstablecimientos();
+      // }
       const res = await fetch(`${RUTA}/pedidos`, {
         method: "POST",
         headers: {
@@ -210,6 +210,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       });
       const responseData = await res.json();
       console.log("Raw ", responseData);
+
       if (!res.ok) throw new Error(responseData.message);
       toast.success(responseData.message);
       const pedidoId = responseData.data.id;
@@ -438,7 +439,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       return false;
     }
   },
-
   imprimirComanda: async (pedidoId) => {
     const token = useAuthStore.getState().token;
     set({ loading: true });
@@ -457,13 +457,8 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", `comanda-${pedidoId}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+
+      window.open(url, "_blank");
 
       toast.success("PDF de la comanda generado exitosamente.");
     } catch (error: any) {

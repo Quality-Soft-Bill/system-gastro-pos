@@ -355,6 +355,7 @@ export default function CreacionDePedidos() {
       mesa.nombre.toLowerCase().includes(searchMesaTerm.toLowerCase())
     );
   }, [mesasLibres, searchMesaTerm]);
+
   const findCantidad = (id: string) =>
     pedidoItems.find((p) => p.id === id)?.cantidad || 0;
   const findNota = (id: string) =>
