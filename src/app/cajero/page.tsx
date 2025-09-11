@@ -42,13 +42,8 @@ export default function Pedidos() {
     aperturaDeCaja,
     loading: loadingCaja,
   } = useCajaStore();
-  const {
-    traerPedidos,
-    pedidos,
-    loading,
-    pedidosPendientes,
-    traerPedidoPorId,
-  } = usePedidosStore();
+  const { traerPedidos, pedidos, loading, pedidosPendientes } =
+    usePedidosStore();
 
   const { imprimirComanda, loading: loadingComanda } = usePedidosStore();
   const [cancelarOpen, setCancelarOpen] = useState<boolean>(false);
@@ -209,79 +204,71 @@ export default function Pedidos() {
       }}
     >
       <div style={{ margin: "0 auto" }}>
-        <header
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: 32,
-            padding: "16px 24px",
-            backgroundColor: "#ffffff",
-            borderRadius: 12,
-            boxShadow: "0 2px 8px rgba(0, 0, 0, 0.1)",
-            color: "#333",
-          }}
-        >
-          <h2
-            style={{
-              fontSize: 22,
-              fontWeight: 600,
-              margin: 0,
-              color: "#333",
-            }}
-          >
+        <header className="relative flex items-center justify-between bg-white p-4 md:p-6 rounded-xl shadow-md mb-8">
+          {/* Título principal */}
+          <h2 className="text-lg md:text-2xl font-semibold text-gray-800">
             Lista de Pedidos
           </h2>
-          <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+
+          {/* Estado central de la caja */}
+          <div
+            className={`absolute left-1/2 transform -translate-x-1/2 text-xl md:text-2xl font-bold uppercase ${
+              cajaActiva ? "text-green-500" : "text-red-500"
+            }`}
+          >
+            {cajaActiva ? "Caja Abierta" : "Caja Cerrada"}
+          </div>
+
+          {/* Botones e íconos */}
+          <div className="flex items-center gap-3 md:gap-4">
             {loading ? (
-              <h1>Cargando...</h1>
+              <span className="text-gray-500 font-medium">Cargando...</span>
             ) : (
               <>
+                {/* Refrescar */}
                 <span
                   data-tooltip-id="tooltip"
                   data-tooltip-content="Refrescar"
+                  className="text-gray-500 hover:text-green-500 cursor-pointer transition-colors"
                 >
-                  <RefreshCcw
-                    onClick={handleFetch}
-                    style={{ cursor: "pointer", color: "#666" }}
-                    onMouseEnter={(e) =>
-                      (e.currentTarget.style.color = "#28a745")
-                    }
-                    onMouseLeave={(e) => (e.currentTarget.style.color = "#666")}
+                  <RefreshCcw onClick={handleFetch} size={24} />
+                </span>
+
+                {/* Bloqueo/Caja */}
+                <Lock
+                  onClick={handleBotonCajaClick}
+                  color={cajaActiva ? "green" : "red"}
+                  size={24}
+                  className="cursor-pointer"
+                />
+
+                {/* Gastos e ingresos extra */}
+                <span
+                  data-tooltip-id="tooltip"
+                  data-tooltip-content="Gastos e Ingresos Extra"
+                  className="text-gray-500 hover:text-green-500 cursor-pointer transition-colors"
+                >
+                  <CircleDollarSign
+                    onClick={() => toast.error("Función en desarrollo")}
+                    // onClick={() => setGastosEIngresosOpen(true)}
+                    size={24}
                   />
                 </span>
+
+                {/* Botones */}
+                <BotonRestaurante
+                  label="Agregar Pedido"
+                  onClick={() => router.push("/cajero/crear_pedido")}
+                />
+                <BotonRestaurante
+                  label="Cerrar Sesión"
+                  variacion="claro"
+                  onClick={handleLogout}
+                />
+
+                <Tooltip id="tooltip" place="bottom" />
               </>
             )}
-
-            <Lock
-              onClick={handleBotonCajaClick}
-              color={cajaActiva ? "green" : "red"}
-            />
-
-            <span
-              data-tooltip-id="tooltip"
-              data-tooltip-content="Gastos e Ingresos Extra"
-            >
-              <CircleDollarSign
-                // onClick={() => setGastosEIngresosOpen(true)}
-                onClick={() => toast.error("Funcion en desarrollo")}
-                style={{ cursor: "pointer", color: "#666" }}
-                onMouseEnter={(e) => (e.currentTarget.style.color = "#28a745")}
-                onMouseLeave={(e) => (e.currentTarget.style.color = "#666")}
-              />
-            </span>
-
-            <BotonRestaurante
-              label="Agregar Pedido"
-              onClick={() => router.push("/cajero/crear_pedido")}
-            />
-
-            <BotonRestaurante
-              label="Cerrar Sesión"
-              variacion="claro"
-              onClick={handleLogout}
-            />
-            <Tooltip id="tooltip" place="bottom" />
           </div>
         </header>
 
