@@ -146,6 +146,13 @@ export default function CreacionDePedidos() {
   }, [user]);
 
   useEffect(() => {
+    console.log(mesa);
+    if (mesa) {
+      setInfoPedido((prev) => ({ ...prev, origen: "MESA" }));
+    }
+  }, []);
+
+  useEffect(() => {
     traerCategorias();
     traerProductos();
     traerMesasLibres();

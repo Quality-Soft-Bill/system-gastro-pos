@@ -264,9 +264,11 @@ export default function MeseroDashboard() {
                     key={mesa.id}
                     className={`relative flex flex-col items-center justify-center p-6 rounded-xl shadow-md transition-transform transform ${colorClass} ${hoverClass} text-white`}
                     onClick={() => {
-                      isOcupada
-                        ? router.push(`/cajero/editar/${pedidoDeMesa!.id}`)
-                        : router.push("/cajero/crear_pedido");
+                      if (isOcupada) {
+                        router.push(`/cajero/editar/${pedidoDeMesa!.id}`);
+                      } else {
+                        router.push(`/cajero/crear_pedido?mesa=${mesa.id}`);
+                      }
                     }}
                   >
                     <img
