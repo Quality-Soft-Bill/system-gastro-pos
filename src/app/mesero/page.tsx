@@ -53,6 +53,7 @@ export default function MeseroDashboard() {
     loading: loadingPedidos,
     traerPedidoPorId,
     imprimirComanda,
+    loadingComanda,
   } = usePedidosStore();
   const [searchMesaTerm, setSearchMesaTerm] = useState("");
   const { loading: loadingProductos } = useProductosStore();
@@ -437,6 +438,7 @@ export default function MeseroDashboard() {
           )}
         </section>
       </section>
+      {loadingComanda && <Spinner />}
     </div>
   );
 }
