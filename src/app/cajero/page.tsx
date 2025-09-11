@@ -263,7 +263,8 @@ export default function Pedidos() {
               data-tooltip-content="Gastos e Ingresos Extra"
             >
               <CircleDollarSign
-                onClick={() => setGastosEIngresosOpen(true)}
+                // onClick={() => setGastosEIngresosOpen(true)}
+                onClick={() => toast.error("Funcion en desarrollo")}
                 style={{ cursor: "pointer", color: "#666" }}
                 onMouseEnter={(e) => (e.currentTarget.style.color = "#28a745")}
                 onMouseLeave={(e) => (e.currentTarget.style.color = "#666")}

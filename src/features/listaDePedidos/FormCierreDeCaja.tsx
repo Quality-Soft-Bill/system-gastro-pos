@@ -42,10 +42,11 @@ const FormCierreCaja: React.FC<ModalFormProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (pedidos.length >= 0) {
+    if (pedidos.length > 0) {
       toast.error("No se puede cerrar la caja con pedidos pendientes");
       return;
     }
+
     if (
       Object.keys(formData.denominaciones_cierre).length === 0 ||
       totalCierre === 0

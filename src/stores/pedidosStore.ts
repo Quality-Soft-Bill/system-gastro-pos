@@ -441,7 +441,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
   },
   imprimirComanda: async (pedidoId) => {
     const token = useAuthStore.getState().token;
-    set({ loading: true });
+    // set({ loading: true });
     try {
       const res = await fetch(`${RUTA}/impresoras/comanda/${pedidoId}/pdf`, {
         method: "GET",
@@ -464,8 +464,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     } catch (error: any) {
       console.error("Error al generar el PDF de la comanda:", error);
       toast.error(error.message || "Error al generar el PDF de la comanda.");
-    } finally {
-      set({ loading: false });
     }
   },
 
