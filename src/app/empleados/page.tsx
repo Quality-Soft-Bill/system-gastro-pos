@@ -201,13 +201,15 @@ export default function Empleados() {
                   </div>
 
                   <div className="flex self-end mt-4 gap-2">
-                    <Checkbox
-                      label={emp.activo ? "Desactivar" : "Activar"}
-                      onChange={async (checked) => {
-                        handleChangeEstadoEmpleado(emp.id, checked);
-                      }}
-                      checked={emp.activo}
-                    />
+                    {emp.rol.nombre !== "ADMIN" && (
+                      <Checkbox
+                        label={emp.activo ? "Desactivar" : "Activar"}
+                        onChange={async (checked) => {
+                          handleChangeEstadoEmpleado(emp.id, checked);
+                        }}
+                        checked={emp.activo}
+                      />
+                    )}
                     <BotonRestaurante
                       label="Editar"
                       variacion="claro"

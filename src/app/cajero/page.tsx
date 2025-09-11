@@ -7,6 +7,7 @@ import {
   ArrowDownCircle,
   ArrowUpCircle,
   CircleDollarSign,
+  Flag,
   RefreshCcw,
 } from "lucide-react";
 import Spinner from "@/components/feedback/Spinner";
@@ -37,7 +38,7 @@ export default function Pedidos() {
   const confirm = useConfirm();
   const {
     cajaActiva,
-    cierreDeCaja,
+    generarTicketX,
     traerCajaActiva,
     aperturaDeCaja,
     loading: loadingCaja,
@@ -144,19 +145,6 @@ export default function Pedidos() {
       console.error("Error al iniciar la caja:", error);
     }
   };
-  const handleCierreDeCaja = async (data: IFormCierreCaja) => {
-    try {
-      if (!user?.establecimiento_id) return;
-      const formattedData: IDataParaCierreDeCaja = {
-        denominaciones_cierre: data.denominaciones_cierre,
-        observaciones: data.observaciones,
-      };
-      cierreDeCaja(formattedData);
-      setCierreDeCajaAbierto(false);
-    } catch (error) {
-      console.error("Error al cerrar la caja:", error);
-    }
-  };
 
   const handleBotonCajaClick = () => {
     if (cajaActiva) {
@@ -235,12 +223,21 @@ export default function Pedidos() {
                 </span>
 
                 {/* Bloqueo/Caja */}
-                <Lock
-                  onClick={handleBotonCajaClick}
-                  color={cajaActiva ? "green" : "red"}
-                  size={24}
-                  className="cursor-pointer"
-                />
+                <span
+                  data-tooltip-id="tooltip"
+                  data-tooltip-content={
+                    cajaActiva ? "Cerrar caja" : "Abrir caja"
+                  }
+                  className="text-gray-500 hover:text-green-500 cursor-pointer transition-colors"
+                >
+                  <Lock
+                    onClick={handleBotonCajaClick}
+                    size={24}
+                    className={`cursor-pointer ${
+                      cajaActiva ? "text-green-500" : "red"
+                    }`}
+                  />
+                </span>
 
                 {/* Gastos e ingresos extra */}
                 <span
@@ -249,10 +246,17 @@ export default function Pedidos() {
                   className="text-gray-500 hover:text-green-500 cursor-pointer transition-colors"
                 >
                   <CircleDollarSign
-                    onClick={() => toast.error("Función en desarrollo")}
-                    // onClick={() => setGastosEIngresosOpen(true)}
+                    // onClick={() => toast.error("Función en desarrollo")}
+                    onClick={() => setGastosEIngresosOpen(true)}
                     size={24}
                   />
+                </span>
+                <span
+                  data-tooltip-id="tooltip"
+                  data-tooltip-content="Reporte de caja"
+                  className="text-gray-500 hover:text-green-500 cursor-pointer transition-colors"
+                >
+                  <Flag onClick={() => generarTicketX()} size={24} />
                 </span>
 
                 {/* Botones */}
@@ -676,7 +680,6 @@ export default function Pedidos() {
         />
         <FormCierreCaja
           onClose={() => setCierreDeCajaAbierto(false)}
-          onSave={(e) => handleCierreDeCaja(e)}
           isOpen={cierreDeCajaAbierto}
         />
         <FormExtraMoney
