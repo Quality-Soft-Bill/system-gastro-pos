@@ -706,7 +706,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
           {tipoProducto === "SIMPLE" ? (
             <>
               <InputField
-                label="Precio DE EL SIMPLE"
+                label="Precio"
                 name="precio"
                 type="number"
                 value={formDataSimple.precio ?? ""}

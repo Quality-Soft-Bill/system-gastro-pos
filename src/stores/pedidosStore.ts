@@ -65,34 +65,29 @@ const transformarPedido = (dataOriginal: IFormPedidos) => {
   }
   return payload;
 };
-
 export const formatearPedidos = (dataOriginal: any[]): IPedidos[] => {
   return dataOriginal.map((pedido) => ({
     id: pedido.id,
-    mesa_id: pedido.mesa?.id || "", // Este saldrá mal en la nueva ruta (mesa viene como null o solo mesa_numero)
-    mesa_numero: pedido.mesa?.numero || pedido.mesa_numero || "",
-    usuario_domiciliario_id: pedido.usuario_domiciliario_id || "", // Este saldrá mal en la nueva ruta (no viene usuario_domiciliario_id)
+    mesa_id: pedido.mesa?.id || "",
+    mesa_numero: pedido.mesa?.numero || "",
+    usuario_domiciliario_id: pedido.usuario_domiciliario_id || "",
     estado: pedido.estado,
     tipo_pedido: pedido.tipo_pedido,
     cliente_nombre: pedido.cliente_nombre || "",
     cliente_telefono: pedido.cliente_telefono || "",
     cliente_direccion: pedido.cliente_direccion || "",
-    total_estimado: parseFloat(pedido.total_estimado),
+    total_estimado: pedido.total_estimado,
     descuentos_aplicados: pedido.descuentos_aplicados,
     notas: pedido.notas || "",
     pedidoItems: (pedido.pedidoItems || []).map((item: any) => ({
       id: item.id,
-      nombre: item.nombre_producto || "Producto Desconocido",
+      nombre: item.producto?.nombre || "",
       cantidad: item.cantidad,
-      precio: parseFloat(item.precio_unitario_al_momento_venta || "0"), // Este saldrá mal en la nueva ruta (no existe precio_unitario_al_momento_venta)
-      notas: item.notas || item.notas_item || "",
+      precio: parseFloat(item.precio_unitario_al_momento_venta),
+      notas: item.notas_item || "",
     })),
-    created_at: new Date(pedido.created_at),
-    codigo_pedido: pedido.codigo_pedido,
-    numero_secuencial_diario: pedido.numero_secuencial_diario,
   }));
 };
-
 const getNombreEstablecimiento = () => {
   const authStore = useAuthStore.getState();
   const establecimientosStore = useEstablecimientosStore.getState();
@@ -114,7 +109,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     set({ loading: true });
     const token = useAuthStore.getState().token;
     try {
-      const res = await fetch(`${RUTA}/pedidos/lista-pedidos`, {
+      const res = await fetch(`${RUTA}/pedidos/`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -122,6 +117,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         },
       });
       const responseData = await res.json();
+      console.log("Raw pedidos:", responseData);
       if (!res.ok) throw new Error(responseData.message);
       const pedidosFormateados = formatearPedidos(responseData.data);
       set({ pedidos: pedidosFormateados, loading: false });

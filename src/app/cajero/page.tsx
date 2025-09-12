@@ -43,8 +43,13 @@ export default function Pedidos() {
     aperturaDeCaja,
     loading: loadingCaja,
   } = useCajaStore();
-  const { traerPedidos, pedidos, loading, pedidosPendientes } =
-    usePedidosStore();
+  const {
+    traerPedidos,
+    pedidos,
+    loading,
+    pedidosPendientes,
+    actualizarEstadoPedido,
+  } = usePedidosStore();
 
   const { imprimirComanda, loading: loadingComanda } = usePedidosStore();
   const [cancelarOpen, setCancelarOpen] = useState<boolean>(false);
@@ -582,15 +587,16 @@ export default function Pedidos() {
                       <BotonRestaurante
                         label="Pagar"
                         onClick={() => {
-                          if (cajaActiva) {
-                            console.log("le llevamossss");
-                            router.push("/cajero/pagar?pedidoId=" + pedido.id);
-                          } else {
-                            toast.error(
-                              "Debes abrir la caja antes de pagar un pedido."
-                            );
-                            setOpenCaja(true);
-                          }
+                          actualizarEstadoPedido(pedido.id, "PENDIENTE_PAGO");
+                          // if (cajaActiva) {
+                          //   console.log("le llevamossss");
+                          //   router.push("/cajero/pagar?pedidoId=" + pedido.id);
+                          // } else {
+                          //   toast.error(
+                          //     "Debes abrir la caja antes de pagar un pedido."
+                          //   );
+                          //   setOpenCaja(true);
+                          // }
                         }}
                       />
                     </div>

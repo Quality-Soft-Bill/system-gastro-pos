@@ -261,15 +261,10 @@ export type IPedidos = {
   cliente_nombre?: string;
   cliente_telefono?: string;
   cliente_direccion?: string;
-  total_estimado: number;
+  total_estimado: string;
   descuentos_aplicados: string;
   notas?: string;
   pedidoItems: IItemsPedidos[];
-  created_at: Date;
-  idOrdenExterna?: string;
-  codigo_pedido?: string;
-  numero_secuencial_diario?: number;
-  factura_id?: string;
 };
 
 export type IItemsPedidos = {
