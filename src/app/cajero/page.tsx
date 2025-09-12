@@ -193,7 +193,7 @@ export default function Pedidos() {
       }}
     >
       <div style={{ margin: "0 auto" }}>
-        <header className="relative flex items-center justify-between bg-white p-4 md:p-6 rounded-xl shadow-md mb-8">
+        <header className="relative flex flex-wrap items-center justify-between bg-white p-3 md:p-6 rounded-xl shadow-md mb-6 gap-3">
           {/* Título principal */}
           <h2 className="text-lg md:text-2xl font-semibold text-gray-800">
             Lista de Pedidos
@@ -201,7 +201,7 @@ export default function Pedidos() {
 
           {/* Estado central de la caja */}
           <div
-            className={`absolute left-1/2 transform -translate-x-1/2 text-xl md:text-2xl font-bold uppercase ${
+            className={`hidden [@media(min-width:1115px)]:block absolute left-1/2 transform -translate-x-1/2 text-xl font-bold uppercase ${
               cajaActiva ? "text-green-500" : "text-red-500"
             }`}
           >
@@ -209,7 +209,7 @@ export default function Pedidos() {
           </div>
 
           {/* Botones e íconos */}
-          <div className="flex items-center gap-3 md:gap-4">
+          <div className="flex flex-wrap justify-center md:justify-end items-center gap-2 md:gap-4 flex-1">
             {loading ? (
               <span className="text-gray-500 font-medium">Cargando...</span>
             ) : (
@@ -220,7 +220,11 @@ export default function Pedidos() {
                   data-tooltip-content="Refrescar"
                   className="text-gray-500 hover:text-green-500 cursor-pointer transition-colors"
                 >
-                  <RefreshCcw onClick={handleFetch} size={24} />
+                  <RefreshCcw
+                    onClick={handleFetch}
+                    size={20}
+                    className="md:w-6 md:h-6"
+                  />
                 </span>
 
                 {/* Bloqueo/Caja */}
@@ -233,9 +237,9 @@ export default function Pedidos() {
                 >
                   <Lock
                     onClick={handleBotonCajaClick}
-                    size={24}
-                    className={`cursor-pointer ${
-                      cajaActiva ? "text-green-500" : "red"
+                    size={20}
+                    className={`cursor-pointer md:w-6 md:h-6 ${
+                      cajaActiva ? "text-green-500" : "text-red-500"
                     }`}
                   />
                 </span>
@@ -247,29 +251,37 @@ export default function Pedidos() {
                   className="text-gray-500 hover:text-green-500 cursor-pointer transition-colors"
                 >
                   <CircleDollarSign
-                    // onClick={() => toast.error("Función en desarrollo")}
                     onClick={() => setGastosEIngresosOpen(true)}
-                    size={24}
+                    size={20}
+                    className="md:w-6 md:h-6"
                   />
                 </span>
+
+                {/* Reporte */}
                 <span
                   data-tooltip-id="tooltip"
                   data-tooltip-content="Reporte de caja"
                   className="text-gray-500 hover:text-green-500 cursor-pointer transition-colors"
                 >
-                  <Flag onClick={() => generarTicketX()} size={24} />
+                  <Flag
+                    onClick={() => generarTicketX()}
+                    size={20}
+                    className="md:w-6 md:h-6"
+                  />
                 </span>
 
-                {/* Botones */}
-                <BotonRestaurante
-                  label="Agregar Pedido"
-                  onClick={() => router.push("/cajero/crear_pedido")}
-                />
-                <BotonRestaurante
-                  label="Cerrar Sesión"
-                  variacion="claro"
-                  onClick={handleLogout}
-                />
+                {/* Botones principales */}
+                <div className="flex flex-col md:flex-row gap-2 w-full md:w-auto">
+                  <BotonRestaurante
+                    label="Agregar Pedido"
+                    onClick={() => router.push("/cajero/crear_pedido")}
+                  />
+                  <BotonRestaurante
+                    label="Cerrar Sesión"
+                    variacion="claro"
+                    onClick={handleLogout}
+                  />
+                </div>
 
                 <Tooltip id="tooltip" place="bottom" />
               </>
