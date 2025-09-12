@@ -2,6 +2,7 @@ import { RUTA } from "../helpers/rutas";
 import { toast } from "sonner";
 import { create } from "zustand";
 import { useAuthStore } from "./authStore";
+import { handleApiResponse } from "@/helpers/handleApiResponse";
 export type IDenominacionesEfectivo = {
   "100": number;
   "200": number;
@@ -51,23 +52,45 @@ export interface FacturaEntity {
   updated_at: string;
   cierre_caja_id?: string | null;
 }
-type FacturasState = {
-  loading: boolean;
-  getFacturaPdfLoading: boolean;
-  pagarPedido: (data: IFormPagoCuenta) => Promise<FacturaEntity | null>;
-  getFacturaPdf: (facturaId: string) => Promise<Blob | null>;
-  getFacturaByPedidoId: (pedidoId: string) => Promise<FacturaEntity | null>;
-};
+
+export interface Facturas {
+  cierre_caja_id: string;
+  created_at: string;
+  descuentos: string;
+  error_envio_api: string;
+
+  establecimiento_id: string;
+  estado: string;
+  estado_envio_api: string;
+
+  fecha_hora_factura: string;
+  id: string;
+  impuestos: string;
+  notas: string;
+
+  propina: string;
+  sales_code: string;
+  subtotal: string;
+  tipo_factura: string;
+  total_factura: string;
+  updated_at: string;
+
+  usuario_cajero_id: string;
+}
+
 type UseFacturasStore = {
   facturas: FacturaEntity[];
+  listaDeFacturas: Facturas[];
   loading: boolean;
   error: string | null;
   pagarPedido: (payload: unknown) => Promise<FacturaEntity | null>;
   getFacturaPdf: (facturaId: string) => Promise<Blob | null>;
   getFacturaByPedidoId: (pedidoId: string) => Promise<FacturaEntity | null>;
+  fetchFacturas: () => Promise<void>;
 };
 export const useFacturasStore = create<UseFacturasStore>((set) => ({
   facturas: [],
+  listaDeFacturas: [],
   loading: false,
   error: null,
   pagarPedido: async (data) => {
@@ -182,6 +205,31 @@ export const useFacturasStore = create<UseFacturasStore>((set) => ({
       toast.error(message);
       console.error(message);
       return null;
+    }
+  },
+  fetchFacturas: async () => {
+    const token = useAuthStore.getState().token;
+    set({ loading: true });
+    try {
+      const res = await fetch(`${RUTA}/facturas`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const responseData = await handleApiResponse({
+        backResponse: res,
+        mensajeDeFallo: "Error al traer las facturas",
+        debugg: true,
+      });
+      toast.success(responseData.message || "Operacion Exitosa");
+      set({ listaDeFacturas: responseData.data });
+    } catch (error: any) {
+      console.error(error);
+      // toast.error(error.message);
+    } finally {
+      set({ loading: false });
     }
   },
 }));

@@ -83,29 +83,37 @@ export default function Menu() {
 
   return (
     <div className="p-6 bg-gray-50 min-h-[calc(100vh-4rem)] font-lato">
-      <header className="flex flex-col sm:flex-row sm:items-center justify-between mb-6">
-        <h1 className="text-3xl font-semibold text-gray-900 mb-4 md:mb-0">
+      <header className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+        {/* Título */}
+        <h1 className="text-2xl md:text-3xl font-semibold text-gray-900 text-center md:text-left">
           Productos
         </h1>
-        <div className="flex gap-4 w-full sm:w-auto">
+
+        {/* Controles */}
+        <div className="flex flex-col sm:flex-row flex-wrap gap-3 w-full md:w-auto">
           <input
             type="text"
             placeholder="Buscar productos..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
           />
+
           <BotonRestaurante
             onClick={() => setExcelModalVisible(true)}
             label="Subir Excel"
             variacion="claro"
+            className="w-full sm:w-auto"
           />
+
           <BotonRestaurante
             label="Nuevo Producto"
             onClick={handleOpenNuevoProducto}
+            className="w-full sm:w-auto"
           />
         </div>
       </header>
+
       {productosFiltrados.length === 0 ? (
         <p className="text-gray-500 text-center mt-12">
           No se encontraron productos.

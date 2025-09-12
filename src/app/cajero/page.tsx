@@ -279,7 +279,16 @@ export default function Pedidos() {
                 <div className="flex flex-col md:flex-row gap-2 w-full md:w-auto">
                   <BotonRestaurante
                     label="Agregar Pedido"
-                    onClick={() => router.push("/cajero/crear_pedido")}
+                    onClick={() => {
+                      if (cajaActiva) {
+                        router.push("/cajero/crear_pedido");
+                      } else {
+                        toast.error(
+                          "Debes abrir la caja antes de pagar un pedido."
+                        );
+                        setOpenCaja(true);
+                      }
+                    }}
                   />
                   <BotonRestaurante
                     label="Cerrar Sesión"

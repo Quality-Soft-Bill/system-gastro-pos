@@ -1,4 +1,5 @@
 // src/app/layout.tsx
+"use client";
 import type { Metadata } from "next";
 import "./globals.css";
 import TopBar from "@/components/layout/TopBar";
@@ -12,12 +13,32 @@ import AuthInitializer from "@/components/auth/AuthInitializer";
 import ScrollToTopOnRouteChange from "@/helpers/ScrollToTop";
 import RouteLoader from "@/components/feedback/RouteLoader";
 import * as Tooltip from "@radix-ui/react-tooltip";
+import { useEffect } from "react";
+import { useAuthStore } from "@/stores/authStore";
+import { useFacturasStore } from "@/stores/facturasStore";
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // const { user } = useAuthStore();
+  // const { fetchFacturas, listaDeFacturas } = useFacturasStore();
+
+  // useEffect(() => {
+  //   if (user?.rol === "ADMIN") {
+  //     fetchFacturas();
+  //   }
+  // }, [user]);
+
+  // useEffect(() => {
+  //   if (listaDeFacturas.length > 0) {
+  //     const pendientesDePago = listaDeFacturas.filter(
+  //       (e) => e.estado === "PENDIENTE_PAGO"
+  //     );
+  //     console.log(pendientesDePago);
+  //   }
+  // }, [listaDeFacturas]);
   return (
     <html lang="en">
       <body>

@@ -4,6 +4,7 @@ import { FONDO } from "@/styles/colors";
 import { useCajaStore, CajaData } from "@/stores/cierreDeCajaStore";
 import { useEmpleadosStore, Empleado } from "@/stores/empleadosStore";
 import Spinner from "@/components/feedback/Spinner";
+import BotonRestaurante from "@/components/ui/Boton";
 
 export default function CierreDeCaja() {
   const {
@@ -20,15 +21,30 @@ export default function CierreDeCaja() {
   } = useEmpleadosStore();
 
   const [search, setSearch] = useState("");
-  const [detallesId, setDetallesId] = useState<string | null>(null);
-  const [fechaDesde, setFechaDesde] = useState<string>("");
-  const [fechaHasta, setFechaHasta] = useState<string>("");
+  const [fechaDesde, setFechaDesde] = useState("");
+  const [fechaHasta, setFechaHasta] = useState("");
+
+  // Paginación
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 7;
+
+  // Items expandidos
+  const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     traerCajaActiva();
     traerCierresDeCaja();
     traerEmpleados();
   }, [traerCajaActiva, traerCierresDeCaja, traerEmpleados]);
+
+  const toggleDetalles = (id: string) => {
+    setExpandedItems((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(id)) newSet.delete(id);
+      else newSet.add(id);
+      return newSet;
+    });
+  };
 
   const usuariosMap = new Map<string, Empleado>();
   const establecimientosMap = new Map<string, { nombre: string }>();
@@ -61,9 +77,11 @@ export default function CierreDeCaja() {
     return matchesSearch && matchesDateRange;
   });
 
-  const toggleDetalles = (id: string) => {
-    setDetallesId(detallesId === id ? null : id);
-  };
+  const totalPages = Math.ceil(filteredCaja.length / itemsPerPage);
+  const paginatedCaja = filteredCaja.slice(
+    (currentPage - 1) * itemsPerPage,
+    currentPage * itemsPerPage
+  );
 
   const isLoading = loadingCajas || loadingEmpleados;
 
@@ -73,10 +91,6 @@ export default function CierreDeCaja() {
   );
   const totalDiferencia = filteredCaja.reduce(
     (sum, item) => sum + Number(item.diferencia_caja || 0),
-    0
-  );
-  const totalVentasNetas = filteredCaja.reduce(
-    (sum, item) => sum + Number(item.total_neto_ventas || 0),
     0
   );
 
@@ -139,8 +153,6 @@ export default function CierreDeCaja() {
         </div>
       )}
 
-      {/* ------------------------------------------------------------- */}
-
       {!isLoading && (
         <>
           <h2 className="text-xl font-bold text-gray-800 mb-4">
@@ -179,152 +191,265 @@ export default function CierreDeCaja() {
               No se encontraron cierres de caja para los filtros seleccionados.
             </div>
           ) : (
-            <div className="overflow-x-auto shadow-md rounded-lg">
-              <table className="w-full text-sm text-left text-gray-500">
-                <thead className="text-xs text-gray-700 uppercase bg-gray-200">
-                  <tr>
-                    <th scope="col" className="py-3 px-6">
-                      Establecimiento
-                    </th>
-                    <th scope="col" className="py-3 px-6">
-                      Cajero
-                    </th>
-                    <th scope="col" className="py-3 px-6">
-                      Apertura
-                    </th>
-                    <th scope="col" className="py-3 px-6">
-                      Cierre
-                    </th>
-                    <th scope="col" className="py-3 px-6">
-                      Saldo Final
-                    </th>
-                    <th scope="col" className="py-3 px-6">
-                      Diferencia
-                    </th>
-                    <th scope="col" className="py-3 px-6">
-                      Acciones
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredCaja.map((item: CajaData) => {
-                    const usuario = usuariosMap.get(item.usuario_cajero_id);
-                    const establecimiento = establecimientosMap.get(
-                      item.establecimiento_id
-                    );
-                    const fechaApertura = new Date(
-                      item.fecha_hora_apertura
-                    ).toLocaleString();
-                    const fechaCierre = item.fecha_hora_cierre
-                      ? new Date(item.fecha_hora_cierre).toLocaleString()
-                      : "No cerrado";
+            <>
+              {/* Table for md+ screens */}
+              <div className="hidden md:block overflow-x-auto shadow-md rounded-lg mb-6">
+                <table className="w-full text-sm text-left text-gray-500">
+                  <thead className="text-xs text-gray-700 uppercase bg-gray-200">
+                    <tr>
+                      <th className="py-3 px-6">Establecimiento</th>
+                      <th className="py-3 px-6">Cajero</th>
+                      <th className="py-3 px-6">Apertura</th>
+                      <th className="py-3 px-6">Cierre</th>
+                      <th className="py-3 px-6">Saldo Final</th>
+                      <th className="py-3 px-6">Diferencia</th>
+                      <th className="py-3 px-6">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {paginatedCaja.map((item: CajaData) => {
+                      const usuario = usuariosMap.get(item.usuario_cajero_id);
+                      const establecimiento = establecimientosMap.get(
+                        item.establecimiento_id
+                      );
+                      const fechaApertura = new Date(
+                        item.fecha_hora_apertura
+                      ).toLocaleString();
+                      const fechaCierre = item.fecha_hora_cierre
+                        ? new Date(item.fecha_hora_cierre).toLocaleString()
+                        : "No cerrado";
 
-                    return (
-                      <React.Fragment key={item.id}>
-                        <tr className="bg-white border-b hover:bg-gray-50">
-                          <td className="py-4 px-6 font-medium text-gray-900">
-                            {establecimiento?.nombre || "Desconocido"}
-                          </td>
-                          <td className="py-4 px-6">
-                            {usuario
-                              ? `${usuario.nombre} ${usuario.apellido}`
-                              : "Desconocido"}
-                          </td>
-                          <td className="py-4 px-6">{fechaApertura}</td>
-                          <td className="py-4 px-6">{fechaCierre}</td>
-                          <td className="py-4 px-6">
-                            ${item.saldo_final_contado}
-                          </td>
-                          <td className="py-4 px-6">${item.diferencia_caja}</td>
-                          <td className="py-4 px-6">
-                            <button
-                              onClick={() => toggleDetalles(item.id)}
-                              className="text-blue-600 hover:underline"
-                            >
-                              {detallesId === item.id ? "Ocultar" : "Ver"}
-                            </button>
-                          </td>
-                        </tr>
-                        {detallesId === item.id && (
-                          <tr className="bg-gray-100">
-                            <td colSpan={7} className="p-4">
-                              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm text-gray-700">
-                                <div>
-                                  <p>
-                                    <strong>Total ventas brutas:</strong> $
-                                    {item.total_ventas_brutas}
-                                  </p>
-                                  <p>
-                                    <strong>Total descuentos:</strong> $
-                                    {item.total_descuentos}
-                                  </p>
-                                  <p>
-                                    <strong>Total impuestos:</strong> $
-                                    {item.total_impuestos}
-                                  </p>
-                                  <p>
-                                    <strong>Total propina:</strong> $
-                                    {item.total_propina}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p>
-                                    <strong>Total neto ventas:</strong> $
-                                    {item.total_neto_ventas}
-                                  </p>
-                                  <p>
-                                    <strong>Total pagos efectivo:</strong> $
-                                    {item.total_pagos_efectivo}
-                                  </p>
-                                  <p>
-                                    <strong>Total pagos tarjeta:</strong> $
-                                    {item.total_pagos_tarjeta}
-                                  </p>
-                                </div>
-                                <div>
-                                  <p>
-                                    <strong>Total pagos otros:</strong> $
-                                    {item.total_pagos_otros}
-                                  </p>
-                                  <p>
-                                    <strong>Total recaudado:</strong> $
-                                    {item.total_recaudado}
-                                  </p>
-                                </div>
-                                <div className="md:col-span-2 lg:col-span-3 mt-2">
-                                  <p>
-                                    <strong>Observaciones:</strong>{" "}
-                                    {item.observaciones ?? "Ninguna"}
-                                  </p>
-                                </div>
-                              </div>
+                      const isExpanded = expandedItems.has(item.id);
+
+                      return (
+                        <React.Fragment key={item.id}>
+                          <tr className="bg-white border-b hover:bg-gray-50">
+                            <td className="py-4 px-6 font-medium text-gray-900">
+                              {establecimiento?.nombre || "Desconocido"}
+                            </td>
+                            <td className="py-4 px-6">
+                              {usuario
+                                ? `${usuario.nombre} ${usuario.apellido}`
+                                : "Desconocido"}
+                            </td>
+                            <td className="py-4 px-6">{fechaApertura}</td>
+                            <td className="py-4 px-6">{fechaCierre}</td>
+                            <td className="py-4 px-6">
+                              ${item.saldo_final_contado}
+                            </td>
+                            <td className="py-4 px-6">
+                              ${item.diferencia_caja}
+                            </td>
+                            <td className="py-4 px-6">
+                              <button
+                                onClick={() => toggleDetalles(item.id)}
+                                className="text-blue-600 hover:underline"
+                              >
+                                {isExpanded ? "Ocultar" : "Ver"}
+                              </button>
                             </td>
                           </tr>
-                        )}
-                      </React.Fragment>
-                    );
-                  })}
-                </tbody>
-                <tfoot className="text-xs text-gray-700 uppercase bg-gray-200">
-                  <tr>
-                    <th
-                      scope="col"
-                      colSpan={4}
-                      className="py-3 px-6 text-right font-bold"
+                          {isExpanded && (
+                            <tr className="bg-gray-100">
+                              <td
+                                colSpan={7}
+                                className="p-4 text-sm text-gray-700"
+                              >
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                  <div>
+                                    <p>
+                                      <strong>Total ventas brutas:</strong> $
+                                      {item.total_ventas_brutas}
+                                    </p>
+                                    <p>
+                                      <strong>Total descuentos:</strong> $
+                                      {item.total_descuentos}
+                                    </p>
+                                    <p>
+                                      <strong>Total impuestos:</strong> $
+                                      {item.total_impuestos}
+                                    </p>
+                                    <p>
+                                      <strong>Total propina:</strong> $
+                                      {item.total_propina}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p>
+                                      <strong>Total neto ventas:</strong> $
+                                      {item.total_neto_ventas}
+                                    </p>
+                                    <p>
+                                      <strong>Total pagos efectivo:</strong> $
+                                      {item.total_pagos_efectivo}
+                                    </p>
+                                    <p>
+                                      <strong>Total pagos tarjeta:</strong> $
+                                      {item.total_pagos_tarjeta}
+                                    </p>
+                                  </div>
+                                  <div>
+                                    <p>
+                                      <strong>Total pagos otros:</strong> $
+                                      {item.total_pagos_otros}
+                                    </p>
+                                    <p>
+                                      <strong>Total recaudado:</strong> $
+                                      {item.total_recaudado}
+                                    </p>
+                                  </div>
+                                  <div className="md:col-span-2 lg:col-span-3 mt-2">
+                                    <p>
+                                      <strong>Observaciones:</strong>{" "}
+                                      {item.observaciones ?? "Ninguna"}
+                                    </p>
+                                  </div>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Cards for small screens */}
+              <div className="md:hidden grid gap-4">
+                {paginatedCaja.map((item: CajaData) => {
+                  const usuario = usuariosMap.get(item.usuario_cajero_id);
+                  const establecimiento = establecimientosMap.get(
+                    item.establecimiento_id
+                  );
+                  const fechaApertura = new Date(
+                    item.fecha_hora_apertura
+                  ).toLocaleString();
+                  const fechaCierre = item.fecha_hora_cierre
+                    ? new Date(item.fecha_hora_cierre).toLocaleString()
+                    : "No cerrado";
+
+                  const isExpanded = expandedItems.has(item.id);
+
+                  return (
+                    <div
+                      key={item.id}
+                      className="bg-white shadow-md rounded-lg p-4"
                     >
-                      Totales de la vista:
-                    </th>
-                    <th scope="col" className="py-3 px-6">
-                      ${totalSaldoFinal.toFixed(2)}
-                    </th>
-                    <th scope="col" className="py-3 px-6">
-                      ${totalDiferencia.toFixed(2)}
-                    </th>
-                    <th scope="col" className="py-3 px-6"></th>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
+                      <p className="font-semibold text-gray-900">
+                        {establecimiento?.nombre || "Desconocido"}
+                      </p>
+                      <p>
+                        <strong>Cajero:</strong>{" "}
+                        {usuario
+                          ? `${usuario.nombre} ${usuario.apellido}`
+                          : "Desconocido"}
+                      </p>
+                      <p>
+                        <strong>Apertura:</strong> {fechaApertura}
+                      </p>
+                      <p>
+                        <strong>Cierre:</strong> {fechaCierre}
+                      </p>
+                      <p>
+                        <strong>Saldo Final:</strong> $
+                        {item.saldo_final_contado}
+                      </p>
+                      <p>
+                        <strong>Diferencia:</strong> ${item.diferencia_caja}
+                      </p>
+                      <div className="mt-4 mb-4">
+                        <BotonRestaurante
+                          label={isExpanded ? "Ocultar" : "Ver Detalles"}
+                          onClick={() => toggleDetalles(item.id)}
+                        />
+                      </div>
+                      {/* <button
+                        onClick={() => toggleDetalles(item.id)}
+                        className="text-blue-600 hover:underline mt-2"
+                      >
+                        {isExpanded ? "Ocultar" : "Ver Detalles"}
+                      </button> */}
+                      {isExpanded && (
+                        <div className="mt-2 text-sm text-gray-700">
+                          <p>
+                            <strong>Total ventas brutas:</strong> $
+                            {item.total_ventas_brutas}
+                          </p>
+                          <p>
+                            <strong>Total descuentos:</strong> $
+                            {item.total_descuentos}
+                          </p>
+                          <p>
+                            <strong>Total impuestos:</strong> $
+                            {item.total_impuestos}
+                          </p>
+                          <p>
+                            <strong>Total propina:</strong> $
+                            {item.total_propina}
+                          </p>
+                          <p>
+                            <strong>Total neto ventas:</strong> $
+                            {item.total_neto_ventas}
+                          </p>
+                          <p>
+                            <strong>Total pagos efectivo:</strong> $
+                            {item.total_pagos_efectivo}
+                          </p>
+                          <p>
+                            <strong>Total pagos tarjeta:</strong> $
+                            {item.total_pagos_tarjeta}
+                          </p>
+                          <p>
+                            <strong>Total pagos otros:</strong> $
+                            {item.total_pagos_otros}
+                          </p>
+                          <p>
+                            <strong>Total recaudado:</strong> $
+                            {item.total_recaudado}
+                          </p>
+                          <p>
+                            <strong>Observaciones:</strong>{" "}
+                            {item.observaciones || "Ninguna"}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Paginación siempre visible */}
+              <div className="flex justify-center items-center gap-4 mt-6">
+                <BotonRestaurante
+                  label="Anterior"
+                  variacion={
+                    currentPage === 1 || totalPages === 0 ? "claro" : "default"
+                  }
+                  disabled={currentPage === 1 || totalPages === 0}
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.max(prev - 1, 1))
+                  }
+                />
+                <span className="text-sm text-gray-600">
+                  {totalPages > 0
+                    ? `Página ${currentPage} de ${totalPages}`
+                    : "Página 0 de 0"}
+                </span>
+                <BotonRestaurante
+                  label="Siguiente"
+                  disabled={currentPage === totalPages || totalPages === 0}
+                  onClick={() =>
+                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                  }
+                  variacion={
+                    currentPage === totalPages || totalPages === 0
+                      ? "claro"
+                      : "default"
+                  }
+                />
+              </div>
+            </>
           )}
         </>
       )}
