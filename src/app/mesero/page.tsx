@@ -173,6 +173,10 @@ export default function MeseroDashboard() {
   ) {
     return <Spinner />;
   }
+  // Filtrar solo los pedidos ENTREGADOS
+  const pedidosSinEntregados = pedidos.filter(
+    (pedido) => pedido.estado !== "ENTREGADO"
+  );
 
   return (
     <div
@@ -341,7 +345,7 @@ export default function MeseroDashboard() {
             </div>
           ) : (
             <div className="grid gap-6 grid-cols-[repeat(auto-fit,_minmax(260px,_1fr))] p-3">
-              {pedidos
+              {pedidosSinEntregados
                 .filter((pedido) => pedido.tipo_pedido === "PARA_LLEVAR")
                 .map((pedido) => (
                   <div
@@ -427,15 +431,16 @@ export default function MeseroDashboard() {
                     {/* Botones */}
                     <div className="flex flex-wrap  items-center gap-2 mt-3 justify-center">
                       {pedido.estado === "LISTO_PARA_ENTREGAR" ? (
-                        <button
-                          className="px-3 py-1 rounded bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition-colors"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            actualizarEstadoPedido(pedido.id, "CERRADO");
-                          }}
-                        >
-                          Marcar como entregado
-                        </button>
+                        // <button
+                        //   className="px-3 py-1 rounded bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition-colors"
+                        //   onClick={(e) => {
+                        //     e.stopPropagation();
+                        //     actualizarEstadoPedido(pedido.id, "ENTREGADO");
+                        //   }}
+                        // >
+                        //   Marcar como entregado
+                        // </button>
+                        <></>
                       ) : (
                         <button
                           className="px-3 py-1 rounded-full bg-orange-100 text-orange-600 text-sm font-medium hover:bg-orange-200 transition-colors w-40"
