@@ -197,10 +197,6 @@ const FormProducto: React.FC<ModalFormProps> = ({
   }, []);
 
   useEffect(() => {
-    // console.log("Producto FRONT FORM; ", producto);
-  }, [producto]);
-
-  useEffect(() => {
     if (producto) {
       const esConfigurable =
         !!producto.opciones && producto.opciones.length > 0;
@@ -347,7 +343,6 @@ const FormProducto: React.FC<ModalFormProps> = ({
     }
 
     setErrors(newErrors);
-    // console.log(newErrors);
     if (Object.values(newErrors).some(Boolean)) {
       toast.error("Por favor completa todos los campos requeridos.");
       return;

@@ -253,6 +253,7 @@ export interface IFormPedidos {
 
 export type IPedidos = {
   id: string;
+  codigo_pedido: string;
   mesa_id: string;
   mesa_numero: string;
   usuario_domiciliario_id?: string;

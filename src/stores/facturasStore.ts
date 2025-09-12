@@ -114,7 +114,6 @@ export const useFacturasStore = create<UseFacturasStore>((set) => ({
     set({ loading: true, error: null });
     try {
       const token = useAuthStore.getState().token;
-      console.log("Obteniendo PDF para la factura con ID:", facturaId);
       const response = await fetch(`${RUTA}/facturas/${facturaId}/pdf`, {
         method: "GET",
         headers: {

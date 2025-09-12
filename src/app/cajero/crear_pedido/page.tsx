@@ -148,7 +148,6 @@ export default function CreacionDePedidos() {
   }, [user]);
 
   useEffect(() => {
-    console.log(mesa);
     if (mesa) {
       setInfoPedido((prev) => ({ ...prev, origen: "MESA" }));
     }
@@ -337,7 +336,6 @@ export default function CreacionDePedidos() {
 
     if (pedidoID === "error") return;
 
-    console.log("Casi imprimimos");
     await imprimirComanda(pedidoID);
 
     router.push(user?.rol === "MESERO" ? "/mesero" : "/cajero");

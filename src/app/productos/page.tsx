@@ -104,14 +104,6 @@ export default function Menu() {
             label="Nuevo Producto"
             onClick={handleOpenNuevoProducto}
           />
-          {/* <ImportarArchivos
-            labelBoton="Importar"
-            message="Selecciona un archivo Exel o SVG para importar productos"
-            onSave={(file) => {
-              toast.error("Funcion en desarrollo");
-              console.log("Archivo importado:", file);
-            }}
-          /> */}
         </div>
       </header>
       {productosFiltrados.length === 0 ? (

@@ -117,7 +117,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         },
       });
       const responseData = await res.json();
-      console.log("Raw pedidos:", responseData);
       if (!res.ok) throw new Error(responseData.message);
       const pedidosFormateados = formatearPedidos(responseData.data);
       set({ pedidos: pedidosFormateados, loading: false });
@@ -191,7 +190,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         body: JSON.stringify(payload),
       });
       const responseData = await res.json();
-      console.log("Raw ", responseData);
 
       if (!res.ok) throw new Error(responseData.message);
       toast.success(responseData.message);
@@ -243,7 +241,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         },
       });
       const responseData = await res.json();
-      console.log("RAW", responseData);
       if (!res.ok)
         throw new Error(responseData.message || "Pedido no encontrado.");
       const pedidoCompleto = responseData.data;
@@ -422,7 +419,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
 
   imprimirComanda: async (pedidoId) => {
     set({ loadingComanda: true });
-    console.log("Vamos a imprimir");
     const token = useAuthStore.getState().token;
     try {
       const res = await fetch(`${RUTA}/impresoras/comanda/${pedidoId}/pdf`, {

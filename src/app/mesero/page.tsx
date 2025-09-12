@@ -1,5 +1,3 @@
-// pages/mesero/page.tsx
-
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -288,7 +286,7 @@ export default function MeseroDashboard() {
                       <span>{statusInfo.text}</span>
                       {/* Botón "Marcar como entregado" */}
                     </div>
-                    {isOcupada &&
+                    {/* {isOcupada &&
                       pedidoDeMesa?.estado ===
                         EstadoPedido.LISTO_PARA_ENTREGAR && (
                         <button
@@ -303,7 +301,7 @@ export default function MeseroDashboard() {
                         >
                           Marcar como entregado
                         </button>
-                      )}
+                      )} */}
                     {isOcupada && pedidoDeMesa && (
                       <div
                         className="absolute top-2 right-2 p-2 rounded-full bg-white/30 text-white hover:bg-white/50 transition-colors"

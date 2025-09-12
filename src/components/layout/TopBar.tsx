@@ -114,7 +114,6 @@ export default function TopBar() {
             }
             try {
               if (event.data?.ready) {
-                console.log("Facturador listo, enviando token...");
                 nuevaVentana.postMessage(
                   { gastroToken: token },
                   RUTA_FACTURADOR

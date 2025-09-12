@@ -83,7 +83,7 @@ export default function Pedidos() {
         if (!user?.establecimiento_id) return;
         const socket = await conectarSocket(user.establecimiento_id);
         socket.on("pedidoCreated", ({ pedidoId }) => {
-          console.log("[WS] Nuevo pedido recibido:", pedidoId);
+          console.warn("[WS] Nuevo pedido recibido:", pedidoId);
           usePedidosStore.getState().traerPedidos();
         });
         socket.on("pedidos_actualizados", (nuevosPedidos: IPedidos[]) => {
@@ -587,16 +587,14 @@ export default function Pedidos() {
                       <BotonRestaurante
                         label="Pagar"
                         onClick={() => {
-                          actualizarEstadoPedido(pedido.id, "PENDIENTE_PAGO");
-                          // if (cajaActiva) {
-                          //   console.log("le llevamossss");
-                          //   router.push("/cajero/pagar?pedidoId=" + pedido.id);
-                          // } else {
-                          //   toast.error(
-                          //     "Debes abrir la caja antes de pagar un pedido."
-                          //   );
-                          //   setOpenCaja(true);
-                          // }
+                          if (cajaActiva) {
+                            router.push("/cajero/pagar?pedidoId=" + pedido.id);
+                          } else {
+                            toast.error(
+                              "Debes abrir la caja antes de pagar un pedido."
+                            );
+                            setOpenCaja(true);
+                          }
                         }}
                       />
                     </div>

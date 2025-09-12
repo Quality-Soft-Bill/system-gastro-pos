@@ -120,7 +120,6 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
   createCategoria: async (categoriaData: ICategoria) => {
     set({ loading: true, error: null });
     const token = useAuthStore.getState().token;
-    console.warn(categoriaData);
     try {
       const res = await fetch(`${RUTA}/categorias`, {
         method: "POST",
@@ -159,8 +158,6 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
     set({ loading: true, error: null });
     const token = useAuthStore.getState().token;
 
-    console.warn(categoriaData);
-
     try {
       const res = await fetch(`${RUTA}/categorias/${id}`, {
         method: "PATCH",
@@ -172,7 +169,6 @@ export const useCategoriasStore = create<CategoriasState>((set, get) => ({
       });
 
       const data = await res.json();
-      console.log(data);
       if (!res.ok) {
         throw new Error(
           data.message || `Error al actualizar categoría con ID ${id}`

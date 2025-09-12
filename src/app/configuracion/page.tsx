@@ -301,8 +301,6 @@ export default function Configuracion() {
     });
     if (!confirmado) return;
     eliminarImpresora(id);
-
-    console.log(id);
   };
 
   const onImpresoraFormUpdate = (
