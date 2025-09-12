@@ -41,9 +41,9 @@ const formatearPedidoCompleto = (pedido: any): IPedidos => {
       precio: parseFloat(item.precio_unitario_al_momento_venta || "0"),
       notas: item.notas_item || "",
     })),
-    // created_at: new Date(pedido.created_at),
-    // codigo_pedido: pedido.codigo_pedido,
-    // numero_secuencial_diario: pedido.numero_secuencial_diario,
+    created_at: new Date(pedido.created_at),
+    codigo_pedido: pedido.codigo_pedido,
+    numero_secuencial_diario: pedido.numero_secuencial_diario,
   };
 };
 

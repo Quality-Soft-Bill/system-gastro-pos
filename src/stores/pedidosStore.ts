@@ -68,6 +68,8 @@ const transformarPedido = (dataOriginal: IFormPedidos) => {
 export const formatearPedidos = (dataOriginal: any[]): IPedidos[] => {
   return dataOriginal.map((pedido) => ({
     id: pedido.id,
+    created_at: new Date(pedido.created_at), // <-- added
+    codigo_pedido: pedido.codigo_pedido || "", // <-- added
     mesa_id: pedido.mesa?.id || "",
     mesa_numero: pedido.mesa?.numero || "",
     usuario_domiciliario_id: pedido.usuario_domiciliario_id || "",
@@ -79,6 +81,7 @@ export const formatearPedidos = (dataOriginal: any[]): IPedidos[] => {
     total_estimado: pedido.total_estimado,
     descuentos_aplicados: pedido.descuentos_aplicados,
     notas: pedido.notas || "",
+    numero_secuencial_diario: pedido.numero_secuencial_diario || "", // <-- added
     pedidoItems: (pedido.pedidoItems || []).map((item: any) => ({
       id: item.id,
       nombre: item.producto?.nombre || "",
@@ -88,14 +91,14 @@ export const formatearPedidos = (dataOriginal: any[]): IPedidos[] => {
     })),
   }));
 };
-const getNombreEstablecimiento = () => {
-  const authStore = useAuthStore.getState();
-  const establecimientosStore = useEstablecimientosStore.getState();
-  const establecimientoId = authStore.user?.establecimiento_id;
-  const establecimiento = establecimientosStore.establecimientos.find(
-    (est) => est.id === establecimientoId
+
+const filtrarPedidos = (pedidos: any[]) => {
+  return pedidos.filter(
+    (pedido) =>
+      pedido.estado !== "CANCELADO" &&
+      pedido.estado !== "CERRADO" &&
+      pedido.estado !== "PAGADO"
   );
-  return establecimiento?.nombre || "Establecimiento no encontrado";
 };
 
 export const usePedidosStore = create<PedidosState>((set, get) => ({
@@ -117,8 +120,12 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         },
       });
       const responseData = await res.json();
+      console.log("Raw pedidos", responseData);
+      console.log(responseData);
       if (!res.ok) throw new Error(responseData.message);
-      const pedidosFormateados = formatearPedidos(responseData.data);
+      const pedidosFiltrados = filtrarPedidos(responseData.data);
+
+      const pedidosFormateados = formatearPedidos(pedidosFiltrados);
       set({ pedidos: pedidosFormateados, loading: false });
     } catch (error: any) {
       console.error("No se pudo traer los pedidos", error);
@@ -418,8 +425,8 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
   },
 
   imprimirComanda: async (pedidoId) => {
-    set({ loadingComanda: true });
     const token = useAuthStore.getState().token;
+    set({ loadingComanda: true });
     try {
       const res = await fetch(`${RUTA}/impresoras/comanda/${pedidoId}/pdf`, {
         method: "GET",

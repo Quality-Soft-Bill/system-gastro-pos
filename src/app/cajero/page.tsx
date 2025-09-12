@@ -413,6 +413,8 @@ export default function Pedidos() {
                       position: "relative",
                     }}
                   >
+                    {loadingComanda && <Spinner />}
+
                     <button
                       onClick={() => imprimirComanda(pedido.id)}
                       style={{

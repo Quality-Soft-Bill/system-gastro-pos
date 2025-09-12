@@ -253,6 +253,7 @@ export interface IFormPedidos {
 
 export type IPedidos = {
   id: string;
+  created_at: Date;
   codigo_pedido: string;
   mesa_id: string;
   mesa_numero: string;
@@ -266,6 +267,7 @@ export type IPedidos = {
   descuentos_aplicados: string;
   notas?: string;
   pedidoItems: IItemsPedidos[];
+  numero_secuencial_diario: string;
 };
 
 export type IItemsPedidos = {
