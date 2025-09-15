@@ -19,7 +19,7 @@ export default function Empleados() {
   const [selectedId, setSelectedId] = useState<string>("");
   const [mostrarInactivos, setMostrarInactivos] = useState<boolean>(true);
   const [pagina, setPagina] = useState<number>(1);
-  const [tipoFiltrado, setTipoFiltrado] = useState<string>("Todos");
+  const [tipoFiltrado, setTipoFiltrado] = useState<string>("Activos");
 
   const EMPLEADOS_POR_PAGINA = 6;
 
@@ -203,7 +203,7 @@ export default function Empleados() {
                   <div className="flex self-end mt-4 gap-2">
                     {emp.rol.nombre !== "ADMIN" && (
                       <Checkbox
-                        label={emp.activo ? "Desactivar" : "Activar"}
+                        // label={emp.activo ? "Desactivar" : "Activar"}
                         onChange={async (checked) => {
                           handleChangeEstadoEmpleado(emp.id, checked);
                         }}

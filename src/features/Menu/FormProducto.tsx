@@ -631,7 +631,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
         </header>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex items-center gap-4">
+          {/* <div className="flex items-center gap-4">
             <label className="text-gray-700 font-semibold">
               Tipo de Producto:
             </label>
@@ -663,7 +663,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
                 Configurable
               </label>
             </div>
-          </div>
+          </div> */}
 
           <SimpleSelect
             label="Categoría"
