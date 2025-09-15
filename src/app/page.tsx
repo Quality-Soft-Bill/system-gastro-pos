@@ -33,6 +33,7 @@ export default function Home() {
 
     try {
       const response = await loginAsync(email, password);
+      if (response === "error") return;
       switch (response) {
         case "MESERO":
           router.push("/mesero");

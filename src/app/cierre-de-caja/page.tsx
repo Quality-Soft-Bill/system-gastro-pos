@@ -94,6 +94,16 @@ export default function CierreDeCaja() {
     0
   );
 
+  // Helper para formatear números
+  const formatNumber = (value: string | number | null | undefined) => {
+    if (value === null || value === undefined) return "-";
+    const num = Number(value);
+    return new Intl.NumberFormat("es-CO", {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(num);
+  };
+
   return (
     <div
       className="p-6 bg-gray-50 min-h-[calc(100vh-4rem)] font-lato"
@@ -201,6 +211,8 @@ export default function CierreDeCaja() {
                       <th className="py-3 px-6">Cajero</th>
                       <th className="py-3 px-6">Apertura</th>
                       <th className="py-3 px-6">Cierre</th>
+                      <th className="py-3 px-6">Saldo Inicial</th>
+
                       <th className="py-3 px-6">Saldo Final</th>
                       <th className="py-3 px-6">Diferencia</th>
                       <th className="py-3 px-6">Acciones</th>
@@ -235,10 +247,13 @@ export default function CierreDeCaja() {
                             <td className="py-4 px-6">{fechaApertura}</td>
                             <td className="py-4 px-6">{fechaCierre}</td>
                             <td className="py-4 px-6">
-                              ${item.saldo_final_contado}
+                              ${formatNumber(item.saldo_inicial_caja)}
                             </td>
                             <td className="py-4 px-6">
-                              ${item.diferencia_caja}
+                              ${formatNumber(item.saldo_final_contado)}
+                            </td>
+                            <td className="py-4 px-6">
+                              ${formatNumber(item.diferencia_caja)}
                             </td>
                             <td className="py-4 px-6">
                               <button
@@ -250,63 +265,165 @@ export default function CierreDeCaja() {
                             </td>
                           </tr>
                           {isExpanded && (
-                            <tr className="bg-gray-100">
-                              <td
-                                colSpan={7}
-                                className="p-4 text-sm text-gray-700"
+                            <div
+                              className="fixed inset-0 backdrop-blur-md bg-white/40 dark:bg-black/40 flex items-center justify-center z-50"
+                              onClick={() => toggleDetalles(item.id)}
+                            >
+                              {/* Contenedor principal */}
+                              <div
+                                className="relative bg-white dark:bg-gray-900 rounded-2xl shadow-2xl w-full max-w-6xl max-h-[95vh] overflow-y-auto p-8"
+                                onClick={(e) => e.stopPropagation()} // evita que el clic se "suba" al overlay
                               >
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                                  <div>
+                                {/* Botón Cerrar */}
+                                {/* <button
+                                  onClick={() => toggleDetalles(item.id)}
+                                  className="absolute top-4 right-4 p-2 rounded-full bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 transition"
+                                >
+                                  ✕
+                                </button> */}
+
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 text-base leading-relaxed">
+                                  {/* Información General */}
+                                  <div className="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
+                                    <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 text-lg">
+                                      Información General
+                                    </h4>
                                     <p>
-                                      <strong>Total ventas brutas:</strong> $
+                                      <strong>Apertura:</strong> {fechaApertura}
+                                    </p>
+                                    <p>
+                                      <strong>Cierre:</strong> {fechaCierre}
+                                    </p>
+                                    <p>
+                                      <strong>Saldo inicial:</strong> $
+                                      {formatNumber(item.saldo_inicial_caja)}
+                                    </p>
+                                    <p>
+                                      <strong>Saldo final contado:</strong> $
+                                      {formatNumber(item.saldo_final_contado)}
+                                    </p>
+                                    <p>
+                                      <strong>Diferencia caja:</strong> $
+                                      {formatNumber(item.diferencia_caja)}
+                                    </p>
+                                    <p>
+                                      <strong>Gastos operacionales:</strong> $
+                                      {formatNumber(item.gastos_operacionales)}
+                                    </p>
+                                  </div>
+
+                                  {/* Ventas */}
+                                  <div className="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
+                                    <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 text-lg">
+                                      Ventas
+                                    </h4>
+                                    <p>
+                                      <strong>Total bruto:</strong> $
                                       {item.total_ventas_brutas}
                                     </p>
                                     <p>
-                                      <strong>Total descuentos:</strong> $
-                                      {item.total_descuentos}
+                                      <strong>Descuentos:</strong> $
+                                      {formatNumber(item.total_descuentos)}
                                     </p>
                                     <p>
-                                      <strong>Total impuestos:</strong> $
-                                      {item.total_impuestos}
+                                      <strong>Impuestos:</strong> $
+                                      {formatNumber(item.total_impuestos)}
                                     </p>
                                     <p>
-                                      <strong>Total propina:</strong> $
-                                      {item.total_propina}
-                                    </p>
-                                  </div>
-                                  <div>
-                                    <p>
-                                      <strong>Total neto ventas:</strong> $
-                                      {item.total_neto_ventas}
+                                      <strong>Propina:</strong> $
+                                      {formatNumber(item.total_propina)}
                                     </p>
                                     <p>
-                                      <strong>Total pagos efectivo:</strong> $
-                                      {item.total_pagos_efectivo}
-                                    </p>
-                                    <p>
-                                      <strong>Total pagos tarjeta:</strong> $
-                                      {item.total_pagos_tarjeta}
+                                      <strong>Neto ventas:</strong> $
+                                      {formatNumber(item.total_neto_ventas)}
                                     </p>
                                   </div>
-                                  <div>
+
+                                  {/* Pagos */}
+                                  <div className="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
+                                    <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 text-lg">
+                                      Pagos
+                                    </h4>
                                     <p>
-                                      <strong>Total pagos otros:</strong> $
-                                      {item.total_pagos_otros}
+                                      <strong>Efectivo:</strong> $
+                                      {formatNumber(item.total_pagos_efectivo)}
+                                    </p>
+                                    <p>
+                                      <strong>Tarjeta:</strong> $
+                                      {formatNumber(item.total_pagos_tarjeta)}
+                                    </p>
+                                    <p>
+                                      <strong>Otros:</strong> $
+                                      {formatNumber(item.total_pagos_otros)}
                                     </p>
                                     <p>
                                       <strong>Total recaudado:</strong> $
-                                      {item.total_recaudado}
+                                      {formatNumber(item.total_recaudado)}
                                     </p>
                                   </div>
-                                  <div className="md:col-span-2 lg:col-span-3 mt-2">
+
+                                  {/* Denominaciones Apertura */}
+                                  <div className="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
+                                    <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 text-lg">
+                                      Denominaciones Apertura
+                                    </h4>
+                                    {item.denominaciones_apertura &&
+                                      Object.entries(
+                                        item.denominaciones_apertura
+                                      ).map(([denom, cantidad]) => (
+                                        <p key={denom}>
+                                          ${formatNumber(denom)} x{" "}
+                                          {formatNumber(cantidad)}
+                                        </p>
+                                      ))}
+                                  </div>
+
+                                  {/* Denominaciones Cierre */}
+                                  <div className="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700">
+                                    <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 text-lg">
+                                      Denominaciones Cierre
+                                    </h4>
+                                    {item.denominaciones_cierre &&
+                                      Object.entries(
+                                        item.denominaciones_cierre
+                                      ).map(([denom, cantidad]) => (
+                                        <p key={denom}>
+                                          ${formatNumber(denom)} x{" "}
+                                          {formatNumber(cantidad)}
+                                        </p>
+                                      ))}
+                                  </div>
+
+                                  {/* Observaciones */}
+                                  <div className="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700 md:col-span-2 lg:col-span-3">
+                                    <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 text-lg">
+                                      Observaciones
+                                    </h4>
+                                    <p>{item.observaciones ?? "Ninguna"}</p>
+                                  </div>
+
+                                  {/* Metadatos */}
+                                  <div className="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700 md:col-span-2 lg:col-span-3">
                                     <p>
-                                      <strong>Observaciones:</strong>{" "}
-                                      {item.observaciones ?? "Ninguna"}
+                                      <strong>Creado:</strong>{" "}
+                                      {new Date(
+                                        item.created_at
+                                      ).toLocaleString()}
+                                    </p>
+                                    <p>
+                                      <strong>Última actualización:</strong>{" "}
+                                      {new Date(
+                                        item.updated_at
+                                      ).toLocaleString()}
                                     </p>
                                   </div>
+                                  <BotonRestaurante
+                                    label="Cerrar"
+                                    onClick={() => toggleDetalles(item.id)}
+                                  />
                                 </div>
-                              </td>
-                            </tr>
+                              </div>
+                            </div>
                           )}
                         </React.Fragment>
                       );
@@ -364,53 +481,47 @@ export default function CierreDeCaja() {
                           onClick={() => toggleDetalles(item.id)}
                         />
                       </div>
-                      {/* <button
-                        onClick={() => toggleDetalles(item.id)}
-                        className="text-blue-600 hover:underline mt-2"
-                      >
-                        {isExpanded ? "Ocultar" : "Ver Detalles"}
-                      </button> */}
                       {isExpanded && (
                         <div className="mt-2 text-sm text-gray-700">
                           <p>
                             <strong>Total ventas brutas:</strong> $
-                            {item.total_ventas_brutas}
+                            {formatNumber(item.total_ventas_brutas)}
                           </p>
                           <p>
                             <strong>Total descuentos:</strong> $
-                            {item.total_descuentos}
+                            {formatNumber(item.total_descuentos)}
                           </p>
                           <p>
                             <strong>Total impuestos:</strong> $
-                            {item.total_impuestos}
+                            {formatNumber(item.total_impuestos)}
                           </p>
                           <p>
                             <strong>Total propina:</strong> $
-                            {item.total_propina}
+                            {formatNumber(item.total_propina)}
                           </p>
                           <p>
                             <strong>Total neto ventas:</strong> $
-                            {item.total_neto_ventas}
+                            {formatNumber(item.total_neto_ventas)}
                           </p>
                           <p>
                             <strong>Total pagos efectivo:</strong> $
-                            {item.total_pagos_efectivo}
+                            {formatNumber(item.total_pagos_efectivo)}
                           </p>
                           <p>
                             <strong>Total pagos tarjeta:</strong> $
-                            {item.total_pagos_tarjeta}
+                            {formatNumber(item.total_pagos_tarjeta)}
                           </p>
                           <p>
                             <strong>Total pagos otros:</strong> $
-                            {item.total_pagos_otros}
+                            {formatNumber(item.total_pagos_otros)}
                           </p>
                           <p>
                             <strong>Total recaudado:</strong> $
-                            {item.total_recaudado}
+                            {formatNumber(item.total_recaudado)}
                           </p>
                           <p>
                             <strong>Observaciones:</strong>{" "}
-                            {item.observaciones || "Ninguna"}
+                            {formatNumber(item.observaciones) || "Ninguna"}
                           </p>
                         </div>
                       )}
