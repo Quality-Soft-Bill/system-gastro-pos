@@ -75,7 +75,7 @@ export default function Pedidos() {
   useEffect(() => {
     traerCajaActiva();
     handleFetch();
-  }, [formatearPedidos, user]);
+  }, [formatearPedidos]);
 
   useEffect(() => {
     async function init() {

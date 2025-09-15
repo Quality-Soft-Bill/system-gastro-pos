@@ -21,7 +21,7 @@ type AuthState = {
   isAuthenticated: boolean;
   login: (user: User, token: string) => void;
   logout: () => void;
-  loginAsync: (username: string, password: string) => Promise<boolean>;
+  loginAsync: (username: string, password: string) => Promise<string>;
 };
 
 export const useAuthStore = create(
@@ -72,11 +72,11 @@ export const useAuthStore = create(
             token,
             isAuthenticated: true,
           });
-          return true;
+          return decodedUser.rol;
         } catch (error) {
           console.error("Login fallido:", error);
           set({ isAuthenticated: false });
-          return false;
+          return "error";
         } finally {
           set({ loading: false });
         }

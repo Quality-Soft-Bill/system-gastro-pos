@@ -33,8 +33,19 @@ export default function Home() {
 
     try {
       const response = await loginAsync(email, password);
-      if (!response) return;
-      router.push("/dashboard");
+      switch (response) {
+        case "MESERO":
+          router.push("/mesero");
+          break;
+        case "COCINERO":
+          router.push("/cocinero");
+          break;
+        case "CAJERO":
+          router.push("/cajero");
+          break;
+        default:
+          router.push("/dashboard");
+      }
     } catch (err: any) {
       setError(err.message || "Ocurrió un error inesperado.");
       setLoading(false);

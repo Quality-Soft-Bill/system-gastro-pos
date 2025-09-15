@@ -78,8 +78,8 @@ export default function TopBar() {
       { label: "Mesas", href: "/mesas", icon: Table },
       { label: "Categorias", href: "/categorias", icon: Pizza },
       { label: "Ingredientes", href: "/ingredientes", icon: Apple },
-      { label: "Empleados", href: "/empleados", icon: Users },
       { label: "Productos", href: "/productos", icon: Utensils },
+      { label: "Empleados", href: "/empleados", icon: Users },
       { label: "Proveedores", href: "/proveedores", icon: Truck },
       { label: "Cuentas", href: "/cuentas", icon: CreditCardIcon },
       { label: "Lista Cierre Caja", href: "/cierre-de-caja", icon: Package },
@@ -261,9 +261,9 @@ export default function TopBar() {
                 Configuración
               </Link>
               <button
-                onClick={() => {
+                onClick={async () => {
+                  await router.push("/");
                   logout();
-                  router.push("/");
                 }}
                 className="flex items-center w-full px-4 py-2 hover:bg-gray-100 text-sm"
               >

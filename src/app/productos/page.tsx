@@ -2,15 +2,14 @@
 import { useConfirm } from "@/components/feedback/confirmModal";
 import Spinner from "@/components/feedback/Spinner";
 import BotonRestaurante from "@/components/ui/Boton";
-import ImportarArchivos from "@/components/ui/ImportarArchivo";
-import FormProducto, { IFormProducto } from "@/features/Menu/FormProducto";
-import { limpiarDecimalesCero } from "@/helpers/limpiarDecimales";
-import { useAuthStore } from "@/stores/authStore";
-import { useEstablecimientosStore } from "@/stores/establecimientosStore";
+import FormProducto from "@/features/Menu/FormProducto";
 import { Producto, useProductosStore } from "@/stores/productosStore";
 import React, { useState, useMemo, useEffect } from "react";
 import toast from "react-hot-toast";
 import ExcelUploaderModal from "@/components/modals/ExcelUploaderModal";
+import { useCategoriasStore } from "@/stores/categoriasStore";
+import SimpleSelect from "@/components/ui/SimpleSelect";
+import SelectConSearch from "@/components/ui/SelectConSearch";
 
 export default function Menu() {
   const confirm = useConfirm();
@@ -22,24 +21,49 @@ export default function Menu() {
     subirExcel,
     loading,
   } = useProductosStore();
+  const { categoriasNames, fetchCategoriasNames } = useCategoriasStore();
 
   const [search, setSearch] = useState<string>("");
+  const [categoriaSeleccionada, setCategoriaSeleccionada] =
+    useState<string>("Todas");
   const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
   const [producto, setProducto] = useState<Producto | null>(null);
 
-  // ✅ Nuevo estado para el modal de Excel
+  // Modal Excel
   const [excelModalVisible, setExcelModalVisible] = useState(false);
+
+  // Paginación
+  const [pagina, setPagina] = useState(1);
+  const productosPorPagina = 6;
 
   useEffect(() => {
     traerProductos();
+    fetchCategoriasNames();
   }, []);
 
+  // Filtrado por búsqueda y categoría
   const productosFiltrados = useMemo(() => {
     if (!productos) return [];
-    return productos.filter((emp) => {
-      return emp.nombre.toLowerCase().includes(search.toLowerCase());
+
+    return productos.filter((p) => {
+      const matchesSearch = p.nombre
+        .toLowerCase()
+        .includes(search.toLowerCase());
+      const matchesCategoria =
+        categoriaSeleccionada === "Todas" ||
+        p.categoria === categoriaSeleccionada;
+      return matchesSearch && matchesCategoria;
     });
-  }, [productos, search]);
+  }, [productos, search, categoriaSeleccionada]);
+
+  // Paginación
+  const totalPaginas = Math.ceil(
+    productosFiltrados.length / productosPorPagina
+  );
+  const productosPaginados = productosFiltrados.slice(
+    (pagina - 1) * productosPorPagina,
+    pagina * productosPorPagina
+  );
 
   const handleCloseForm = () => {
     setIsFormOpen(false);
@@ -58,7 +82,7 @@ export default function Menu() {
     }
     const confirmado = await confirm({
       title: "¿Estás seguro de que deseas eliminar este Producto?",
-      description: " Esta acción no se puede deshacer.",
+      description: "Esta acción no se puede deshacer.",
       confirmText: "Eliminar",
       cancelText: "Cancelar",
     });
@@ -84,19 +108,29 @@ export default function Menu() {
   return (
     <div className="p-6 bg-gray-50 min-h-[calc(100vh-4rem)] font-lato">
       <header className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-        {/* Título */}
         <h1 className="text-2xl md:text-3xl font-semibold text-gray-900 text-center md:text-left">
           Productos
         </h1>
 
-        {/* Controles */}
         <div className="flex flex-col sm:flex-row flex-wrap gap-3 w-full md:w-auto">
           <input
             type="text"
             placeholder="Buscar productos..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPagina(1);
+            }}
             className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
+          />
+
+          <SelectConSearch
+            value={categoriaSeleccionada}
+            onChange={(e) => {
+              setCategoriaSeleccionada(e);
+              setPagina(1);
+            }}
+            options={["Todas", ...categoriasNames]} // <-- agregamos "Todas"
           />
 
           <BotonRestaurante
@@ -114,13 +148,13 @@ export default function Menu() {
         </div>
       </header>
 
-      {productosFiltrados.length === 0 ? (
+      {productosPaginados.length === 0 ? (
         <p className="text-gray-500 text-center mt-12">
           No se encontraron productos.
         </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {productosFiltrados.map((prod) => (
+          {productosPaginados.map((prod) => (
             <div
               key={prod.id}
               className="bg-white rounded-2xl shadow-md hover:shadow-xl transition-shadow cursor-pointer overflow-hidden flex flex-col"
@@ -144,15 +178,12 @@ export default function Menu() {
                   <p className="text-sm text-gray-500 line-clamp-2">
                     {prod.descripcion}
                   </p>
-                                                     {" "}
                   <p className="text-sm font-medium text-green-600">
-                                       {" "}
                     {`$ ${
                       prod.tipo === "configurable"
                         ? parseFloat(String(prod.precio_base ?? "0")).toString()
                         : parseFloat(String(prod.precio ?? "0")).toString()
                     }`}
-                                     {" "}
                   </p>
                   <p className="text-xs text-gray-400 italic">
                     {prod.categoria || "Sin categoría"}
@@ -180,6 +211,29 @@ export default function Menu() {
           ))}
         </div>
       )}
+
+      {/* Paginación */}
+      {totalPaginas > 1 && (
+        <div className="flex justify-center items-center gap-4 mt-6">
+          <BotonRestaurante
+            label="Anterior"
+            onClick={() => setPagina((p) => Math.max(p - 1, 1))}
+            disabled={pagina === 1}
+            variacion={pagina === 1 ? "claro" : "default"}
+          />
+
+          <span>
+            Página {pagina} de {totalPaginas}
+          </span>
+          <BotonRestaurante
+            label="Siguiente"
+            onClick={() => setPagina((p) => Math.min(p + 1, totalPaginas))}
+            disabled={pagina === totalPaginas}
+            variacion={pagina === totalPaginas ? "claro" : "default"}
+          />
+        </div>
+      )}
+
       {loading && <Spinner />}
 
       <FormProducto
