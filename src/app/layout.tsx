@@ -1,4 +1,5 @@
 // src/app/layout.tsx
+"use client";
 import type { Metadata } from "next";
 import "./globals.css";
 import TopBar from "@/components/layout/TopBar";
@@ -12,12 +13,53 @@ import AuthInitializer from "@/components/auth/AuthInitializer";
 import ScrollToTopOnRouteChange from "@/helpers/ScrollToTop";
 import RouteLoader from "@/components/feedback/RouteLoader";
 import * as Tooltip from "@radix-ui/react-tooltip";
+import { useEffect, useState } from "react";
+import { useAuthStore } from "@/stores/authStore";
+import { useFacturasStore } from "@/stores/facturasStore";
+import { useRouter } from "next/router";
+import Spinner from "@/components/feedback/Spinner";
+import { usePathname } from "next/navigation";
 
 export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  const [loading, setLoading] = useState(false);
+  const [prevPath, setPrevPath] = useState(pathname);
+
+  // const { user } = useAuthStore();
+  // const { fetchFacturas, listaDeFacturas } = useFacturasStore();
+
+  // useEffect(() => {
+  //   if (user?.rol === "ADMIN") {
+  //     fetchFacturas();
+  //   }
+  // }, [user]);
+
+  // useEffect(() => {
+  //   if (listaDeFacturas.length > 0) {
+  //     const pendientesDePago = listaDeFacturas.filter(
+  //       (e) => e.estado === "PENDIENTE_PAGO"
+  //     );
+  //     console.log(pendientesDePago);
+  //   }
+  // }, [listaDeFacturas]);
+
+  useEffect(() => {
+    if (pathname !== prevPath) {
+      setLoading(true);
+      const timeout = setTimeout(() => {
+        setLoading(false);
+        setPrevPath(pathname);
+      }, 300); // ajusta según la animación que quieras
+      return () => clearTimeout(timeout);
+    }
+  }, [pathname, prevPath]);
+
+  if (loading) return <Spinner />;
+
   return (
     <html lang="en">
       <body>

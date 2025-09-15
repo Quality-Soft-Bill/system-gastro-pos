@@ -6,6 +6,8 @@ import React, { useState, useEffect } from "react";
 import Checkbox from "@/components/ui/CheckBox";
 import { useAuthStore } from "@/stores/authStore";
 import toast from "react-hot-toast";
+import { useDineroExtraStore } from "@/stores/gastosIngresosExtraStore";
+import { useCajaStore } from "@/stores/cierreDeCajaStore";
 
 export type FormExtraMoney = {
   cantidad: string;
@@ -25,7 +27,8 @@ interface Errors {
 
 const FormExtraMoney: React.FC<ModalFormProps> = ({ isOpen, onClose }) => {
   const { user } = useAuthStore();
-
+  const { cajaActiva } = useCajaStore();
+  const { ingresoExtra, gastoExtra } = useDineroExtraStore();
   const [formData, setFormData] = useState<FormExtraMoney>({
     cantidad: "",
     razon: "",
@@ -44,7 +47,7 @@ const FormExtraMoney: React.FC<ModalFormProps> = ({ isOpen, onClose }) => {
     };
   }, [isOpen]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const newErrors: Errors = {
       cantidad: formData.cantidad === "",
@@ -62,8 +65,19 @@ const FormExtraMoney: React.FC<ModalFormProps> = ({ isOpen, onClose }) => {
       return;
     }
 
-    // Aquí puedes manejar el envío de datos al backend o lo que necesites
-    // toast.success("Registro agregado correctamente");
+    const formattedData = {
+      monto: Number(formData.cantidad),
+      descripcion: formData.razon,
+      cierre_caja_id: cajaActiva?.id || "",
+    };
+    if (formData.tipo === "Ingresos") {
+      const response = await ingresoExtra(formattedData);
+      if (!response) return;
+    } else {
+      const response = await gastoExtra(formattedData);
+      if (!response) return;
+    }
+
     handleVolverAtras();
   };
 

@@ -26,7 +26,9 @@ export async function handleApiResponse({
   }
 
   if (debugg) {
-    console.log("INFORMACION CRUDA DEL BACK: ", rawText);
+    const paraDebugg = JSON.parse(rawText);
+
+    console.log("INFORMACION CRUDA DEL BACK: ", paraDebugg);
   }
 
   let data: { status: boolean; message?: string; data?: any };

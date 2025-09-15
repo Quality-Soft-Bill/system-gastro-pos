@@ -4,10 +4,16 @@ import BotonRestaurante from "@/components/ui/Boton";
 import InputField from "../../components/ui/InputField";
 import { ArrowLeft } from "lucide-react";
 import React, { useState, useEffect } from "react";
-import { DenominacionData } from "@/stores/cierreDeCajaStore";
+import {
+  DenominacionData,
+  IDataParaCierreDeCaja,
+  useCajaStore,
+} from "@/stores/cierreDeCajaStore";
 import DenominacionInputs from "@/components/DenominacionInputs";
 import { usePedidosStore } from "@/stores/pedidosStore";
 import toast from "react-hot-toast";
+import { useAuthStore } from "@/stores/authStore";
+import Spinner from "@/components/feedback/Spinner";
 
 export type IFormCierreCaja = {
   denominaciones_cierre: DenominacionData;
@@ -17,15 +23,17 @@ export type IFormCierreCaja = {
 interface ModalFormProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (data: IFormCierreCaja) => void | Promise<void>;
 }
 
-const FormCierreCaja: React.FC<ModalFormProps> = ({
-  isOpen,
-  onClose,
-  onSave,
-}) => {
+const FormCierreCaja: React.FC<ModalFormProps> = ({ isOpen, onClose }) => {
+  const { user } = useAuthStore();
   const { pedidos } = usePedidosStore();
+  const {
+    generarTicketZ,
+    cierreDeCaja,
+    loading: loadingCaja,
+    cajaActiva,
+  } = useCajaStore();
   const [formData, setFormData] = useState<IFormCierreCaja>({
     denominaciones_cierre: {},
     observaciones: "",
@@ -40,12 +48,9 @@ const FormCierreCaja: React.FC<ModalFormProps> = ({
     };
   }, [isOpen]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pedidos.length >= 0) {
-      toast.error("No se puede cerrar la caja con pedidos pendientes");
-      return;
-    }
+
     if (
       Object.keys(formData.denominaciones_cierre).length === 0 ||
       totalCierre === 0
@@ -54,7 +59,15 @@ const FormCierreCaja: React.FC<ModalFormProps> = ({
       setErrorSaldo(true);
       return;
     }
-    onSave(formData);
+    if (!user?.establecimiento_id) return;
+    const formattedData: IDataParaCierreDeCaja = {
+      denominaciones_cierre: formData.denominaciones_cierre,
+      observaciones: formData.observaciones,
+    };
+    const response = await cierreDeCaja(formattedData);
+    if (!response) return;
+    const responseZ = await generarTicketZ(cajaActiva?.id || "");
+    if (!responseZ) return;
     handleVolverAtras();
   };
 
@@ -170,6 +183,7 @@ const FormCierreCaja: React.FC<ModalFormProps> = ({
           </footer>
         </form>
       </div>
+      {loadingCaja && <Spinner />}
     </div>
   );
 };

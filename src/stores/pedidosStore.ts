@@ -7,12 +7,13 @@ import { IFormPedidos, IPedidos } from "@/types/models";
 
 type PedidosState = {
   loading: boolean;
+  loadingComanda: boolean;
   pedidos: IPedidos[];
   pedidosTotal: number;
   pedidosPendientes: any[];
   traerPedidos: () => Promise<void>;
   traerPedidoPorId: (id: string) => Promise<any | null>;
-  crearPedido: (data: IFormPedidos) => Promise<boolean>;
+  crearPedido: (data: IFormPedidos) => Promise<string>;
   actualizarPedido: (data: IFormPedidos) => Promise<void>;
   cambiarEstadoPedido: (id: string, estado: string) => Promise<boolean>;
   eliminarPedido: (id: string) => Promise<boolean>;
@@ -34,6 +35,7 @@ type PedidosState = {
     fechaFin?: string,
     estado?: string
   ) => Promise<void>;
+  actualizarEstadoPedido: (id: string, estado: string) => Promise<void>;
 };
 
 const transformarPedido = (dataOriginal: IFormPedidos) => {
@@ -63,46 +65,45 @@ const transformarPedido = (dataOriginal: IFormPedidos) => {
   }
   return payload;
 };
-
 export const formatearPedidos = (dataOriginal: any[]): IPedidos[] => {
   return dataOriginal.map((pedido) => ({
     id: pedido.id,
-    mesa_id: pedido.mesa?.id || "", // Este saldrá mal en la nueva ruta (mesa viene como null o solo mesa_numero)
-    mesa_numero: pedido.mesa?.numero || pedido.mesa_numero || "",
-    usuario_domiciliario_id: pedido.usuario_domiciliario_id || "", // Este saldrá mal en la nueva ruta (no viene usuario_domiciliario_id)
+    created_at: new Date(pedido.created_at), // <-- added
+    codigo_pedido: pedido.codigo_pedido || "", // <-- added
+    mesa_id: pedido.mesa?.id || "",
+    mesa_numero: pedido.mesa?.numero || "",
+    usuario_domiciliario_id: pedido.usuario_domiciliario_id || "",
     estado: pedido.estado,
     tipo_pedido: pedido.tipo_pedido,
     cliente_nombre: pedido.cliente_nombre || "",
     cliente_telefono: pedido.cliente_telefono || "",
     cliente_direccion: pedido.cliente_direccion || "",
-    total_estimado: parseFloat(pedido.total_estimado),
+    total_estimado: pedido.total_estimado,
     descuentos_aplicados: pedido.descuentos_aplicados,
     notas: pedido.notas || "",
+    numero_secuencial_diario: pedido.numero_secuencial_diario || "", // <-- added
     pedidoItems: (pedido.pedidoItems || []).map((item: any) => ({
       id: item.id,
-      nombre: item.nombre_producto || "Producto Desconocido",
+      nombre: item.producto?.nombre || "",
       cantidad: item.cantidad,
-      precio: parseFloat(item.precio_unitario_al_momento_venta || "0"), // Este saldrá mal en la nueva ruta (no existe precio_unitario_al_momento_venta)
-      notas: item.notas || item.notas_item || "",
+      precio: parseFloat(item.precio_unitario_al_momento_venta),
+      notas: item.notas_item || "",
     })),
-    created_at: new Date(pedido.created_at),
-    codigo_pedido: pedido.codigo_pedido,
-    numero_secuencial_diario: pedido.numero_secuencial_diario,
   }));
 };
 
-const getNombreEstablecimiento = () => {
-  const authStore = useAuthStore.getState();
-  const establecimientosStore = useEstablecimientosStore.getState();
-  const establecimientoId = authStore.user?.establecimiento_id;
-  const establecimiento = establecimientosStore.establecimientos.find(
-    (est) => est.id === establecimientoId
+const filtrarPedidos = (pedidos: any[]) => {
+  return pedidos.filter(
+    (pedido) =>
+      pedido.estado !== "CANCELADO" &&
+      pedido.estado !== "CERRADO" &&
+      pedido.estado !== "PAGADO"
   );
-  return establecimiento?.nombre || "Establecimiento no encontrado";
 };
 
 export const usePedidosStore = create<PedidosState>((set, get) => ({
   loading: false,
+  loadingComanda: false,
   pedidos: [],
   pedidosTotal: 0,
   pedidosPendientes: [],
@@ -111,8 +112,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     set({ loading: true });
     const token = useAuthStore.getState().token;
     try {
-      // const res = await fetch(`${RUTA}/pedidos`, {
-      const res = await fetch(`${RUTA}/pedidos/lista-pedidos`, {
+      const res = await fetch(`${RUTA}/pedidos/`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -120,21 +120,12 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         },
       });
       const responseData = await res.json();
-      // console.log("CRUDO  CRUDO: ", responseData);
+      console.log(responseData);
       if (!res.ok) throw new Error(responseData.message);
-      const pedidosFormateados = formatearPedidos(responseData.data);
+      const pedidosFiltrados = filtrarPedidos(responseData.data);
 
-      // const pedidosFiltrados = pedidosFormateados.filter(
-      //   (pedido) =>
-      //     pedido.estado.toUpperCase() !== "PAGADO" &&
-      //     pedido.estado.toUpperCase() !== "CANCELADO"
-      // );
-      // const pedidosOrdenados = pedidosFiltrados.sort(
-      //   (a, b) =>
-      //     new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-      // );
+      const pedidosFormateados = formatearPedidos(pedidosFiltrados);
       set({ pedidos: pedidosFormateados, loading: false });
-      // set({ pedidos: pedidosOrdenados, loading: false });
     } catch (error: any) {
       console.error("No se pudo traer los pedidos", error);
       toast.error(error.message || "No se pudo traer los pedidos");
@@ -196,10 +187,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
     const payload = transformarPedido(data);
     console.warn("RAW crear: ", payload);
     try {
-      // const establecimientosStore = useEstablecimientosStore.getState();
-      // if (establecimientosStore.establecimientos.length === 0) {
-      //   await establecimientosStore.fetchEstablecimientos();
-      // }
       const res = await fetch(`${RUTA}/pedidos`, {
         method: "POST",
         headers: {
@@ -209,20 +196,18 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         body: JSON.stringify(payload),
       });
       const responseData = await res.json();
-      console.log("Raw ", responseData);
 
       if (!res.ok) throw new Error(responseData.message);
       toast.success(responseData.message);
       const pedidoId = responseData.data.id;
-      const response = await get().imprimirComanda(pedidoId);
 
       set({ loading: false });
-      return true;
+      return pedidoId;
     } catch (error: any) {
       console.error("Error al generar el pedido", error);
       toast.error(error.message || "Error al generar el pedido");
       set({ loading: false });
-      return false;
+      return "error";
     }
   },
 
@@ -242,7 +227,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       const responseData = await res.json();
       if (!res.ok) throw new Error(responseData.message);
       toast.success(responseData.message);
-      await get().traerPedidos();
       set({ loading: false });
     } catch (error: any) {
       console.error("Error al actualizar el pedido", error);
@@ -263,7 +247,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         },
       });
       const responseData = await res.json();
-      console.log("RAW", responseData);
       if (!res.ok)
         throw new Error(responseData.message || "Pedido no encontrado.");
       const pedidoCompleto = responseData.data;
@@ -439,9 +422,10 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       return false;
     }
   },
+
   imprimirComanda: async (pedidoId) => {
     const token = useAuthStore.getState().token;
-    set({ loading: true });
+    set({ loadingComanda: true });
     try {
       const res = await fetch(`${RUTA}/impresoras/comanda/${pedidoId}/pdf`, {
         method: "GET",
@@ -465,7 +449,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       console.error("Error al generar el PDF de la comanda:", error);
       toast.error(error.message || "Error al generar el PDF de la comanda.");
     } finally {
-      set({ loading: false });
+      set({ loadingComanda: false });
     }
   },
 
@@ -498,6 +482,39 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       toast.error(error.message || "No se pudo asignar el pedido.");
       set({ loading: false });
       return false;
+    }
+  },
+  actualizarEstadoPedido: async (id, estado) => {
+    const token = useAuthStore.getState().token;
+    set({ loading: true });
+
+    try {
+      const res = await fetch(`${RUTA}/pedidos/${id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ estado: estado }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.message);
+      }
+      if (data.status) {
+        toast.success(data.message);
+        await get().traerPedidos(); //No eliminar estos
+      } else {
+        toast.error(data.message);
+      }
+
+      set({ loading: false });
+    } catch (error: any) {
+      const mensajeDev = "Error al cambiar el estado del  pedido";
+      console.error(mensajeDev, error);
+      set({ loading: false });
     }
   },
 }));

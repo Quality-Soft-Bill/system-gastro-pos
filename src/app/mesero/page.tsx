@@ -1,5 +1,3 @@
-// pages/mesero/page.tsx
-
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
@@ -53,6 +51,8 @@ export default function MeseroDashboard() {
     loading: loadingPedidos,
     traerPedidoPorId,
     imprimirComanda,
+    loadingComanda,
+    actualizarEstadoPedido,
   } = usePedidosStore();
   const [searchMesaTerm, setSearchMesaTerm] = useState("");
   const { loading: loadingProductos } = useProductosStore();
@@ -173,6 +173,10 @@ export default function MeseroDashboard() {
   ) {
     return <Spinner />;
   }
+  // Filtrar solo los pedidos ENTREGADOS
+  const pedidosSinEntregados = pedidos.filter(
+    (pedido) => pedido.estado !== "ENTREGADO"
+  );
 
   return (
     <div
@@ -264,9 +268,11 @@ export default function MeseroDashboard() {
                     key={mesa.id}
                     className={`relative flex flex-col items-center justify-center p-6 rounded-xl shadow-md transition-transform transform ${colorClass} ${hoverClass} text-white`}
                     onClick={() => {
-                      isOcupada
-                        ? router.push(`/cajero/editar/${pedidoDeMesa!.id}`)
-                        : router.push("/cajero/crear_pedido");
+                      if (isOcupada) {
+                        router.push(`/cajero/editar/${pedidoDeMesa!.id}`);
+                      } else {
+                        router.push(`/cajero/crear_pedido?mesa=${mesa.id}`);
+                      }
                     }}
                   >
                     <img
@@ -282,7 +288,24 @@ export default function MeseroDashboard() {
                     <div className="flex items-center gap-1 mt-1 text-sm font-medium">
                       {statusInfo.icon}
                       <span>{statusInfo.text}</span>
+                      {/* Botón "Marcar como entregado" */}
                     </div>
+                    {/* {isOcupada &&
+                      pedidoDeMesa?.estado ===
+                        EstadoPedido.LISTO_PARA_ENTREGAR && (
+                        <button
+                          className="mt-4 px-4 py-2 rounded-2xl bg-green-500 text-white font-semibold text-sm shadow-md hover:bg-green-600 hover:shadow-lg transition-all duration-200"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            actualizarEstadoPedido(
+                              pedidoDeMesa.id,
+                              "ENTREGADO"
+                            );
+                          }}
+                        >
+                          Marcar como entregado
+                        </button>
+                      )} */}
                     {isOcupada && pedidoDeMesa && (
                       <div
                         className="absolute top-2 right-2 p-2 rounded-full bg-white/30 text-white hover:bg-white/50 transition-colors"
@@ -322,7 +345,7 @@ export default function MeseroDashboard() {
             </div>
           ) : (
             <div className="grid gap-6 grid-cols-[repeat(auto-fit,_minmax(260px,_1fr))] p-3">
-              {pedidos
+              {pedidosSinEntregados
                 .filter((pedido) => pedido.tipo_pedido === "PARA_LLEVAR")
                 .map((pedido) => (
                   <div
@@ -408,15 +431,16 @@ export default function MeseroDashboard() {
                     {/* Botones */}
                     <div className="flex flex-wrap  items-center gap-2 mt-3 justify-center">
                       {pedido.estado === "LISTO_PARA_ENTREGAR" ? (
-                        <button
-                          className="px-3 py-1 rounded bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition-colors"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            // actualizarEstadoPedido(pedido.id, "CERRADO");
-                          }}
-                        >
-                          Marcar como entregado
-                        </button>
+                        // <button
+                        //   className="px-3 py-1 rounded bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition-colors"
+                        //   onClick={(e) => {
+                        //     e.stopPropagation();
+                        //     actualizarEstadoPedido(pedido.id, "ENTREGADO");
+                        //   }}
+                        // >
+                        //   Marcar como entregado
+                        // </button>
+                        <></>
                       ) : (
                         <button
                           className="px-3 py-1 rounded-full bg-orange-100 text-orange-600 text-sm font-medium hover:bg-orange-200 transition-colors w-40"
@@ -435,6 +459,7 @@ export default function MeseroDashboard() {
           )}
         </section>
       </section>
+      {loadingComanda && <Spinner />}
     </div>
   );
 }

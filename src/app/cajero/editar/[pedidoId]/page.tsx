@@ -115,6 +115,8 @@ export default function EditarPedido({
     actualizarPedido,
     loading: loadingPedidos,
     transferirMesa,
+    imprimirComanda,
+    loadingComanda,
   } = usePedidosStore();
   const { traerMesasLibres, mesasLibres, fetchMesaById } = useMesasStore();
   const [pedidoItems, setPedidoItems] = useState<PedidoItem[]>([]);
@@ -294,7 +296,7 @@ export default function EditarPedido({
       return [...prev, { ...newPedidoItem, uniqueId: crypto.randomUUID() }];
     });
   };
-  const handleGuardarCambios = () => {
+  const handleGuardarCambios = async () => {
     const newErrors = {
       origen: false,
       telefono: false,
@@ -350,7 +352,8 @@ export default function EditarPedido({
       total,
       id: pedidoId,
     };
-    actualizarPedido(pedido);
+    await actualizarPedido(pedido);
+    await imprimirComanda(pedido.id);
     volver();
   };
 
@@ -415,6 +418,8 @@ export default function EditarPedido({
   }
   return (
     <>
+      {loadingComanda && <Spinner />}
+
       <div
         className="min-h-screen p-6 font-lato flex flex-col lg:flex-row gap-8"
         style={{ backgroundColor: FONDO }}

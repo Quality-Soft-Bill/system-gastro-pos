@@ -31,7 +31,7 @@ const formatearPedidoCompleto = (pedido: any): IPedidos => {
     cliente_nombre: pedido.cliente_nombre || "",
     cliente_telefono: pedido.cliente_telefono || "",
     cliente_direccion: pedido.cliente_direccion || "",
-    total_estimado: parseFloat(pedido.total_estimado),
+    total_estimado: pedido.total_estimado,
     descuentos_aplicados: pedido.descuentos_aplicados,
     notas: pedido.notas || "",
     pedidoItems: (pedido.pedidoItems || []).map((item: any) => ({
@@ -110,7 +110,6 @@ export default function DivisionCuentas() {
   const traerPedidoParaPagar = async () => {
     if (!pedidoId) return;
     const pedido = await traerPedidoPorId(pedidoId);
-    console.log("El pedido que llegaaa al fronntttt: ", pedido);
     if (!pedido) return;
     const formateado = formatearPedidoCompleto(pedido);
     setPedidoPorPagar(formateado);
@@ -348,7 +347,6 @@ export default function DivisionCuentas() {
         correo_electronico: singleDivision.correo,
       };
 
-      console.log("CUENTA ÚNICA:", data);
       localStorage.setItem(
         `respaldo_unico_${pedidoPorPagar.id}`,
         JSON.stringify(data)
@@ -369,7 +367,6 @@ export default function DivisionCuentas() {
             : d.items.reduce((s, it) => s + it.cantidad * it.precio, 0);
 
         const baseConDescuento = base * (1 - descuento / 100); //Total de la division con descuentos aplicados
-        // console.log(baseConDescuento)
 
         const { tipAmount, totalWithTip } = calculateTip(
           baseConDescuento,
@@ -401,7 +398,6 @@ export default function DivisionCuentas() {
         pagos,
       };
 
-      console.log("CUENTA DIVIDIDA:", data);
       localStorage.setItem(
         `respaldo_dividido_${pedidoPorPagar.id}`,
         JSON.stringify(data)

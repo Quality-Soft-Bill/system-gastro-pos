@@ -23,8 +23,13 @@ export type EmpleadoFormData = {
   activo: boolean;
   created_at?: string;
   updated_at?: string;
+  rol?: Rol;
 };
 
+type Rol = {
+  id: string;
+  nombre: string;
+};
 interface ModalFormProps {
   isOpen: boolean;
   empleado?: EmpleadoFormData;
@@ -295,11 +300,13 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
           )}
 
           <div className="flex items-center space-x-2">
-            <Checkbox
-              label="Activo"
-              checked={formData.activo}
-              onChange={(checked) => onUpdate({ activo: checked })}
-            />
+            {empleado?.rol?.nombre !== "ADMIN" && (
+              <Checkbox
+                label="Activo"
+                checked={formData.activo}
+                onChange={(checked) => onUpdate({ activo: checked })}
+              />
+            )}
           </div>
 
           {empleado && (
