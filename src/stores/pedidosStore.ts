@@ -347,8 +347,11 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
   agregarItem: async (pedidoId, itemData) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
+    console.warn("LO QUE MANDO AL AGREGAR ITEMS: ", itemData);
     try {
-      const res = await fetch(`${RUTA}/pedidos/${pedidoId}/items`, {
+      const ruta = `${RUTA}/pedidos/${pedidoId}/items`;
+      console.warn("Ruta: ", ruta);
+      const res = await fetch(ruta, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -359,7 +362,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       const responseData = await res.json();
       if (!res.ok) throw new Error(responseData.message);
       toast.success(responseData.message || "Ítem agregado exitosamente.");
-      await get().traerPedidos();
+      // await get().traerPedidos();
       set({ loading: false });
       return true;
     } catch (error: any) {

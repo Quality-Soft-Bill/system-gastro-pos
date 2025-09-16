@@ -14,11 +14,11 @@ export default function CierreDeCaja() {
     cajaActiva,
     loading: loadingCajas,
   } = useCajaStore();
-  const {
-    traerEmpleados,
-    empleados,
-    loading: loadingEmpleados,
-  } = useEmpleadosStore();
+  // const {
+  //   traerEmpleados,
+  //   empleados,
+  //   loading: loadingEmpleados,
+  // } = useEmpleadosStore();
 
   const [search, setSearch] = useState("");
   const [fechaDesde, setFechaDesde] = useState("");
@@ -34,8 +34,8 @@ export default function CierreDeCaja() {
   useEffect(() => {
     traerCajaActiva();
     traerCierresDeCaja();
-    traerEmpleados();
-  }, [traerCajaActiva, traerCierresDeCaja, traerEmpleados]);
+    // traerEmpleados();
+  }, [traerCajaActiva, traerCierresDeCaja]);
 
   const toggleDetalles = (id: string) => {
     setExpandedItems((prev) => {
@@ -48,14 +48,14 @@ export default function CierreDeCaja() {
 
   const usuariosMap = new Map<string, Empleado>();
   const establecimientosMap = new Map<string, { nombre: string }>();
-  empleados.forEach((emp) => {
-    usuariosMap.set(emp.id, emp);
-    if (!establecimientosMap.has(emp.establecimiento.id)) {
-      establecimientosMap.set(emp.establecimiento.id, {
-        nombre: emp.establecimiento.nombre,
-      });
-    }
-  });
+  // empleados.forEach((emp) => {
+  //   usuariosMap.set(emp.id, emp);
+  //   if (!establecimientosMap.has(emp.establecimiento.id)) {
+  //     establecimientosMap.set(emp.establecimiento.id, {
+  //       nombre: emp.establecimiento.nombre,
+  //     });
+  //   }
+  // });
 
   const filteredCaja = cierresDeCaja.filter((item) => {
     const establecimiento =
@@ -83,7 +83,8 @@ export default function CierreDeCaja() {
     currentPage * itemsPerPage
   );
 
-  const isLoading = loadingCajas || loadingEmpleados;
+  // const isLoading = loadingCajas || loadingEmpleados;
+  const isLoading = loadingCajas;
 
   const totalSaldoFinal = filteredCaja.reduce(
     (sum, item) => sum + Number(item.saldo_final_contado || 0),
@@ -220,9 +221,9 @@ export default function CierreDeCaja() {
                   <tbody>
                     {paginatedCaja.map((item: CajaData) => {
                       const usuario = usuariosMap.get(item.usuario_cajero_id);
-                      const establecimiento = establecimientosMap.get(
-                        item.establecimiento_id
-                      );
+                      // const establecimiento = establecimientosMap.get(
+                      //   item.establecimiento_id
+                      // );
                       const fechaApertura = new Date(
                         item.fecha_hora_apertura
                       ).toLocaleString();
@@ -238,12 +239,10 @@ export default function CierreDeCaja() {
                           className="bg-white border-b hover:bg-gray-50"
                         >
                           <td className="py-4 px-6 font-medium text-gray-900">
-                            {establecimiento?.nombre || "Desconocido"}
+                            {item.establecimiento.nombre || "Desconocido"}
                           </td>
                           <td className="py-4 px-6">
-                            {usuario
-                              ? `${usuario.nombre} ${usuario.apellido}`
-                              : "Desconocido"}
+                            {item.usuarioCajero.nombre}
                           </td>
                           <td className="py-4 px-6">{fechaApertura}</td>
                           <td className="py-4 px-6">{fechaCierre}</td>
