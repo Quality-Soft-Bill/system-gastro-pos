@@ -108,9 +108,9 @@ export default function Pedidos() {
     if (sortColumn !== column)
       return <ArrowUpDown className="ml-2 w-4 h-4 text-gray-400" />;
     return sortDirection === "asc" ? (
-      <ArrowUp className="ml-2 w-4 h-4" />
-    ) : (
       <ArrowDown className="ml-2 w-4 h-4" />
+    ) : (
+      <ArrowUp className="ml-2 w-4 h-4" />
     );
   };
 
@@ -205,6 +205,7 @@ export default function Pedidos() {
                   <option value="ABIERTO">Abierto</option>
                   <option value="PAGADO">Pagado</option>
                   <option value="CANCELADO">Cancelado</option>
+                  <option value="PENDIENTE_PAGO">Pendiente de pago</option>
                 </select>
               </div>
               <div className="overflow-x-auto bg-white rounded-lg shadow-md">
@@ -247,6 +248,9 @@ export default function Pedidos() {
                           {getSortIcon("created_at")}
                         </div>
                       </th>
+                      <th className="px-6 py-3 text-left font-bold uppercase tracking-wider cursor-pointer">
+                        <div className="flex items-center">Hora</div>
+                      </th>
                       <th className="px-6 py-3 text-center font-bold uppercase tracking-wider">
                         Acciones
                       </th>
@@ -273,15 +277,33 @@ export default function Pedidos() {
                                 ? "bg-green-100 text-green-800"
                                 : pedido.estado === "ABIERTO"
                                 ? "bg-blue-100 text-blue-800"
+                                : pedido.estado === "PENDIENTE_PAGO"
+                                ? "bg-yellow-100 text-yellow-800"
                                 : "bg-red-100 text-red-800"
                             }`}
                           >
                             {pedido.estado}
                           </span>
                         </td>
+
                         <td className="px-6 py-4 font-semibold">
                           ${pedido.total_estimado}
                         </td>
+                        <td className="px-6 py-4 font-semibold">
+                          {new Date(pedido.created_at).toLocaleDateString(
+                            "es-ES"
+                          )}
+                        </td>
+                        <td className="px-6 py-4 font-semibold">
+                          {new Date(pedido.created_at).toLocaleTimeString(
+                            "es-ES",
+                            {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            }
+                          )}
+                        </td>
+
                         {/* <td className="px-6 py-4">{new Date(pedido.created_at).toLocaleDateString()}</td> */}
                         <td className="px-6 py-4 text-center">
                           <div className="flex justify-center items-center gap-2">

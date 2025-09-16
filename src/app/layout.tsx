@@ -1,24 +1,20 @@
 // src/app/layout.tsx
 "use client";
-import type { Metadata } from "next";
 import "./globals.css";
 import TopBar from "@/components/layout/TopBar";
 import { Toaster } from "react-hot-toast";
 import { COLOR_ERROR, FONDO_COMPONENTES, ORANGE } from "@/styles/colors";
-import {
-  ConfirmProvider,
-  useConfirm,
-} from "@/components/feedback/confirmModal";
+import { ConfirmProvider } from "@/components/feedback/confirmModal";
 import AuthInitializer from "@/components/auth/AuthInitializer";
 import ScrollToTopOnRouteChange from "@/helpers/ScrollToTop";
 import RouteLoader from "@/components/feedback/RouteLoader";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { useEffect, useState } from "react";
-import { useAuthStore } from "@/stores/authStore";
-import { useFacturasStore } from "@/stores/facturasStore";
-import { useRouter } from "next/router";
+
+import { useRouter, usePathname } from "next/navigation";
 import Spinner from "@/components/feedback/Spinner";
-import { usePathname } from "next/navigation";
+
+import PedidosWatcher from "@/components/feedback/pedidosWatcher";
 
 export default function RootLayout({
   children,
@@ -28,24 +24,6 @@ export default function RootLayout({
   const pathname = usePathname();
   const [loading, setLoading] = useState(false);
   const [prevPath, setPrevPath] = useState(pathname);
-
-  // const { user } = useAuthStore();
-  // const { fetchFacturas, listaDeFacturas } = useFacturasStore();
-
-  // useEffect(() => {
-  //   if (user?.rol === "ADMIN") {
-  //     fetchFacturas();
-  //   }
-  // }, [user]);
-
-  // useEffect(() => {
-  //   if (listaDeFacturas.length > 0) {
-  //     const pendientesDePago = listaDeFacturas.filter(
-  //       (e) => e.estado === "PENDIENTE_PAGO"
-  //     );
-  //     console.log(pendientesDePago);
-  //   }
-  // }, [listaDeFacturas]);
 
   useEffect(() => {
     if (pathname !== prevPath) {
@@ -68,8 +46,7 @@ export default function RootLayout({
             {/* Header */}
             <TopBar />
             <ScrollToTopOnRouteChange />
-
-            {/* 🔥 Spinner de carga */}
+            <PedidosWatcher />
             <RouteLoader />
 
             <div className="flex flex-col min-h-[calc(100vh-4rem)]">

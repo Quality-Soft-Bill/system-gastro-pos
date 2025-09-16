@@ -9,14 +9,14 @@ import PedidoCocina from "@/features/pedidos/PedidoCocina";
 import { toast } from "react-hot-toast";
 import { useRouter } from "next/navigation";
 import Spinner from "@/components/feedback/Spinner";
-import {
-  COLOR_TEXT_MUTED,
-  PEDIDO_CANCELADO,
-  PEDIDO_ENTREGADO_COLOR,
-  PEDIDO_LISTO_COLOR,
-  PEDIDO_PENDIENTE_COLOR,
-  PEDIDO_PREPARANDO_COLOR,
-} from "@/styles/colors";
+
+// colors mejorados para UX/UI
+export const PEDIDO_PENDIENTE_COLOR = "#FBBF24"; // amarillo brillante
+export const PEDIDO_PREPARANDO_COLOR = "#3B82F6"; // azul acción
+export const PEDIDO_LISTO_COLOR = "#10B981"; // verde éxito
+export const PEDIDO_ENTREGADO_COLOR = "#6B7280"; // gris neutro
+export const PEDIDO_CANCELADO = "#EF4444"; // rojo alerta
+export const COLOR_TEXT_MUTED = "#6B7280"; // gris para textos secundarios
 
 const useCocineroDashboard = () => {
   const router = useRouter();

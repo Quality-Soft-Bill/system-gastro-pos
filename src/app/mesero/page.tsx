@@ -290,7 +290,7 @@ export default function MeseroDashboard() {
                       <span>{statusInfo.text}</span>
                       {/* Botón "Marcar como entregado" */}
                     </div>
-                    {/* {isOcupada &&
+                    {isOcupada &&
                       pedidoDeMesa?.estado ===
                         EstadoPedido.LISTO_PARA_ENTREGAR && (
                         <button
@@ -305,7 +305,7 @@ export default function MeseroDashboard() {
                         >
                           Marcar como entregado
                         </button>
-                      )} */}
+                      )}
                     {isOcupada && pedidoDeMesa && (
                       <div
                         className="absolute top-2 right-2 p-2 rounded-full bg-white/30 text-white hover:bg-white/50 transition-colors"
@@ -431,16 +431,15 @@ export default function MeseroDashboard() {
                     {/* Botones */}
                     <div className="flex flex-wrap  items-center gap-2 mt-3 justify-center">
                       {pedido.estado === "LISTO_PARA_ENTREGAR" ? (
-                        // <button
-                        //   className="px-3 py-1 rounded bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition-colors"
-                        //   onClick={(e) => {
-                        //     e.stopPropagation();
-                        //     actualizarEstadoPedido(pedido.id, "ENTREGADO");
-                        //   }}
-                        // >
-                        //   Marcar como entregado
-                        // </button>
-                        <></>
+                        <button
+                          className="px-3 py-1 rounded bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition-colors"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            actualizarEstadoPedido(pedido.id, "ENTREGADO");
+                          }}
+                        >
+                          Marcar como entregado
+                        </button>
                       ) : (
                         <button
                           className="px-3 py-1 rounded-full bg-orange-100 text-orange-600 text-sm font-medium hover:bg-orange-200 transition-colors w-40"
