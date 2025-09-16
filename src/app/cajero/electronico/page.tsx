@@ -98,7 +98,7 @@ export default function PagoElectronico() {
         return;
       }
 
-      const pdfBlob = await getFacturaPdf(factura.id);
+      const pdfBlob = await getFacturaPdf(factura.id, false);
 
       if (pdfBlob instanceof Blob && pdfBlob.type === "application/pdf") {
         const url = URL.createObjectURL(pdfBlob);

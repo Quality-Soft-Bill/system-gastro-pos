@@ -84,7 +84,10 @@ type UseFacturasStore = {
   loading: boolean;
   error: string | null;
   pagarPedido: (payload: unknown) => Promise<FacturaEntity | null>;
-  getFacturaPdf: (facturaId: string) => Promise<Blob | null>;
+  getFacturaPdf: (
+    facturaId: string,
+    seAbrirarSolo: boolean
+  ) => Promise<Blob | null>;
   getFacturaByPedidoId: (pedidoId: string) => Promise<FacturaEntity | null>;
   fetchFacturas: () => Promise<void>;
 };
@@ -133,7 +136,7 @@ export const useFacturasStore = create<UseFacturasStore>((set) => ({
       return null;
     }
   },
-  getFacturaPdf: async (facturaId) => {
+  getFacturaPdf: async (facturaId, seAbrirarSolo) => {
     set({ loading: true, error: null });
     try {
       const token = useAuthStore.getState().token;
@@ -153,9 +156,11 @@ export const useFacturasStore = create<UseFacturasStore>((set) => ({
           "La respuesta del servidor no contiene un archivo PDF válido."
         );
       }
-      // const url = window.URL.createObjectURL(pdfBlob);
-      // window.open(url, '_blank');
-      // window.URL.revokeObjectURL(url);
+      if (seAbrirarSolo) {
+        const url = window.URL.createObjectURL(pdfBlob);
+        window.open(url, "_blank");
+        window.URL.revokeObjectURL(url);
+      }
       set({ loading: false });
       toast.success("PDF obtenido y abierto con éxito.");
       return pdfBlob;
