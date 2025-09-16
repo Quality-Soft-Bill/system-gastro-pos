@@ -264,9 +264,9 @@ export default function MeseroDashboard() {
                   : "hover:bg-green-600";
 
                 return (
-                  <button
+                  <div
                     key={mesa.id}
-                    className={`relative flex flex-col items-center justify-center p-6 rounded-xl shadow-md transition-transform transform ${colorClass} ${hoverClass} text-white`}
+                    className={`relative flex flex-col items-center justify-center p-6 min-w-[220px] min-h-[180px] rounded-xl shadow-md hover:shadow-xl transition-transform transform hover:scale-105 ${colorClass} ${hoverClass} text-white border border-white/20`}
                     onClick={() => {
                       if (isOcupada) {
                         router.push(`/cajero/editar/${pedidoDeMesa!.id}`);
@@ -294,7 +294,8 @@ export default function MeseroDashboard() {
                       pedidoDeMesa?.estado ===
                         EstadoPedido.LISTO_PARA_ENTREGAR && (
                         <button
-                          className="mt-4 px-4 py-2 rounded-2xl bg-green-500 text-white font-semibold text-sm shadow-md hover:bg-green-600 hover:shadow-lg transition-all duration-200"
+                          className="mt-4 px-6 py-3 flex items-center gap-2 rounded-2xl font-semibold text-base shadow-md  hover:bg-blue-600 text-white transition-all duration-300 ease-in-out
+               hover:shadow-lg  focus:ring-2 focus:ring-white active:scale-95 border-blue-600 border-1"
                           onClick={(e) => {
                             e.stopPropagation();
                             actualizarEstadoPedido(
@@ -303,9 +304,24 @@ export default function MeseroDashboard() {
                             );
                           }}
                         >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="w-5 h-5"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M5 13l4 4L19 7"
+                            />
+                          </svg>
                           Marcar como entregado
                         </button>
                       )}
+
                     {isOcupada && pedidoDeMesa && (
                       <div
                         className="absolute top-2 right-2 p-2 rounded-full bg-white/30 text-white hover:bg-white/50 transition-colors"
@@ -326,7 +342,7 @@ export default function MeseroDashboard() {
                         </svg>
                       </div>
                     )}
-                  </button>
+                  </div>
                 );
               })}
           </div>
@@ -432,7 +448,7 @@ export default function MeseroDashboard() {
                     <div className="flex flex-wrap  items-center gap-2 mt-3 justify-center">
                       {pedido.estado === "LISTO_PARA_ENTREGAR" ? (
                         <button
-                          className="px-3 py-1 rounded bg-orange-500 text-white text-sm font-medium hover:bg-orange-600 transition-colors"
+                          className="px-4 py-2 rounded-2xl bg-gradient-to-r from-orange-400 to-orange-500 text-white text-sm font-semibold shadow-lg hover:from-orange-500 hover:to-orange-600 active:scale-95 transition-all duration-150"
                           onClick={(e) => {
                             e.stopPropagation();
                             actualizarEstadoPedido(pedido.id, "ENTREGADO");

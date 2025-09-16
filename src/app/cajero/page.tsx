@@ -290,11 +290,6 @@ export default function Pedidos() {
                       }
                     }}
                   />
-                  <BotonRestaurante
-                    label="Cerrar Sesión"
-                    variacion="claro"
-                    onClick={handleLogout}
-                  />
                 </div>
 
                 <Tooltip id="tooltip" place="bottom" />

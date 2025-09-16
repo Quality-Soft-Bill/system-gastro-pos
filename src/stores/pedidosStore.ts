@@ -163,7 +163,6 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       });
 
       const responseData = await res.json();
-      console.log(responseData);
       if (!res.ok) throw new Error(responseData.message);
 
       const { data, total } = responseData.data;

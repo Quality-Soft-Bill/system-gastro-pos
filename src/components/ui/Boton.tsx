@@ -3,7 +3,7 @@ import React from "react";
 interface BotonRestauranteProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
-  variacion?: "default" | "claro";
+  variacion?: "default" | "claro" | "verde";
 }
 
 const BotonRestaurante: React.FC<BotonRestauranteProps> = ({
@@ -18,6 +18,8 @@ const BotonRestaurante: React.FC<BotonRestauranteProps> = ({
   const clasesVariacion =
     variacion === "claro"
       ? "bg-white text-orange-500 border border-orange-500 hover:bg-orange-50"
+      : variacion === "verde"
+      ? "bg-green-500 text-white hover:bg-green-600"
       : "bg-orange-500 text-white hover:bg-orange-600";
 
   return (
