@@ -35,6 +35,7 @@ interface PedidoItem {
   cantidad: number;
   nota?: string;
   categoria?: string;
+  original?: boolean;
   tipo?: "simple" | "configurable";
   opcionesSeleccionadas?: {
     nombreOpcion: string;
@@ -104,15 +105,18 @@ export default function EditarPedido({
 }) {
   const { pedidoId } = use(params);
   const router = useRouter();
+
   const { user } = useAuthStore();
   const { traerCategorias, categorias, traerProductos, productos, loading } =
     useProductosStore();
   const [nombreMesa, setNombreMesa] = useState<string>("");
+  const [pedidoEntregado, setPedidoEntregado] = useState(false);
 
   const { traerProductoConfigurable } = useProductosStore();
   const {
     traerPedidoPorId,
     actualizarPedido,
+    agregarItem,
     loading: loadingPedidos,
     transferirMesa,
     imprimirComanda,
@@ -147,6 +151,20 @@ export default function EditarPedido({
     useState<IProductoConfigurableCompleto | null>(null);
   const [loadingInitialData, setLoadingInitialData] = useState(true);
   const [mesaDelPedido, setMesaDelPedido] = useState<Mesa | null>(null);
+  const originalItems = pedidoItems.filter((item) => item.original);
+  const nuevosItems = pedidoItems.filter((item) => !item.original);
+
+  const totalOriginal = originalItems.reduce(
+    (acc, item) => acc + item.precio * item.cantidad,
+    0
+  );
+
+  const totalNuevos = nuevosItems.reduce(
+    (acc, item) => acc + item.precio * item.cantidad,
+    0
+  );
+
+  const totalPedido = totalOriginal + totalNuevos;
 
   useEffect(() => {
     traerCategorias();
@@ -180,6 +198,7 @@ export default function EditarPedido({
             );
             return;
           }
+          setPedidoEntregado(pedido.estado === "ENTREGADO");
           if (pedido.mesa_id) {
             const mesaOcupada = await fetchMesaById(pedido.mesa_id);
             if (mesaOcupada) {
@@ -206,11 +225,12 @@ export default function EditarPedido({
               item.producto_configurable_id ? "configurable" : "simple";
             const nombreProducto =
               item.producto?.nombre || "Producto Desconocido";
-            let itemPrice = 0;
-            itemPrice = Number(item.precio_unitario_al_momento_venta) || 0;
+            const itemPrice =
+              Number(item.precio_unitario_al_momento_venta) || 0;
             const opcionesSeleccionadas = item.configuracion_json
               ? JSON.parse(item.configuracion_json)
               : [];
+
             return {
               id: item.producto_id,
               uniqueId: crypto.randomUUID(),
@@ -220,8 +240,10 @@ export default function EditarPedido({
               nota: item.notas_item || "",
               tipo: tipo,
               opcionesSeleccionadas: opcionesSeleccionadas,
+              original: true, // ⚡ esta es la clave
             };
           });
+
           setPedidoItems(items);
         } catch (error) {
           console.error("Error al cargar el pedido:", error);
@@ -250,26 +272,33 @@ export default function EditarPedido({
     setInfoPedido((prev) => ({ ...prev, [name]: value }));
   };
   const handleCantidad = (item: PedidoItem, delta: number) => {
-    setPedidoItems((prev) => {
-      const existing = prev.find((p) => p.uniqueId === item.uniqueId);
-      if (existing) {
-        const updated = prev
-          .map((p) =>
-            p.uniqueId === item.uniqueId
-              ? { ...p, cantidad: Math.max(0, p.cantidad + delta) }
-              : p
-          )
-          .filter((p) => p.cantidad > 0);
-        return updated;
-      } else if (delta > 0) {
-        return [...prev, { ...item, cantidad: 1, nota: "" }];
-      }
-      return prev;
-    });
+    setPedidoItems(
+      (prev) =>
+        prev
+          .map((p) => {
+            if (p.uniqueId !== item.uniqueId) return p;
+
+            // si es original, no se puede reducir por debajo de la cantidad original
+            if (p.original) {
+              return {
+                ...p,
+                cantidad: Math.max(p.cantidad, p.cantidad + delta),
+              };
+            }
+
+            // items añadidos sí pueden aumentar o disminuir normalmente
+            return { ...p, cantidad: Math.max(0, p.cantidad + delta) };
+          })
+          .filter((p) => p.cantidad > 0) // elimina solo los items añadidos que quedaron en 0
+    );
   };
+
   const handleRemoveItem = (uniqueId: string) => {
-    setPedidoItems((prev) => prev.filter((item) => item.uniqueId !== uniqueId));
+    setPedidoItems((prev) =>
+      prev.filter((item) => !item.original && item.uniqueId !== uniqueId)
+    );
   };
+
   const handleNotaChange = (uniqueId: string, nota: string) => {
     setPedidoItems((prev) =>
       prev.map((p) => (p.uniqueId === uniqueId ? { ...p, nota } : p))
@@ -284,7 +313,7 @@ export default function EditarPedido({
   const handleAddToPedido = (newPedidoItem: PedidoItem) => {
     setPedidoItems((prev) => {
       const existing = prev.find(
-        (p) => p.id === newPedidoItem.id && p.tipo === "simple"
+        (p) => p.id === newPedidoItem.id && p.tipo === "simple" && !p.original
       );
       if (existing) {
         return prev.map((p) =>
@@ -293,10 +322,35 @@ export default function EditarPedido({
             : p
         );
       }
-      return [...prev, { ...newPedidoItem, uniqueId: crypto.randomUUID() }];
+      return [
+        ...prev,
+        { ...newPedidoItem, uniqueId: crypto.randomUUID(), original: false },
+      ];
     });
   };
+
+  const enviarItemsNuevos = async () => {
+    for (const item of nuevosItems) {
+      const itemData = {
+        tipo_producto: "SIMPLE",
+        producto_id: item.id,
+        cantidad: item.cantidad,
+        notas_item: item.nota || "",
+        estado_cocina: "PENDIENTE",
+      };
+      try {
+        await agregarItem(pedidoId!, itemData);
+      } catch (error) {
+        console.error("Error agregando item:", error);
+        toast.error(`Error agregando ${item.nombre}`);
+      }
+    }
+  };
   const handleGuardarCambios = async () => {
+    if (pedidoEntregado) {
+      enviarItemsNuevos();
+      return;
+    }
     const newErrors = {
       origen: false,
       telefono: false,
@@ -469,57 +523,122 @@ export default function EditarPedido({
             <h2 className="text-xl font-bold text-gray-800 mb-4">
               Resumen del Pedido
             </h2>
-            {pedidoItems.length > 0 ? (
-              <div className="space-y-4">
-                {pedidoItems.map((item) => (
-                  <div
-                    key={item.uniqueId}
-                    className="border-b border-gray-200 pb-4 last:border-b-0"
-                  >
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h3 className="text-sm font-semibold text-gray-900 leading-tight">
-                          {item.nombre}
-                        </h3>
-                        <p className="text-sm text-gray-600">
-                          ${(item.precio * item.cantidad).toFixed(2)}
-                        </p>
-                        {item.nota && (
-                          <p className="text-xs text-gray-500 italic mt-1">
-                            Nota: {item.nota}
+
+            {originalItems.length > 0 && (
+              <div className="mb-4">
+                <h3 className="text-lg font-semibold text-gray-700 mb-2">
+                  -Originales
+                </h3>
+                <div className="space-y-4">
+                  {originalItems.map((item) => (
+                    <div
+                      key={item.uniqueId}
+                      className="border-b border-gray-200 pb-4 last:border-b-0"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="text-sm font-semibold text-gray-600 leading-tight">
+                            {item.nombre}
+                          </h3>
+                          <p className="text-sm text-gray-600">
+                            ${(item.precio * item.cantidad).toFixed(2)}
                           </p>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          className="p-1 rounded-full text-gray-500 hover:text-orange-500 transition-colors"
-                          onClick={() => handleCantidad(item, -1)}
-                        >
-                          <Minus size={16} />
-                        </button>
-                        <span className="text-sm font-semibold text-gray-700">
-                          {item.cantidad}
-                        </span>
-                        <button
-                          className="p-1 rounded-full text-gray-500 hover:text-orange-500 transition-colors"
-                          onClick={() => handleCantidad(item, 1)}
-                        >
-                          <Plus size={16} />
-                        </button>
-                        <button
-                          className="ml-2 p-1 rounded-full bg-red-100 text-red-500 hover:bg-red-200 transition-colors"
-                          onClick={() => handleRemoveItem(item.uniqueId)}
-                        >
-                          <Trash2 size={16} />
-                        </button>
+                          {item.nota && (
+                            <p className="text-xs text-gray-500 italic mt-1">
+                              Nota: {item.nota}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          {!pedidoEntregado && (
+                            <>
+                              <button
+                                className="p-1 rounded-full text-gray-500 hover:text-orange-500 transition-colors"
+                                onClick={() => handleCantidad(item, -1)}
+                              >
+                                <Minus size={16} />
+                              </button>
+                              <span className="text-sm font-semibold text-gray-700">
+                                {item.cantidad}
+                              </span>
+                              <button
+                                className="p-1 rounded-full text-gray-500 hover:text-orange-500 transition-colors"
+                                onClick={() => handleCantidad(item, 1)}
+                              >
+                                <Plus size={16} />
+                              </button>
+                              <button
+                                className="ml-2 p-1 rounded-full bg-red-100 text-red-500 hover:bg-red-200 transition-colors"
+                                disabled
+                                title="No se puede eliminar"
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </>
+                          )}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            ) : (
-              <div className="text-center text-gray-500 p-4">
-                El pedido está vacío. Agrega productos de la lista.
+            )}
+
+            {nuevosItems.length > 0 && (
+              <div className="mb-4">
+                <h3 className="text-lg font-semibold text-gray-700 mb-2">
+                  - Nuevos
+                </h3>
+                <div className="space-y-4">
+                  {nuevosItems.map((item) => (
+                    <div
+                      key={item.uniqueId}
+                      className="border-b border-gray-200 pb-4 last:border-b-0"
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="text-sm font-semibold text-gray-600 leading-tight">
+                            {item.nombre}
+                          </h3>
+                          <p className="text-sm text-gray-600">
+                            ${(item.precio * item.cantidad).toFixed(2)}
+                          </p>
+                          {item.nota && (
+                            <p className="text-xs text-gray-500 italic mt-1">
+                              Nota: {item.nota}
+                            </p>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            className="p-1 rounded-full text-gray-500 hover:text-orange-500 transition-colors"
+                            onClick={() => handleCantidad(item, -1)}
+                          >
+                            <Minus size={16} />
+                          </button>
+                          <span className="text-sm font-semibold text-gray-700">
+                            {item.cantidad}
+                          </span>
+                          <button
+                            className="p-1 rounded-full text-gray-500 hover:text-orange-500 transition-colors"
+                            onClick={() => handleCantidad(item, 1)}
+                          >
+                            <Plus size={16} />
+                          </button>
+                          {/* <button
+                            className="ml-2 p-1 rounded-full bg-red-100 text-red-500 hover:bg-red-200 transition-colors"
+                            onClick={() => handleRemoveItem(item.uniqueId)}
+                          >
+                            <Trash2 size={16} />
+                          </button> */}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-2 text-right text-gray-600 font-semibold">
+                  Subtotal Nuevos: ${totalNuevos.toFixed(2)}
+                </p>
               </div>
             )}
           </div>

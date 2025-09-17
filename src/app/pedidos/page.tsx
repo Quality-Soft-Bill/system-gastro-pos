@@ -18,11 +18,16 @@ import {
   ArrowDown,
 } from "lucide-react";
 import * as Tooltip from "@radix-ui/react-tooltip";
+import toast from "react-hot-toast";
 
 export default function Pedidos() {
   const { loading, pedidos, pedidosTotal, traerPedidosPaginados } =
     usePedidosStore();
-  const { getFacturaPdf, getFacturaByPedidoId } = useFacturasStore();
+  const {
+    getFacturaPdf,
+    getFacturaByPedidoId,
+    loading: loadingFactura,
+  } = useFacturasStore();
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -34,6 +39,8 @@ export default function Pedidos() {
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
 
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [showPdfModal, setShowPdfModal] = useState(false);
   useEffect(() => {
     traerPedidosPaginados(
       page,
@@ -61,14 +68,31 @@ export default function Pedidos() {
     setSelectedPedido(null);
   };
 
-  const handleFacturaClick = async (pedido: IPedidos) => {
-    if (pedido.estado.toUpperCase() !== "PAGADO") {
-      alert("Este pedido no tiene una factura asociada.");
-      return;
+  const handleClosePdfModal = () => {
+    if (pdfUrl) {
+      URL.revokeObjectURL(pdfUrl);
     }
+    setShowPdfModal(false);
+    setPdfUrl(null);
+  };
+
+  const handleFacturaClick = async (pedido: IPedidos) => {
     const factura = await getFacturaByPedidoId(pedido.id);
+
     if (factura && factura.id) {
-      await getFacturaPdf(factura.id);
+      const pdfBlob = await getFacturaPdf(factura.id, false);
+
+      if (pdfBlob instanceof Blob && pdfBlob.type === "application/pdf") {
+        const url = URL.createObjectURL(pdfBlob);
+        setPdfUrl(url);
+        setShowPdfModal(true);
+        toast.success("Factura generada correctamente.");
+      } else {
+        toast.error(
+          "Factura procesada, pero no se pudo obtener el PDF válido."
+        );
+        handleClosePdfModal();
+      }
     } else {
       alert("No se encontró una factura para este pedido.");
     }
@@ -108,9 +132,9 @@ export default function Pedidos() {
     if (sortColumn !== column)
       return <ArrowUpDown className="ml-2 w-4 h-4 text-gray-400" />;
     return sortDirection === "asc" ? (
-      <ArrowUp className="ml-2 w-4 h-4" />
-    ) : (
       <ArrowDown className="ml-2 w-4 h-4" />
+    ) : (
+      <ArrowUp className="ml-2 w-4 h-4" />
     );
   };
 
@@ -205,6 +229,7 @@ export default function Pedidos() {
                   <option value="ABIERTO">Abierto</option>
                   <option value="PAGADO">Pagado</option>
                   <option value="CANCELADO">Cancelado</option>
+                  <option value="PENDIENTE_PAGO">Pendiente de pago</option>
                 </select>
               </div>
               <div className="overflow-x-auto bg-white rounded-lg shadow-md">
@@ -247,6 +272,9 @@ export default function Pedidos() {
                           {getSortIcon("created_at")}
                         </div>
                       </th>
+                      <th className="px-6 py-3 text-left font-bold uppercase tracking-wider cursor-pointer">
+                        <div className="flex items-center">Hora</div>
+                      </th>
                       <th className="px-6 py-3 text-center font-bold uppercase tracking-wider">
                         Acciones
                       </th>
@@ -273,15 +301,33 @@ export default function Pedidos() {
                                 ? "bg-green-100 text-green-800"
                                 : pedido.estado === "ABIERTO"
                                 ? "bg-blue-100 text-blue-800"
+                                : pedido.estado === "PENDIENTE_PAGO"
+                                ? "bg-yellow-100 text-yellow-800"
                                 : "bg-red-100 text-red-800"
                             }`}
                           >
                             {pedido.estado}
                           </span>
                         </td>
+
                         <td className="px-6 py-4 font-semibold">
                           ${pedido.total_estimado}
                         </td>
+                        <td className="px-6 py-4 font-semibold">
+                          {new Date(pedido.created_at).toLocaleDateString(
+                            "es-ES"
+                          )}
+                        </td>
+                        <td className="px-6 py-4 font-semibold">
+                          {new Date(pedido.created_at).toLocaleTimeString(
+                            "es-ES",
+                            {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            }
+                          )}
+                        </td>
+
                         {/* <td className="px-6 py-4">{new Date(pedido.created_at).toLocaleDateString()}</td> */}
                         <td className="px-6 py-4 text-center">
                           <div className="flex justify-center items-center gap-2">
@@ -376,6 +422,31 @@ export default function Pedidos() {
           )}
         </>
       )}
+      {showPdfModal && pdfUrl && (
+        <div className="fixed inset-0 backdrop-blur-md bg-white/30 dark:bg-black/20 flex items-center justify-center z-[201] transition-all">
+          <div className="bg-white rounded-lg w-11/12 md:w-3/4 lg:w-1/2 h-5/6 flex flex-col overflow-hidden shadow-2xl">
+            <div className="p-2 text-right">
+              <button
+                className="bg-transparent border-none text-xl cursor-pointer"
+                onClick={handleClosePdfModal}
+              >
+                ✖
+              </button>
+            </div>
+            <div className="flex-1 overflow-hidden">
+              <iframe
+                src={pdfUrl}
+                width="100%"
+                height="100%"
+                title="Factura PDF"
+                className="border-none"
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {loadingFactura && <Spinner />}
     </div>
   );
 }

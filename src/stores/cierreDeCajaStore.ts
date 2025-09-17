@@ -8,10 +8,42 @@ export type DenominacionData = {
   [key: string]: number;
 };
 
+export interface IEstablecimiento {
+  id: string;
+  nombre: string;
+  nit: string;
+  email: string;
+  direccion: string;
+  codigo_postal: string;
+  telefono: string;
+  impuesto_porcentaje: string;
+  api_key: string;
+  licencia_key: string;
+  fecha_expiracion: string;
+  fecha_activacion: string;
+  licencia_activa: string;
+  dispositivo_id: string;
+  activo: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface IEmpleado {
+  id: string;
+  establecimiento_id: string;
+  rol_id: string;
+  nombre: string;
+  apellido: string;
+  username: string;
+  activo: string;
+  created_at: string;
+  updated_at: string;
+}
 export interface CajaData {
   id: string;
   establecimiento_id: string;
   usuario_cajero_id: string;
+  establecimiento: IEstablecimiento;
   fecha_hora_apertura: string;
   fecha_hora_cierre: string | null;
   saldo_inicial_caja: string;
@@ -23,6 +55,7 @@ export interface CajaData {
   total_neto_ventas: string;
   total_pagos_efectivo: string;
   total_pagos_tarjeta: string;
+  usuarioCajero: IEmpleado;
   total_pagos_otros: string;
   total_recaudado: string;
   gastos_operacionales: string;
@@ -176,7 +209,6 @@ export const useCajaStore = create<CajaState>((set) => ({
       });
 
       const responseData = await res.json();
-      console.log(responseData);
       if (!res.ok) {
         throw new Error(
           responseData.message || "Error al obtener cierres de caja."

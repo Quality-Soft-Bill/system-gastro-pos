@@ -27,7 +27,7 @@ export async function handleApiResponse({
 
   if (debugg) {
     const paraDebugg = JSON.parse(rawText);
-
+    //!NO BORRAR ESTE CONSOLE.LOG!
     console.log("INFORMACION CRUDA DEL BACK: ", paraDebugg);
   }
 
