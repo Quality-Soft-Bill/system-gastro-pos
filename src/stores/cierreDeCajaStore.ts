@@ -209,7 +209,6 @@ export const useCajaStore = create<CajaState>((set) => ({
       });
 
       const responseData = await res.json();
-      console.log(responseData);
       if (!res.ok) {
         throw new Error(
           responseData.message || "Error al obtener cierres de caja."

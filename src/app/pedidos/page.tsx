@@ -77,7 +77,6 @@ export default function Pedidos() {
   };
 
   const handleFacturaClick = async (pedido: IPedidos) => {
-    console.log(pedido.id);
     const factura = await getFacturaByPedidoId(pedido.id);
 
     if (factura && factura.id) {
