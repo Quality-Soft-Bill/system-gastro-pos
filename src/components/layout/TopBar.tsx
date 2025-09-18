@@ -245,15 +245,17 @@ export default function TopBar() {
       </div>
 
       <div className="flex items-center space-x-4">
-        <span className="text-sm font-medium flex items-center gap-2">
+        {/* Información de usuario solo visible en md+ */}
+        <span className="hidden md:flex text-sm font-medium items-center gap-2 truncate max-w-xs">
           <span>{user?.username}</span>
           <span>|</span>
           <span>{user?.rol}</span>
-          <span className="bg-white/20 text-white text-xs px-2 py-0.5 rounded-lg ml-2 truncate max-w-52">
+          <span className="bg-white/20 text-white text-xs px-2 py-0.5 rounded-lg truncate">
             {user?.nombre_establecimiento}
           </span>
         </span>
 
+        {/* Iconos */}
         {[
           { title: "Buscar", Icon: Search },
           { title: "Notificaciones", Icon: Bell },
@@ -274,13 +276,13 @@ export default function TopBar() {
           </Tooltip.Root>
         ))}
 
+        {/* Foto de perfil y dropdown */}
         <div className="relative w-10 h-10" ref={profileRef}>
           <button
             onClick={() => setMenuOpen((prev) => !prev)}
             className="w-10 h-10 flex items-center justify-center rounded-full bg-white/20 text-white border-2 border-orange-400 hover:scale-105 hover:border-white transition"
           >
-            {establecimientoActual?.logo_url &&
-            establecimientoActual.logo_url !== "" ? (
+            {establecimientoActual?.logo_url ? (
               <img
                 src={establecimientoActual.logo_url}
                 alt="Logo Establecimiento"
@@ -290,8 +292,17 @@ export default function TopBar() {
               <User size={18} />
             )}
           </button>
+          {/* Botón editar logo */}
+          {user?.rol === "ADMIN" && (
+            <button
+              onClick={() => setIsUpdateImageOpen(true)}
+              className="absolute -top-2 -right-2 bg-orange-500 text-white p-1 rounded-full shadow hover:bg-orange-600 transition"
+            >
+              <Pencil size={14} />
+            </button>
+          )}
 
-          {/* Dropdown */}
+          {/* Dropdown con info del usuario */}
           {menuOpen && (
             <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg overflow-hidden z-50 animate-fadeIn">
               <div className="px-4 py-3 border-b border-gray-100">
@@ -299,6 +310,9 @@ export default function TopBar() {
                   {user?.username}
                 </p>
                 <p className="text-xs text-gray-500">{user?.rol}</p>
+                <p className="text-xs text-gray-500 truncate">
+                  {user?.nombre_establecimiento}
+                </p>
               </div>
               {user?.rol === "ADMIN" && (
                 <Link
@@ -322,16 +336,6 @@ export default function TopBar() {
                 Cerrar sesión
               </button>
             </div>
-          )}
-
-          {/* Botón editar logo */}
-          {user?.rol === "ADMIN" && (
-            <button
-              onClick={() => setIsUpdateImageOpen(true)}
-              className="absolute -top-2 -right-2 bg-orange-500 text-white p-1 rounded-full shadow hover:bg-orange-600 transition"
-            >
-              <Pencil size={14} />
-            </button>
           )}
         </div>
       </div>
