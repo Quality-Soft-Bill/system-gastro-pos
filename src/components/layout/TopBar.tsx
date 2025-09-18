@@ -24,6 +24,7 @@ import {
   X,
   BarChart3,
   ChefHat,
+  Pencil,
 } from "lucide-react";
 import { TbCashRegister } from "react-icons/tb";
 import { useState, useRef, useEffect } from "react";
@@ -33,6 +34,7 @@ import { RUTA } from "@/helpers/rutas";
 import { GrGraphQl } from "react-icons/gr";
 import { PiGraphicsCardLight } from "react-icons/pi";
 import { useEstablecimientosStore } from "@/stores/establecimientosStore";
+import UpdateEstablecimientoImage from "../modals/UpdateEstablecimientoImage";
 
 type Route =
   | { label: string; href: string; icon: any; external?: boolean }
@@ -44,10 +46,14 @@ export default function TopBar() {
   const path = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isUpdateImageOpen, setIsUpdateImageOpen] = useState(false);
+
   const profileRef = useRef<HTMLDivElement>(null);
   const logout = useAuthStore((state) => state.logout);
   const token = useAuthStore((state) => state.token);
   const [isVisible, setIsVisible] = useState(true);
+  const { traerEstablecimientoPorId, establecimientoActual } =
+    useEstablecimientosStore();
 
   useEffect(() => {
     const handleResize = () => {
@@ -77,6 +83,12 @@ export default function TopBar() {
     setIsMobileMenuOpen(false);
   }, [path]);
 
+  useEffect(() => {
+    if (user) {
+      traerEstablecimientoPorId(user.establecimiento_id);
+    }
+  }, [user]);
+
   if (path === "/" || path === "/terminos") return null;
 
   let routes: Route[] = [];
@@ -86,7 +98,7 @@ export default function TopBar() {
       { label: "Lista Cierre Caja", href: "/cierre-de-caja", icon: Package },
       { label: "Pedidos", href: "/pedidos", icon: Ticket },
     ];
-  } else if (user?.rol === "ADMIN" || user?.rol === "SUPERADMIN") {
+  } else if (user?.rol === "ADMIN" || user?.rol === "SUPER_ADMIN") {
     routes = [
       // { label: "Dashboard", href: "/dashboard", icon: Home },
       { label: "Mesas", href: "/mesas", icon: Table },
@@ -237,6 +249,9 @@ export default function TopBar() {
           <span>{user?.username}</span>
           <span>|</span>
           <span>{user?.rol}</span>
+          <span className="bg-white/20 text-white text-xs px-2 py-0.5 rounded-lg ml-2 truncate max-w-52">
+            {user?.nombre_establecimiento}
+          </span>
         </span>
 
         {[
@@ -258,52 +273,69 @@ export default function TopBar() {
             </Tooltip.Content>
           </Tooltip.Root>
         ))}
-        <div className="relative" ref={profileRef}>
-          <Tooltip.Root delayDuration={0}>
-            <Tooltip.Trigger asChild>
-              <button
-                className="p-2 rounded-full hover:bg-white hover:bg-opacity-10 transition-transform transform duration-200 hover:scale-110 text-white hover:text-orange-500"
-                onClick={() => setMenuOpen((prev) => !prev)}
-              >
-                <User size={20} />
-              </button>
-            </Tooltip.Trigger>
-            <Tooltip.Content
-              className="bg-black text-white text-sm px-2 py-1 rounded shadow-lg"
-              sideOffset={5}
-            >
-              Perfil
-              <Tooltip.Arrow className="fill-black" />
-            </Tooltip.Content>
-          </Tooltip.Root>
+
+        <div className="relative w-10 h-10" ref={profileRef}>
+          <button
+            onClick={() => setMenuOpen((prev) => !prev)}
+            className="w-10 h-10 flex items-center justify-center rounded-full bg-white/20 text-white border-2 border-orange-400 hover:scale-105 hover:border-white transition"
+          >
+            {establecimientoActual?.logo_url &&
+            establecimientoActual.logo_url !== "" ? (
+              <img
+                src={establecimientoActual.logo_url}
+                alt="Logo Establecimiento"
+                className="w-10 h-10 rounded-full object-cover"
+              />
+            ) : (
+              <User size={18} />
+            )}
+          </button>
+
+          {/* Dropdown */}
           {menuOpen && (
-            <div className="absolute right-0 mt-2 w-40 bg-white text-black rounded shadow-md z-50">
-              <div className="flex items-center w-full px-4 py-2 hover:bg-gray-100 text-sm">
-                <ChefHat size={16} className="mr-2" />
-                ROL: {user?.rol}
+            <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg overflow-hidden z-50 animate-fadeIn">
+              <div className="px-4 py-3 border-b border-gray-100">
+                <p className="text-sm font-semibold text-gray-800">
+                  {user?.username}
+                </p>
+                <p className="text-xs text-gray-500">{user?.rol}</p>
               </div>
-              <Link
-                href="/configuracion"
-                className="flex items-center w-full px-4 py-2 hover:bg-gray-100 text-sm"
-                onClick={() => setMenuOpen(false)}
-              >
-                <Settings size={16} className="mr-2" />
-                Configuración
-              </Link>
+              {user?.rol === "ADMIN" && (
+                <Link
+                  href="/configuracion"
+                  onClick={() => setMenuOpen(false)}
+                  className="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition"
+                >
+                  <Settings size={16} />
+                  Configuración
+                </Link>
+              )}
               <button
                 onClick={async () => {
-                  await router.push("/");
+                  router.push("/");
                   logout();
+                  setMenuOpen(false);
                 }}
-                className="flex items-center w-full px-4 py-2 hover:bg-gray-100 text-sm"
+                className="flex items-center gap-2 w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100 transition"
               >
-                <LogOut size={16} className="mr-2" />
+                <LogOut size={16} />
                 Cerrar sesión
               </button>
             </div>
           )}
+
+          {/* Botón editar logo */}
+          {user?.rol === "ADMIN" && (
+            <button
+              onClick={() => setIsUpdateImageOpen(true)}
+              className="absolute -top-2 -right-2 bg-orange-500 text-white p-1 rounded-full shadow hover:bg-orange-600 transition"
+            >
+              <Pencil size={14} />
+            </button>
+          )}
         </div>
       </div>
+
       <div
         className={`fixed inset-y-0 left-0 bg-black bg-opacity-90 w-64 z-50 transition-transform duration-300 ease-in-out transform ${
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
@@ -347,6 +379,10 @@ export default function TopBar() {
           </nav>
         </div>
       </div>
+      <UpdateEstablecimientoImage
+        isOpen={isUpdateImageOpen}
+        onClose={() => setIsUpdateImageOpen(false)}
+      />
       {isMobileMenuOpen && (
         <div
           className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"

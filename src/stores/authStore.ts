@@ -11,6 +11,7 @@ export interface JwtPayload {
   establecimiento_id: string;
   iat: number;
   exp: number;
+  nombre_establecimiento: string;
 }
 export type User = JwtPayload;
 

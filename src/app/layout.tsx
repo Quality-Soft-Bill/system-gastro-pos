@@ -46,7 +46,7 @@ export default function RootLayout({
             {/* Header */}
             <TopBar />
             <ScrollToTopOnRouteChange />
-            <PedidosWatcher />
+            {/* <PedidosWatcher /> */}
             <RouteLoader />
 
             <div className="flex flex-col min-h-[calc(100vh-4rem)]">

@@ -38,7 +38,6 @@ export const useSubidaDeImagenes = create<SubidaDeImagenesState>(
         });
 
         const responseData = await res.json();
-
         if (!res.ok) {
           throw new Error(responseData.message);
         }
