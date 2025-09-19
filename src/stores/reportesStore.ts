@@ -1,11 +1,8 @@
-// src/stores/reportesDashboardStore.ts
-
 import { create } from "zustand";
 import { RUTA } from "@/helpers/rutas";
 import toast from "react-hot-toast";
 import { useAuthStore } from "@/stores/authStore";
 
-// --- INTERFACES ---
 export interface ResumenFinanciero {
   totalVentas: number;
   totalImpuestos: number;
