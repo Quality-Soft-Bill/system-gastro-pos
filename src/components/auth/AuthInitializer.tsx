@@ -28,6 +28,7 @@ const fullAccessRoutes = [
   "/categorias",
   "/cierre-de-caja",
   "/configuracion",
+  "/cocinero",
   "/cuentas",
   "/empleados",
   "/ingredientes",
