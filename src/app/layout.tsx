@@ -13,8 +13,7 @@ import { useEffect, useState } from "react";
 
 import { useRouter, usePathname } from "next/navigation";
 import Spinner from "@/components/feedback/Spinner";
-
-import PedidosWatcher from "@/components/feedback/pedidosWatcher";
+import Sidebar from "@/components/layout/SideBar";
 
 export default function RootLayout({
   children,
@@ -36,15 +35,15 @@ export default function RootLayout({
     }
   }, [pathname, prevPath]);
 
-  if (loading) return <Spinner />;
-
   return (
     <html lang="en">
       <body>
         <Tooltip.Provider delayDuration={0}>
           <ConfirmProvider>
             {/* Header */}
+            {loading && <Spinner />}
             <TopBar />
+            <Sidebar />
             <ScrollToTopOnRouteChange />
             {/* <PedidosWatcher /> */}
             <RouteLoader />
@@ -82,7 +81,7 @@ export default function RootLayout({
                 }}
               />
 
-              <main className="flex-1">
+              <main className={`flex-1  ${pathname === "/" ? "" : "ml-16"}`}>
                 <AuthInitializer>{children}</AuthInitializer>
               </main>
             </div>

@@ -3,42 +3,11 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Home,
-  Settings,
-  Users,
-  Search,
-  Bell,
-  User,
-  LogOut,
-  Apple,
-  Table,
-  Pizza,
-  Utensils,
-  Truck,
-  CreditCardIcon,
-  Ticket,
-  ReceiptText,
-  Package,
-  MenuIcon,
-  X,
-  BarChart3,
-  ChefHat,
-  Pencil,
-} from "lucide-react";
-import { TbCashRegister } from "react-icons/tb";
+import { Settings, Search, Bell, User, LogOut, Pencil } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { useAuthStore } from "@/stores/authStore";
-import toast from "react-hot-toast";
-import { RUTA } from "@/helpers/rutas";
-import { GrGraphQl } from "react-icons/gr";
-import { PiGraphicsCardLight } from "react-icons/pi";
 import { useEstablecimientosStore } from "@/stores/establecimientosStore";
 import UpdateEstablecimientoImage from "../modals/UpdateEstablecimientoImage";
-
-type Route =
-  | { label: string; href: string; icon: any; external?: boolean }
-  | { label: string; action: () => void; icon: any; external?: boolean };
 
 export default function TopBar() {
   const router = useRouter();
@@ -50,7 +19,6 @@ export default function TopBar() {
 
   const profileRef = useRef<HTMLDivElement>(null);
   const logout = useAuthStore((state) => state.logout);
-  const token = useAuthStore((state) => state.token);
   const [isVisible, setIsVisible] = useState(true);
   const { traerEstablecimientoPorId, establecimientoActual } =
     useEstablecimientosStore();
@@ -91,168 +59,40 @@ export default function TopBar() {
 
   if (path === "/" || path === "/terminos") return null;
 
-  let routes: Route[] = [];
-  if (user?.rol === "CAJERO") {
-    routes = [
-      { label: "Caja", href: "/cajero", icon: TbCashRegister },
-      { label: "Lista Cierre Caja", href: "/cierre-de-caja", icon: Package },
-      { label: "Pedidos", href: "/pedidos", icon: Ticket },
-    ];
-  } else if (user?.rol === "ADMIN" || user?.rol === "SUPER_ADMIN") {
-    routes = [
-      // { label: "Dashboard", href: "/dashboard", icon: Home },
-      { label: "Mesas", href: "/mesas", icon: Table },
-      { label: "Categorias", href: "/categorias", icon: Pizza },
-      { label: "Ingredientes", href: "/ingredientes", icon: Apple },
-      { label: "Productos", href: "/productos", icon: Utensils },
-      { label: "Empleados", href: "/empleados", icon: Users },
-      { label: "Proveedores", href: "/proveedores", icon: Truck },
-      { label: "Cuentas", href: "/cuentas", icon: CreditCardIcon },
-      { label: "Lista Cierre Caja", href: "/cierre-de-caja", icon: Package },
-      { label: "Caja", href: "/cajero", icon: TbCashRegister },
-      { label: "Pedidos", href: "/pedidos", icon: Ticket },
-      {
-        label: "Facturación electrónica",
-        action: () => {
-          const RUTA_FACTURADOR = "https://facturando.qualitysoftservices.com";
-          if (!token) {
-            toast.error("No hay token de autenticación disponible.");
-            return;
-          }
-
-          const nuevaVentana = window.open(
-            `${RUTA_FACTURADOR}/redireccion`,
-            "_blank"
-          );
-
-          if (!nuevaVentana) {
-            toast.error("No se pudo abrir la ventana del facturador");
-            return;
-          }
-
-          const handleMessage = (event: MessageEvent) => {
-            if (event.origin !== RUTA_FACTURADOR) {
-              console.error(
-                "NO ES LA RUTA DE FACTURADOR CORRECTA: ",
-                event.origin
-              );
-              return;
-            }
-            try {
-              if (event.data?.ready) {
-                nuevaVentana.postMessage(
-                  { gastroToken: token },
-                  RUTA_FACTURADOR
-                );
-                window.removeEventListener("message", handleMessage);
-              }
-            } catch (err) {
-              console.error("Error enviando token al facturador:", err);
-              toast.error("Error enviando token");
-              window.removeEventListener("message", handleMessage);
-              nuevaVentana?.close();
-            }
-          };
-          window.addEventListener("message", handleMessage);
-        },
-        icon: ReceiptText,
-      },
-      { label: "Reportes", href: "/reportes", icon: BarChart3 },
-    ];
-  }
-  const NavLinks = ({ onClick }: { onClick?: () => void }) => (
-    <>
-      {routes.map((route) => (
-        <Tooltip.Root
-          key={"href" in route ? route.href : route.label}
-          delayDuration={0}
-        >
-          <Tooltip.Trigger asChild>
-            {"href" in route ? (
-              <Link
-                href={route.href}
-                className="group relative"
-                onClick={onClick}
-              >
-                <div
-                  className={`p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 ${
-                    path.startsWith(route.href)
-                      ? "bg-white bg-opacity-10 text-orange-500"
-                      : "text-white"
-                  } group-hover:text-orange-500`}
-                >
-                  <route.icon size={20} />
-                </div>
-              </Link>
-            ) : (
-              <button onClick={route.action} className="group relative">
-                <div className="p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 group-hover:scale-110 text-white group-hover:text-orange-500">
-                  <route.icon size={20} />
-                </div>
-              </button>
-            )}
-          </Tooltip.Trigger>
-          <Tooltip.Content
-            className="bg-black text-white text-sm px-2 py-1 rounded shadow-lg"
-            sideOffset={5}
-          >
-            {route.label}
-            <Tooltip.Arrow className="fill-black" />
-          </Tooltip.Content>
-        </Tooltip.Root>
-      ))}
-    </>
-  );
-
   return (
     <header
-      className="w-full flex items-center justify-between px-4 h-16 shadow-md relative"
+      className="w-full flex items-center justify-between px-4 h-16 shadow-md relative ml-4"
       style={{
         background: "linear-gradient(90deg, #000 0%, #ff7f00 100%)",
         color: "#fff",
       }}
     >
-      <button
-        className="md:hidden text-white"
-        onClick={() => setIsMobileMenuOpen(true)}
-      >
-        <MenuIcon size={24} />
-      </button>
-
-      <div className="flex items-center space-x-6">
-        <div className="flex flex-col leading-none">
-          <Link
-            href="/dashboard"
-            className="flex flex-col text-xl font-bold tracking-wide px-3 py-2 rounded-lg hover:bg-white hover:bg-opacity-10 transition-colors duration-200 hover:text-orange-500"
-          >
-            Gastro POS
-            <span
-              style={{
-                display: isVisible ? "inline" : "none",
-                fontSize: "10px",
-                color: "#9ca3af", // similar a text-gray-400
-                marginTop: 0,
-              }}
-            >
-              Construya con liquidez. Facture con Quality
-            </span>
-          </Link>
+      {/* Contenedor izquierdo: limitado a ml-16 y con truncado */}
+      <h1 className="ml-8 md:ml-16 flex-1 min-w-0 text-base md:text-2xl leading-6 md:leading-8 font-bold font-montserrat text-white hidden md:flex flex-row items-center">
+        {/* Bloque izquierdo: Quality Soft + Eslogan */}
+        <div className="flex flex-col leading-tight truncate">
+          <span className="truncate">Quality Soft Service</span>
+          <span className="text-[10px] font-normal mt-0.5 truncate">
+            Construya con liquidez. Facture con Quality
+          </span>
         </div>
 
-        <nav className="hidden md:flex items-center space-x-4">
-          <NavLinks />
-        </nav>
-      </div>
+        {/* Separador */}
+        <span className="mx-4 text-xl flex-shrink-0">|</span>
 
-      <div className="flex items-center space-x-4">
+        {/* Nombre del usuario */}
+        <span className="text-base font-montserrat font-normal text-white truncate">
+          {user?.nombre_establecimiento}
+        </span>
+      </h1>
+
+      {/* Contenedor derecho: SIEMPRE pegado al borde derecho */}
+      <div className="flex items-center space-x-4 flex-shrink-0">
         {/* Información de usuario solo visible en md+ */}
         <span className="hidden md:flex text-sm font-medium items-center gap-2 truncate max-w-xs">
-          <span>{user?.username}</span>
+          <span className="truncate">{user?.username}</span>
           <span>|</span>
-          <span>{user?.rol}</span>
-          <span className="bg-white/20 text-white text-xs px-2 py-0.5 rounded-lg truncate">
-            {user?.nombre_establecimiento}
-          </span>
+          <span className="truncate">{user?.rol}</span>
         </span>
 
         {/* Iconos */}
@@ -340,59 +180,10 @@ export default function TopBar() {
         </div>
       </div>
 
-      <div
-        className={`fixed inset-y-0 left-0 bg-black bg-opacity-90 w-64 z-50 transition-transform duration-300 ease-in-out transform ${
-          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-        } md:hidden`}
-      >
-        <div className="p-4 h-full flex flex-col">
-          <div className="flex justify-between items-center mb-6 text-white">
-            <span className="text-xl font-bold">Menú</span>
-            <button onClick={() => setIsMobileMenuOpen(false)}>
-              <X size={24} />
-            </button>
-          </div>
-          <nav className="flex flex-col space-y-4">
-            {routes.map((route) => (
-              <div key={"href" in route ? route.href : route.label}>
-                {"href" in route ? (
-                  <Link
-                    href={route.href}
-                    className={`flex items-center space-x-3 text-white hover:text-orange-500 transition-colors ${
-                      path.startsWith(route.href) ? "text-orange-500" : ""
-                    }`}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    <route.icon size={20} />
-                    <span>{route.label}</span>
-                  </Link>
-                ) : (
-                  <button
-                    onClick={() => {
-                      route.action();
-                      setIsMobileMenuOpen(false);
-                    }}
-                    className="flex items-center space-x-3 text-white hover:text-orange-500 transition-colors"
-                  >
-                    <route.icon size={20} />
-                    <span>{route.label}</span>
-                  </button>
-                )}
-              </div>
-            ))}
-          </nav>
-        </div>
-      </div>
       <UpdateEstablecimientoImage
         isOpen={isUpdateImageOpen}
         onClose={() => setIsUpdateImageOpen(false)}
       />
-      {isMobileMenuOpen && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 md:hidden"
-          onClick={() => setIsMobileMenuOpen(false)}
-        />
-      )}
     </header>
   );
 }
