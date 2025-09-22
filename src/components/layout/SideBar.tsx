@@ -235,7 +235,10 @@ export default function Sidebar() {
       {/* Sidebar */}
       <motion.aside
         animate={{ width: sidebarWidth }}
-        className="fixed top-0 left-0 h-screen bg-gradient-to-b from-black to-orange-500 text-white flex flex-col shadow-xl z-40"
+        className="fixed top-0 left-0 h-screen 
+             bg-gradient-to-b from-black to-orange-500 
+             text-white flex flex-col shadow-xl z-40 
+             overflow-x-hidden" // 🔹 clave
       >
         {/* Header Sidebar */}
         <div className="flex items-center justify-between px-4 h-16 border-b border-white/10">
@@ -284,11 +287,9 @@ export default function Sidebar() {
                     >
                       <route.icon size={20} className="shrink-0" />
                       <span
-                        className={`ml-3 whitespace-nowrap transition-opacity duration-300 ${
-                          !isOpen && !isMobile
-                            ? "opacity-0 w-0"
-                            : "opacity-100 w-auto"
-                        }`}
+                        className={`ml-3 whitespace-nowrap transition-all duration-300 overflow-hidden
+    ${!isOpen && !isMobile ? "opacity-0 w-0" : "opacity-100 w-auto"}
+  `}
                       >
                         {route.label}
                       </span>
@@ -301,7 +302,7 @@ export default function Sidebar() {
                     >
                       <route.icon size={20} className="shrink-0" />
                       <span
-                        className={`ml-3 whitespace-nowrap transition-opacity duration-300 ${
+                        className={`ml-3 whitespace-nowrap transition-opacity duration-300 overflow-hidden ${
                           !isOpen && !isMobile
                             ? "opacity-0 w-0"
                             : "opacity-100 w-auto"
