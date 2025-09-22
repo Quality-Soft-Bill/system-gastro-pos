@@ -5,8 +5,10 @@ import { useCajaStore, CajaData } from "@/stores/cierreDeCajaStore";
 import { useEmpleadosStore, Empleado } from "@/stores/empleadosStore";
 import Spinner from "@/components/feedback/Spinner";
 import BotonRestaurante from "@/components/ui/Boton";
+import { useAuthStore } from "@/stores/authStore";
 
 export default function CierreDeCaja() {
+  const { user } = useAuthStore();
   const {
     traerCierresDeCaja,
     cierresDeCaja,
@@ -36,6 +38,10 @@ export default function CierreDeCaja() {
     traerCierresDeCaja();
     // traerEmpleados();
   }, [traerCajaActiva, traerCierresDeCaja]);
+
+  useEffect(() => {
+    console.log(cajaActiva);
+  }, [cajaActiva]);
 
   const toggleDetalles = (id: string) => {
     setExpandedItems((prev) => {
@@ -136,17 +142,10 @@ export default function CierreDeCaja() {
                 Hay una caja activa en este momento.
               </p>
               <p className="mt-2 text-gray-800">
-                <strong>Establecimiento:</strong>{" "}
-                {establecimientosMap.get(cajaActiva.establecimiento_id)
-                  ?.nombre || "Desconocido"}
+                <strong>Establecimiento:</strong> {user?.nombre_establecimiento}
               </p>
               <p className="text-gray-800">
-                <strong>Cajero:</strong>{" "}
-                {usuariosMap.get(cajaActiva.usuario_cajero_id)
-                  ? `${usuariosMap.get(cajaActiva.usuario_cajero_id)?.nombre} ${
-                      usuariosMap.get(cajaActiva.usuario_cajero_id)?.apellido
-                    }`
-                  : "Desconocido"}
+                <strong>Cajero:</strong> {user?.username}
               </p>
               <p className="text-gray-800">
                 <strong>Saldo inicial:</strong> ${cajaActiva.saldo_inicial_caja}
@@ -221,9 +220,6 @@ export default function CierreDeCaja() {
                   <tbody>
                     {paginatedCaja.map((item: CajaData) => {
                       const usuario = usuariosMap.get(item.usuario_cajero_id);
-                      // const establecimiento = establecimientosMap.get(
-                      //   item.establecimiento_id
-                      // );
                       const fechaApertura = new Date(
                         item.fecha_hora_apertura
                       ).toLocaleString();

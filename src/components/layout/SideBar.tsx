@@ -236,7 +236,7 @@ export default function Sidebar() {
       <motion.aside
         animate={{ width: sidebarWidth }}
         className="fixed top-0 left-0 h-screen 
-             bg-gradient-to-b from-black to-orange-500 
+             bg-gradient-to-b from-black to-[#ff7f00] 
              text-white flex flex-col shadow-xl z-40 
              overflow-x-hidden" // 🔹 clave
       >
