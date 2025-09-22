@@ -39,8 +39,6 @@ export default function Sidebar() {
   const path = usePathname();
   const { user, token } = useAuthStore();
 
-  if (path === "/" || path === "/terminos") return null;
-
   // ✅ Cerrar sidebar cuando cambia la ruta en mobile
   useEffect(() => {
     setIsOpen(false);
@@ -159,20 +157,6 @@ export default function Sidebar() {
         group: "Operaciones",
       },
 
-      // Externos
-      {
-        label: "Facturación electrónica",
-        action: () => abrirVentanaConToken(RUTA_FACTURADOR),
-        icon: ReceiptText,
-        group: "Integraciones",
-      },
-      {
-        label: "Gestión Humana",
-        action: () => abrirVentanaConToken(RUTA_GESTION),
-        icon: PersonStanding,
-        group: "Integraciones",
-      },
-
       // Reportes
       {
         label: "Reportes",
@@ -187,6 +171,19 @@ export default function Sidebar() {
         href: "/configuracion",
         icon: Settings,
         group: "Configuración",
+      },
+      // Externos
+      {
+        label: "Facturación electrónica",
+        action: () => abrirVentanaConToken(RUTA_FACTURADOR),
+        icon: ReceiptText,
+        group: "Integraciones",
+      },
+      {
+        label: "Gestión Humana",
+        action: () => abrirVentanaConToken(RUTA_GESTION),
+        icon: PersonStanding,
+        group: "Integraciones",
       },
     ];
   }
@@ -207,6 +204,10 @@ export default function Sidebar() {
     ? 240
     : 72;
 
+  if (path === "/" || path === "/terminos") {
+    return <></>; // <-- Aquí el componente ya ejecutó hooks, ahora sí puedes condicionar el render
+  }
+
   return (
     <>
       {/* Botón menú solo visible en mobile */}
@@ -224,17 +225,8 @@ export default function Sidebar() {
       {/* Sidebar */}
       <motion.aside
         animate={{ width: sidebarWidth }}
-        className="fixed top-0 left-0 h-screen bg-gradient-to-b from-black to-gray-900 text-white flex flex-col shadow-xl z-40"
+        className="fixed top-0 left-0 h-screen bg-gradient-to-b from-black to-orange-500 text-white flex flex-col shadow-xl z-40"
       >
-        {/* <motion.aside
-        animate={{ width: sidebarWidth }}
-        // style={{
-        //   background: "linear-gradient(180deg, #000 0%, #ff7f00 100%)",
-        //   color: "#fff",
-        // }}
-        // className="fixed top-0 left-0 h-screen bg-gradient-to-b from-black to-orange-500 text-white flex flex-col shadow-xl z-40"//?Primero
-        className="fixed top-0 left-0 h-screen text-white flex flex-col shadow-xl z-40"
-      > */}
         {/* Header Sidebar */}
         <div className="flex items-center justify-between px-4 h-16 border-b border-white/10">
           {isOpen && (
@@ -295,7 +287,7 @@ export default function Sidebar() {
                     <button
                       key={route.label}
                       onClick={route.action}
-                      className="flex items-center w-full rounded-xl px-3 py-2 text-sm font-medium text-gray-300 hover:text-orange-400 hover:bg-white/10 transition"
+                      className="flex items-center w-full rounded-xl px-3 py-2 text-sm font-medium text-gray-300  hover:bg-white/10 transition"
                     >
                       <route.icon size={20} className="shrink-0" />
                       <span
@@ -328,6 +320,7 @@ export default function Sidebar() {
             className="fixed inset-0 bg-black z-30"
             onClick={() => {
               if (isMobile) setIsMobileMenuOpen(false);
+              else setIsOpen(false); // 🔹 añade esto para escritorio
             }}
           />
         ) : null}

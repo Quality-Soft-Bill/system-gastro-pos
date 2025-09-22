@@ -61,7 +61,7 @@ export default function TopBar() {
 
   return (
     <header
-      className="w-full flex items-center justify-between px-4 h-16 shadow-md relative ml-4"
+      className="w-[99%] flex items-center justify-between px-4 h-16 shadow-md relative ml-4"
       style={{
         background: "linear-gradient(90deg, #000 0%, #ff7f00 100%)",
         color: "#fff",
