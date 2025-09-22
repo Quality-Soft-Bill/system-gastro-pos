@@ -21,6 +21,7 @@ import {
   Menu as MenuIcon,
   X,
   ArrowRight,
+  ChefHat,
 } from "lucide-react";
 import { TbCashRegister } from "react-icons/tb";
 import { AnimatePresence, motion } from "framer-motion";
@@ -104,24 +105,24 @@ export default function Sidebar() {
   } else if (user?.rol === "ADMIN" || user?.rol === "SUPER_ADMIN") {
     routes = [
       // Gestión de restaurante
-      { label: "Mesas", href: "/mesas", icon: Table, group: "Gestión" },
+      { label: "Mesas", href: "/mesas", icon: Table, group: "Menu" },
       {
         label: "Categorías",
         href: "/categorias",
         icon: Pizza,
-        group: "Gestión",
+        group: "Menu",
       },
       {
         label: "Ingredientes",
         href: "/ingredientes",
         icon: Apple,
-        group: "Gestión",
+        group: "Menu",
       },
       {
         label: "Productos",
         href: "/productos",
         icon: Utensils,
-        group: "Gestión",
+        group: "Menu",
       },
       { label: "Empleados", href: "/empleados", icon: Users, group: "Gestión" },
       {
@@ -136,18 +137,18 @@ export default function Sidebar() {
         icon: CreditCardIcon,
         group: "Gestión",
       },
+      {
+        label: "Lista Cierre Caja",
+        href: "/cierre-de-caja",
+        icon: Package,
+        group: "Gestión",
+      },
 
       // Caja y pedidos
       {
         label: "Caja",
         href: "/cajero",
         icon: TbCashRegister,
-        group: "Operaciones",
-      },
-      {
-        label: "Lista Cierre Caja",
-        href: "/cierre-de-caja",
-        icon: Package,
         group: "Operaciones",
       },
       {
@@ -184,6 +185,15 @@ export default function Sidebar() {
         action: () => abrirVentanaConToken(RUTA_GESTION),
         icon: PersonStanding,
         group: "Integraciones",
+      },
+    ];
+  } else if (user?.rol === "COCINERO") {
+    routes = [
+      {
+        label: "Cocinero",
+        href: "/cocinero",
+        icon: ChefHat,
+        group: "Cocina",
       },
     ];
   }

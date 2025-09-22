@@ -656,7 +656,7 @@ export default function CreacionDePedidos() {
             )}
           </div>
         </div>
-        <footer className="fixed bottom-0 left-0 right-0 p-6 bg-white shadow-lg flex justify-between items-center z-10">
+        <footer className="fixed bottom-0 left-0 right-0 p-6 bg-white shadow-lg flex justify-between items-center z-10 ml-16">
           <BotonRestaurante label="Cancelar" onClick={() => router.back()} />
           <BotonRestaurante
             label={
