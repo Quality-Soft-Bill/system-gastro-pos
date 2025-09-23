@@ -241,6 +241,7 @@ export default function Sidebar() {
   if (
     path === "/" ||
     path === "/terminos" ||
+    path === "/terminosWeb" ||
     path === "/mesero" ||
     path === "/cocinero"
   ) {

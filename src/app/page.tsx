@@ -177,7 +177,7 @@ export default function Home() {
               >
                 Acepto los{" "}
                 <span
-                  onClick={() => router.push("/terminos")}
+                  onClick={() => router.push("/terminosWeb")}
                   className="text-orange-500 underline cursor-pointer"
                 >
                   Términos y Condiciones

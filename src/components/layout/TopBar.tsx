@@ -57,7 +57,8 @@ export default function TopBar() {
     }
   }, [user]);
 
-  if (path === "/" || path === "/terminos") return null;
+  if (path === "/" || path === "/terminos" || path === "/terminosWeb")
+    return null;
 
   return (
     <header

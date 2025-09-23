@@ -87,6 +87,7 @@ export default function RootLayout({
                   pathname === "/" ||
                   pathname === "/mesero" ||
                   pathname === "/terminos" ||
+                  pathname === "/terminosWeb" ||
                   pathname === "/cocinero"
                     ? ""
                     : "ml-16"

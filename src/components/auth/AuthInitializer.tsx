@@ -124,7 +124,7 @@ export default function AuthInitializer({ children }: AuthInitializerProps) {
     router,
   ]);
 
-  const publicRoutes = ["/", "/terminos"];
+  const publicRoutes = ["/", "/terminos", "/terminosWeb"];
 
   const isRouteProtected = (path: string) => {
     if (publicRoutes.includes(path)) return false; // Nunca proteger estas
