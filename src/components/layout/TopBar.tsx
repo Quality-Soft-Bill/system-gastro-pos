@@ -61,14 +61,14 @@ export default function TopBar() {
 
   return (
     <header
-      className="w-[99%] flex items-center justify-between px-4 h-16 shadow-md relative ml-4"
+      className="w-full flex items-center justify-between px-4 h-16 shadow-md relative"
       style={{
         background: "linear-gradient(90deg, #000 0%, #ff7f00 100%)",
         color: "#fff",
       }}
     >
       {/* Contenedor izquierdo: limitado a ml-16 y con truncado */}
-      <h1 className="ml-8 md:ml-16 flex-1 min-w-0 text-base md:text-2xl leading-6 md:leading-8 font-bold font-montserrat text-white hidden md:flex flex-row items-center">
+      <h1 className="ml-16 md:ml-20 flex-1 min-w-0 text-base md:text-2xl leading-6 md:leading-8 font-bold font-montserrat text-white hidden md:flex flex-row items-center">
         {/* Bloque izquierdo: Quality Soft + Eslogan */}
         <div className="flex flex-col leading-tight truncate">
           <span className="truncate">Quality Soft Service</span>

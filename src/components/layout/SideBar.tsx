@@ -27,6 +27,8 @@ import { TbCashRegister } from "react-icons/tb";
 import { AnimatePresence, motion } from "framer-motion";
 import { useAuthStore } from "@/stores/authStore";
 import toast from "react-hot-toast";
+import Image from "next/image";
+import logoCami from "../../assets/logoCami.jpeg";
 
 // 🔹 Definimos estructura
 type Route =
@@ -56,14 +58,36 @@ export default function Sidebar() {
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  const RUTA_FACTURADOR = "https://facturando.qualitysoftservices.com";
-  const RUTA_GESTION = "https://qualitysoft.netlify.app";
-
-  const abrirVentanaConToken = (url: string) => {
+  const redireccionarAQualityBill = () => {
     if (!token) {
       toast.error("No hay token de autenticación disponible.");
       return;
     }
+
+    const url = "https://facturando.qualitysoftservices.com";
+
+    const nuevaVentana = window.open(`${url}/redireccion`, "_blank");
+    if (!nuevaVentana) {
+      toast.error("No se pudo abrir la ventana.");
+      return;
+    }
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== url) return;
+      if (event.data?.ready) {
+        nuevaVentana.postMessage({ gastroToken: token }, url);
+        window.removeEventListener("message", handleMessage);
+      }
+    };
+    window.addEventListener("message", handleMessage);
+  };
+
+  const redireccionarAQualitySoft = () => {
+    if (!token) {
+      toast.error("No hay token de autenticación disponible.");
+      return;
+    }
+    const url = "https://qualitysoft.netlify.app";
+    // const url = "http://localhost:3001";
     const nuevaVentana = window.open(`${url}/redireccion`, "_blank");
     if (!nuevaVentana) {
       toast.error("No se pudo abrir la ventana.");
@@ -176,13 +200,13 @@ export default function Sidebar() {
       // Externos
       {
         label: "Facturación electrónica",
-        action: () => abrirVentanaConToken(RUTA_FACTURADOR),
+        action: () => redireccionarAQualityBill(),
         icon: ReceiptText,
         group: "Integraciones",
       },
       {
         label: "Gestión Humana",
-        action: () => abrirVentanaConToken(RUTA_GESTION),
+        action: () => redireccionarAQualitySoft(),
         icon: PersonStanding,
         group: "Integraciones",
       },
@@ -214,7 +238,12 @@ export default function Sidebar() {
     ? 240
     : 72;
 
-  if (path === "/" || path === "/terminos") {
+  if (
+    path === "/" ||
+    path === "/terminos" ||
+    path === "/mesero" ||
+    path === "/cocinero"
+  ) {
     return <></>; // <-- Aquí el componente ya ejecutó hooks, ahora sí puedes condicionar el render
   }
 
@@ -243,13 +272,22 @@ export default function Sidebar() {
         {/* Header Sidebar */}
         <div className="flex items-center justify-between px-4 h-16 border-b border-white/10">
           {isOpen && (
-            <span
-              className={`text-lg font-bold transition-opacity ${
-                !isOpen && !isMobile ? "opacity-0" : "opacity-100"
-              }`}
-            >
-              Gastro POS
-            </span>
+            <>
+              <span
+                className={`text-lg font-bold transition-opacity ${
+                  !isOpen && !isMobile ? "opacity-0" : "opacity-100"
+                }`}
+              >
+                Gastro POS
+              </span>
+              <Image
+                src={logoCami}
+                alt="Logo"
+                width={30}
+                height={30}
+                className="object-cover rounded-full"
+              />
+            </>
           )}
 
           {/* Botón expandir/colapsar en escritorio */}

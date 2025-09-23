@@ -81,7 +81,15 @@ export default function RootLayout({
                 }}
               />
 
-              <main className={`flex-1  ${pathname === "/" ? "" : "ml-16"}`}>
+              <main
+                className={`flex-1  ${
+                  pathname === "/" ||
+                  pathname === "/mesero" ||
+                  pathname === "/cocinero"
+                    ? ""
+                    : "ml-16"
+                }`}
+              >
                 <AuthInitializer>{children}</AuthInitializer>
               </main>
             </div>
