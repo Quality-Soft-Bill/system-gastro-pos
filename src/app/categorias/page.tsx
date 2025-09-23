@@ -16,8 +16,6 @@ import Spinner from "@/components/feedback/Spinner";
 
 export default function AdminCategoriaManagementPage() {
   const confirm = useConfirm();
-
-  const router = useRouter();
   const { subirImagen } = useSubidaDeImagenes();
   const { user } = useAuthStore();
   const establecimientoId = user?.establecimiento_id;
@@ -283,6 +281,7 @@ export default function AdminCategoriaManagementPage() {
               />
 
               <InputImagen
+                imagenUrl={imagen_url}
                 setArchivo={(value) => {
                   setImagen(value);
                 }}
