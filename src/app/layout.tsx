@@ -83,8 +83,10 @@ export default function RootLayout({
 
               <main
                 className={`flex-1  ${
+                  //Las rutas que no queremos que tengan un espacio para la sidebar
                   pathname === "/" ||
                   pathname === "/mesero" ||
+                  pathname === "/terminos" ||
                   pathname === "/cocinero"
                     ? ""
                     : "ml-16"

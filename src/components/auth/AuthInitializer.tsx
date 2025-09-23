@@ -73,12 +73,6 @@ export default function AuthInitializer({ children }: AuthInitializerProps) {
     []
   );
 
-  const isRouteProtected = (path: string) => {
-    return allProtectedRoutes.some(
-      (route) => route === path || path.startsWith(route + "/") // Permite subrutas
-    );
-  };
-
   const isUserAllowed = (role: UserRole, path: string) => {
     return roleRoutes[role].some(
       (route) => route === path || path.startsWith(route + "/")
@@ -97,7 +91,10 @@ export default function AuthInitializer({ children }: AuthInitializerProps) {
     // Logout si no hay token válido
     if (!token || isTokenExpired(token)) {
       logout();
-      router.push("/");
+      // Solo redirige si no es una ruta pública
+      if (!publicRoutes.includes(pathname)) {
+        router.push("/");
+      }
       return;
     }
 
@@ -113,7 +110,7 @@ export default function AuthInitializer({ children }: AuthInitializerProps) {
     if (isAuthenticated && user?.rol) {
       const userRole = user.rol as UserRole;
       if (protectedRoute && !isUserAllowed(userRole, pathname)) {
-        router.push(roleRoutes[userRole][0]); // Redirige a la primera ruta permitida
+        router.push(roleRoutes[userRole][0]);
       }
     }
   }, [
@@ -126,6 +123,15 @@ export default function AuthInitializer({ children }: AuthInitializerProps) {
     logout,
     router,
   ]);
+
+  const publicRoutes = ["/", "/terminos"];
+
+  const isRouteProtected = (path: string) => {
+    if (publicRoutes.includes(path)) return false; // Nunca proteger estas
+    return allProtectedRoutes.some(
+      (route) => route === path || path.startsWith(route + "/")
+    );
+  };
 
   // Loader mientras se valida autenticación o render cliente
   if (loading || !isClient) {
