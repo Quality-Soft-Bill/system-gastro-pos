@@ -10,6 +10,7 @@ import {
   User,
   Phone,
   NotebookPen,
+  ImageIcon,
 } from "lucide-react";
 import {
   useProductosStore,
@@ -26,6 +27,7 @@ import Modal from "@/components/modals/Modal";
 import ModalConfigurable from "@/components/modals/ModalConfigurable";
 import { ResumenPedido } from "@/features/crearPedido/resumenPedido";
 import { useAuthStore } from "@/stores/authStore";
+import Image from "next/image";
 
 export interface CrearPedidoItem {
   id: string;
@@ -390,11 +392,10 @@ export default function CreacionDePedidos() {
                     key={origen.id}
                     className={`
                     flex flex-col items-center justify-center gap-2 p-6 rounded-xl shadow-md transition-all duration-300
-                    ${
-                      isActive
+                    ${isActive
                         ? "bg-orange-500 text-white transform scale-105"
                         : "bg-white text-gray-700 hover:bg-gray-50"
-                    }
+                      }
                   `}
                     onClick={() =>
                       setInfoPedido((prev) => ({ ...prev, origen: origen.id }))
@@ -506,11 +507,10 @@ export default function CreacionDePedidos() {
                               key={mesa.id}
                               className={`
                     flex flex-col items-center p-4 rounded-lg shadow-sm transition-colors duration-200
-                    ${
-                      isActive
-                        ? "bg-orange-500 text-white"
-                        : "bg-white text-gray-700 hover:bg-gray-100"
-                    }
+                    ${isActive
+                                  ? "bg-orange-500 text-white"
+                                  : "bg-white text-gray-700 hover:bg-gray-100"
+                                }
                 `}
                               onClick={() =>
                                 setInfoPedido((prev) => ({
@@ -568,11 +568,10 @@ export default function CreacionDePedidos() {
                   {categorias.map((cat: { id: string; nombre: string }) => (
                     <button
                       key={cat.id}
-                      className={`py-2 px-4 rounded-full text-sm font-semibold cursor-pointer transition-colors duration-200 ease-in-out flex-shrink-0 ${
-                        activeCat === cat.nombre
-                          ? "bg-orange-500 text-white shadow-md"
-                          : "bg-white text-gray-700 border border-gray-300"
-                      }`}
+                      className={`py-2 px-4 rounded-full text-sm font-semibold cursor-pointer transition-colors duration-200 ease-in-out flex-shrink-0 ${activeCat === cat.nombre
+                        ? "bg-orange-500 text-white shadow-md"
+                        : "bg-white text-gray-700 border border-gray-300"
+                        }`}
                       onClick={() => setActiveCat(cat.nombre)}
                     >
                       {cat.nombre}
@@ -581,6 +580,7 @@ export default function CreacionDePedidos() {
                 </nav>
                 <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8 select-none">
                   {filteredItems.map((item) => {
+                    console.log("URL de la imagen:", item.imagen_url);
                     const isConfigurable = item.tipo === "configurable";
                     const itemPrecio = isConfigurable
                       ? item.precio_base
@@ -590,58 +590,76 @@ export default function CreacionDePedidos() {
                       <div
                         key={item.id}
                         className="
-                        border border-gray-200 rounded-xl p-4 bg-white shadow-md flex flex-col items-center text-center cursor-pointer transition-transform transform hover:scale-105 hover:shadow-lg
-                      "
+                        border border-gray-200 rounded-xl p-3 bg-white shadow-md flex flex-col text-center cursor-pointer transition-transform transform hover:scale-105 hover:shadow-lg
+                                  "
                         onClick={(e) => {
                           e.stopPropagation();
                           handleAddToPedido(convertirAItemPedido(item));
                         }}
                       >
-                        <h2 className="text-lg font-bold text-gray-800 mb-1">
+                        <div className="relative w-full h-28 mb-2 rounded-lg overflow-hidden shadow-sm flex items-center justify-center bg-gray-100">
+                          {item.imagen_url ? (
+                            <Image
+                              src={item.imagen_url}
+                              alt={item.nombre}
+                              layout="fill"
+                              objectFit="cover"
+                              className="transition-transform duration-300 hover:scale-110"
+                            />
+                          ) : (
+                            <ImageIcon size={48} className="text-gray-400 opacity-80" />
+                          )}
+                        </div>
+                        <h2 className="text-base font-bold text-gray-800 px-1 mb-1">
                           {item.nombre}
                         </h2>
-                        <div className="text-sm text-gray-600 mb-3">
+                        <div className="text-sm text-gray-600 mb-2">
                           Precio: ${Number(itemPrecio).toFixed(2)}
                         </div>
                         {isConfigurable ? (
                           <BotonRestaurante
                             label="Configurar"
+                            className="!py-1.5 !text-sm"
                             onClick={(e) => {
                               e.stopPropagation();
                               handleOpenConfigurableModal(item.id);
                             }}
                           />
                         ) : (
-                          <div className="flex items-center gap-2 my-2">
+                          <div className="flex items-center justify-center gap-2 mb-1">
                             <button
-                              className="w-8 h-8 flex items-center justify-center rounded-full bg-white text-gray-700 border border-gray-300 shadow-sm hover:bg-gray-100 transition-colors"
+                              className="w-7 h-7 flex items-center justify-center rounded-full bg-white text-gray-700 border border-gray-300 shadow-sm hover:bg-gray-100 transition-colors"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleCantidad(convertirAItemPedido(item), -1);
                               }}
                             >
-                              <Minus size={16} />
+                              <Minus size={14} />
                             </button>
-                            <div className="w-10 text-center font-semibold text-lg text-gray-700">
+                            <div className="w-8 text-center font-semibold text-base text-gray-700">
                               {cantidadEnCarrito}
                             </div>
                             <button
-                              className="w-8 h-8 flex items-center justify-center rounded-full bg-orange-500 text-white shadow-sm hover:bg-orange-600 transition-colors"
+                              className="w-7 h-7 flex items-center justify-center rounded-full bg-orange-500 text-white shadow-sm hover:bg-orange-600 transition-colors"
                               onClick={(e) => {
                                 e.stopPropagation();
                                 handleAddToPedido(convertirAItemPedido(item));
                               }}
                             >
-                              <Plus size={16} />
+                              <Plus size={14} />
                             </button>
                           </div>
                         )}
                         {(cantidadEnCarrito > 0 || isConfigurable) && (
                           <textarea
-                            className="w-full border border-gray-800 rounded-lg p-2 text-sm text-black resize-y mt-2 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                            className="
+                               w-full border border-gray-300 rounded-lg p-1.5 text-xs text-gray-700 resize-none 
+                               mt-1.5 focus:outline-none focus:ring-2 focus:ring-orange-500 placeholder-gray-500
+                                      "
                             placeholder="Nota (sin azúcar, etc.)"
+                            rows={1}
                             value={findNota(item.id)}
-                            onClick={(e) => e.stopPropagation()} // evita que cualquier clic dentro del textarea active el div padre
+                            onClick={(e) => e.stopPropagation()}
                             onChange={(e) => {
                               e.stopPropagation();
                               handleNotaChange(item.id, e.target.value);
@@ -649,6 +667,8 @@ export default function CreacionDePedidos() {
                           />
                         )}
                       </div>
+
+
                     );
                   })}
                 </section>
