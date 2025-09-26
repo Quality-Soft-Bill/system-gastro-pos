@@ -14,6 +14,7 @@ import {
   UtensilsCrossed,
   Tag,
   Truck,
+  Car,
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { FONDO, FONDO_COMPONENTES, ORANGE } from "@/styles/colors";
@@ -99,7 +100,7 @@ export default function AdminDashboardPage() {
       >
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/30 to-transparent"></div>
         <div className="relative z-10 text-white text-center px-4 max-w-4xl">
-          <UtensilsCrossed
+          <Car
             size={64}
             className="mb-4 mx-auto drop-shadow-md"
             style={{ color: ORANGE }}
