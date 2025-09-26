@@ -13,7 +13,7 @@ import {
   BarChartCard,
   PieChartCard,
   TableWithPagination,
-  LineChartCard, // <-- ¡Importamos el nuevo componente!
+  LineChartCard,
 } from "@/components/reports/components";
 import { useReportesDashboardStore } from "@/stores/reportesStore";
 import { motion } from "framer-motion";
@@ -61,18 +61,31 @@ const ReporteVentasView = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [cajeroId, setCajeroId] = useState("");
+  const getNextDayString = (dateString: string) => {
+    if (!dateString) return "";
+    const date = new Date(dateString);
+    date.setDate(date.getDate() + 1);
+    return date.toISOString().split("T")[0];
+  };
+  const getAdjustedEndDate = (start: string, end: string, period: string): string => {
+    if (period === "day" && start === end) {
+      return getNextDayString(end);
+    }
+    return end;
+  };
 
-  // Carga inicial del reporte para el día de hoy
+
   useEffect(() => {
     traerEmpleados();
+    const adjustedFin = getAdjustedEndDate(todayString, todayString, periodo);
     generarReporteVentas(
       todayString,
-      todayString,
+      adjustedFin,
       cajeroId,
       rowsPerPage,
       (currentPage - 1) * rowsPerPage
     );
-  }, [traerEmpleados, generarReporteVentas]);
+  }, [traerEmpleados, generarReporteVentas, periodo, todayString, cajeroId, currentPage, rowsPerPage,]);
 
   const handlePeriodoChange = (newPeriodo: string) => {
     setPeriodo(newPeriodo);
@@ -127,6 +140,7 @@ const ReporteVentasView = () => {
     cajeroId,
     currentPage,
     rowsPerPage,
+    periodo,
   ]);
 
   const handlePageChange = (page: number) => setCurrentPage(page);
@@ -180,12 +194,15 @@ const ReporteVentasView = () => {
             type="date"
             value={fechaInicio}
             onChange={(e) => setFechaInicio(e.target.value)}
+            max={todayString}
           />
           <InputField
             label="Fecha de Fin"
             type="date"
             value={fechaFin}
             onChange={(e) => setFechaFin(e.target.value)}
+            max={todayString}
+            min={fechaInicio}
           />
           <SimpleSelect
             label="Filtrar por Cajero"
@@ -199,9 +216,11 @@ const ReporteVentasView = () => {
               onClick={() => {
                 setCurrentPage(1);
                 const offset = (currentPage - 1) * rowsPerPage;
+                const adjustedFin = getAdjustedEndDate(fechaInicio, fechaFin, periodo);
+
                 generarReporteVentas(
                   fechaInicio,
-                  fechaFin,
+                  adjustedFin,
                   cajeroId,
                   rowsPerPage,
                   offset
@@ -215,7 +234,6 @@ const ReporteVentasView = () => {
 
       {reporteVentas ? (
         <>
-          {/* Sección de Comparación */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -231,12 +249,15 @@ const ReporteVentasView = () => {
                 type="date"
                 value={fechaInicioComparacion}
                 onChange={(e) => setFechaInicioComparacion(e.target.value)}
+                max={todayString}
               />
               <InputField
                 label="Fecha de Fin (Comparación)"
                 type="date"
                 value={fechaFinComparacion}
                 onChange={(e) => setFechaFinComparacion(e.target.value)}
+                min={fechaInicio}
+                max={todayString}
               />
               <div className="col-span-full">
                 <Boton
@@ -279,7 +300,6 @@ const ReporteVentasView = () => {
 
           <div className="border-t border-gray-200 my-6" />
 
-          {/* Resumen financiero */}
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -313,10 +333,7 @@ const ReporteVentasView = () => {
           </motion.div>
 
           <div className="border-t border-gray-200 my-6" />
-
-          {/* Gráficos */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Nuevo Gráfico de Líneas */}
             <LineChartCard
               title="Ventas Diarias"
               data={reporteVentas.ventasPorDia}
@@ -331,9 +348,7 @@ const ReporteVentasView = () => {
               valueKey="total"
             />
           </div>
-
           <div className="border-t border-gray-200 my-6" />
-
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <BarChartCard
               title="Ventas por Categoría"
@@ -353,7 +368,6 @@ const ReporteVentasView = () => {
 
           <div className="border-t border-gray-200 my-6" />
 
-          {/* Tabla */}
           <div className="bg-white p-6 rounded-xl shadow border border-gray-100">
             <h3 className="text-lg font-semibold mb-4 text-gray-800">
               Detalle de Facturas
