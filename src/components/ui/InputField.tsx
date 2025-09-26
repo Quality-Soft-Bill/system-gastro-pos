@@ -1,6 +1,5 @@
 import { COLOR_INPUT_BG, ORANGE } from "@/styles/colors";
 import React, { useEffect } from "react";
-
 interface InputFieldProps {
   label: string;
   name?: string;
@@ -11,9 +10,10 @@ interface InputFieldProps {
   error?: boolean;
   readOnly?: boolean;
   type?: HTMLInputElement["type"];
-  disabled?: boolean; 
+  disabled?: boolean;
+  max?: string;
+  min?: string; 
 }
-
 const InputField: React.FC<InputFieldProps> = ({
   label,
   name,
@@ -25,6 +25,8 @@ const InputField: React.FC<InputFieldProps> = ({
   readOnly = false,
   type = "text",
   disabled = false, 
+  max,
+  min,
 }) => {
   // Bloquear scroll en input tipo number
   useEffect(() => {
@@ -64,7 +66,6 @@ const InputField: React.FC<InputFieldProps> = ({
           *
         </span>
       </label>
-
       <input
         type={type}
         name={name}
@@ -74,6 +75,8 @@ const InputField: React.FC<InputFieldProps> = ({
         onChange={readOnly ? undefined : onChange}
         readOnly={readOnly}
         disabled={disabled} 
+        max={max}
+        min={min}
         style={{
           width: "100%",
           height: 42,
