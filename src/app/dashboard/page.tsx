@@ -92,9 +92,9 @@ export default function AdminDashboardPage() {
       <div
         className="relative flex flex-col items-center justify-center py-16 mb-16 rounded-3xl shadow-xl overflow-hidden"
         style={{
-          backgroundImage: `url('https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?q=80&w=1770&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')`, // Imagen de interior de restaurante
+          backgroundImage: `url('https://images.unsplash.com/photo-1506521781263-d8422e82f27a?q=80&w=2340&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D')`,
           backgroundSize: "cover",
-          backgroundPosition: "center",
+          backgroundPosition: "center", // 👈 Enfoca la parte de abajo
         }}
       >
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/30 to-transparent"></div>
@@ -108,8 +108,8 @@ export default function AdminDashboardPage() {
             Panel de Administración
           </h1>
           <p className="text-lg md:text-xl font-light leading-relaxed drop-shadow-md">
-            Gestiona cada detalle de tu establecimiento gastronómico con una
-            interfaz intuitiva y potente.
+            Gestiona cada detalle de tu parqueadero con una interfaz intuitiva,
+            ágil y potente.
           </p>
         </div>
       </div>
