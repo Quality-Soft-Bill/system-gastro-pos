@@ -9,11 +9,13 @@ import { useDatosExtraStore } from "@/stores/datosExtraStore";
 import SelectConSearch from "@/components/ui/SelectConSearch";
 import { useIngredientesStore } from "@/stores/ingredientesStore";
 import Spinner from "@/components/feedback/Spinner";
+import { GiConsoleController } from "react-icons/gi";
 
 export type IIngredientesFormData = {
   id?: string;
   nombre: string;
   unidad_medida: string;
+  volumen_por_unidad?: number;
   stock_actual: number;
   stock_minimo: number;
   costo_unitario: number;
@@ -33,6 +35,7 @@ interface Errors {
   stock_actual: boolean;
   stock_minimo: boolean;
   costo_unitario: boolean;
+  volumen_por_unidad: boolean;
   observaciones: boolean;
 }
 
@@ -51,6 +54,7 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
     nombre: "",
     unidad_medida: "",
     stock_actual: 0,
+    volumen_por_unidad: 0,
     stock_minimo: 0,
     costo_unitario: 0,
     observaciones: "",
@@ -61,6 +65,7 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
     stock_actual: false,
     stock_minimo: false,
     costo_unitario: false,
+    volumen_por_unidad: false,
     observaciones: false,
   });
 
@@ -78,6 +83,7 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
         stock_minimo: ingrediente?.stock_minimo,
         costo_unitario: ingrediente?.costo_unitario,
         observaciones: ingrediente?.observaciones,
+        volumen_por_unidad: ingrediente?.volumen_por_unidad,
       });
     } else {
       setFormData({
@@ -88,6 +94,7 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
         stock_minimo: 0,
         costo_unitario: 0,
         observaciones: "",
+        volumen_por_unidad: 0,
       });
     }
     setErrors({
@@ -97,6 +104,7 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
       stock_minimo: false,
       costo_unitario: false,
       observaciones: false,
+      volumen_por_unidad: false,
     });
   }, [ingrediente]);
 
@@ -123,6 +131,10 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
       stock_minimo: Number(formData.stock_minimo) <= 0,
       costo_unitario: Number(formData.costo_unitario) <= 0,
       observaciones: formData.observaciones.trim() === "",
+      volumen_por_unidad:
+        formData.unidad_medida === "unidad"
+          ? Number(formData.volumen_por_unidad) <= 0
+          : false,
     };
     setErrors(newErrors);
 
@@ -131,17 +143,33 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
       return;
     }
 
+    // 🔹 Construcción manual del JSON
+    const dataToSend: any = {
+      id: formData.id,
+      nombre: formData.nombre.trim(),
+      unidad_medida: formData.unidad_medida,
+      stock_actual: Number(formData.stock_actual),
+      stock_minimo: Number(formData.stock_minimo),
+      costo_unitario: Number(formData.costo_unitario),
+      observaciones: formData.observaciones.trim(),
+    };
+
+    // Agregar volumen_por_unidad solo si la unidad es "unidad"
+    if (formData.unidad_medida === "unidades") {
+      dataToSend.volumen_por_unidad = Number(formData.volumen_por_unidad);
+    }
+
+    console.log(dataToSend);
+
     let respuesta = false;
     if (ingrediente) {
-      respuesta = await actualizarIngrediente(formData);
+      respuesta = await actualizarIngrediente(dataToSend);
     } else {
-      respuesta = await crearIngrediente(formData);
+      respuesta = await crearIngrediente(dataToSend);
     }
 
     if (respuesta) {
       handleCancel();
-    } else {
-      return;
     }
   };
 
@@ -153,6 +181,7 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
       stock_actual: 0,
       stock_minimo: 0,
       costo_unitario: 0,
+      volumen_por_unidad: 0,
       observaciones: "",
     });
     onClose();
@@ -197,6 +226,17 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
             error={errors.unidad_medida}
             errorMessage="Debes seleccionar un departamento"
           />
+
+          {formData.unidad_medida === "unidades" && (
+            <InputField
+              label="Volumen por unidad"
+              name="volumen_por_unidad"
+              value={formData.volumen_por_unidad || "0"}
+              type="Number"
+              onChange={handleChange}
+              error={errors.volumen_por_unidad}
+            />
+          )}
 
           <InputField
             label="Stock Actual"
