@@ -366,7 +366,7 @@ export default function Configuracion() {
           <div className="bg-white p-6 rounded-xl shadow-sm">
             <div className="flex gap-4 align-center">
               <Settings className="text-orange-500" />
-              <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+              <h2 className="text-xl font-semibold mb-4 flex items-center gap-2  text-gray-700">
                 Configuración de Pedidos
               </h2>
             </div>
@@ -420,7 +420,7 @@ export default function Configuracion() {
           <div className="bg-white p-6 rounded-xl shadow-sm max-h-[45vh] overflow-y-auto">
             <div className="flex gap-4 align-center">
               <CircleDollarSign className="text-orange-500" />
-              <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+              <h2 className="text-xl font-semibold mb-4 flex items-center gap-2 text-gray-700">
                 Medios de Pago
               </h2>
             </div>
@@ -466,12 +466,12 @@ export default function Configuracion() {
         </div>
         {/* Sección de configuración de impresoras */}
         <div className="bg-white p-6 rounded-xl shadow-sm">
-          <h2 className="text-xl font-semibold mb-6 flex items-center gap-2">
+          <h2 className="text-xl font-semibold mb-6 flex items-center gap-2  text-gray-700">
             <Printer className="text-orange-500" size={24} />
             Configuración de Impresoras
           </h2>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6  text-gray-500">
             {/* Formulario de impresora */}
             <div className="border border-gray-200 rounded-lg p-4">
               <h3 className="text-lg font-medium mb-4">
