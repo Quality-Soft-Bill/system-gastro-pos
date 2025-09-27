@@ -22,6 +22,7 @@ import {
   X,
   ArrowRight,
   ChefHat,
+  HomeIcon,
 } from "lucide-react";
 import { TbCashRegister } from "react-icons/tb";
 import { AnimatePresence, motion } from "framer-motion";
@@ -128,6 +129,8 @@ export default function Sidebar() {
     ];
   } else if (user?.rol === "ADMIN" || user?.rol === "SUPER_ADMIN") {
     routes = [
+      { label: "Inicio", href: "/dashboard", icon: HomeIcon, group: "Inicio" },
+
       // Gestión de restaurante
       { label: "Mesas", href: "/mesas", icon: Table, group: "Menu" },
       {
