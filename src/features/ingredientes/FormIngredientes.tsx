@@ -224,7 +224,7 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
               setFormData((prev) => ({ ...prev, unidad_medida: value }))
             }
             error={errors.unidad_medida}
-            errorMessage="Debes seleccionar un departamento"
+            errorMessage="Debes seleccionar una unidad de medida"
           />
 
           {formData.unidad_medida === "unidades" && (
