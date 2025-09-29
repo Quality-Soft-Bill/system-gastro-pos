@@ -10,7 +10,6 @@ import { Edit, Table, Trash2 } from "lucide-react";
 import Spinner from "@/components/feedback/Spinner";
 import ExcelUploaderModal from "@/components/modals/ExcelUploaderModal";
 import { useDatosExtraStore } from "@/stores/datosExtraStore";
-import SelectConSearch from "@/components/ui/SelectConSearch";
 
 interface Ingrediente {
   id: string;
@@ -22,7 +21,7 @@ interface Ingrediente {
 }
 
 // utils/numberFormatter.ts
-export const formatNumber = (value: any): string => {
+const formatNumber = (value: any): string => {
   if (value === null || value === undefined || value === "") return "-"; // opcional, placeholder
 
   const num = Number(value);
