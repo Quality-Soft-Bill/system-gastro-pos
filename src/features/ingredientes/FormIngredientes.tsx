@@ -105,19 +105,12 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
         stock_actual: 0,
         stock_minimo: 0,
         costo_unitario: 0,
-        observaciones: "",
         volumen_por_unidad: 0,
+        observaciones: "",
       });
+      resetErrors();
     }
-    setErrors({
-      nombre: false,
-      unidad_medida: false,
-      stock_actual: false,
-      stock_minimo: false,
-      costo_unitario: false,
-      observaciones: false,
-      volumen_por_unidad: false,
-    });
+    // 👇 importante: no toques formData si ingrediente === undefined
   }, [ingrediente]);
 
   useEffect(() => {
@@ -196,6 +189,24 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
       volumen_por_unidad: 0,
       observaciones: "",
     });
+    resetErrors();
+    onClose();
+  };
+
+  const resetErrors = () => {
+    setErrors({
+      nombre: false,
+      unidad_medida: false,
+      stock_actual: false,
+      stock_minimo: false,
+      costo_unitario: false,
+      volumen_por_unidad: false,
+      observaciones: false,
+    });
+  };
+
+  const handleSoftClose = () => {
+    resetErrors();
     onClose();
   };
 
@@ -204,14 +215,14 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
   return (
     <div
       className="fixed inset-0 backdrop-blur-md bg-white/30 dark:bg-black/20 flex items-center justify-center z-[201] transition-all"
-      onClick={() => onClose()}
+      onClick={handleSoftClose}
     >
       <div
         className="bg-white p-6 rounded-2xl shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-center justify-between mb-6">
-          <button onClick={() => onClose()}>
+          <button onClick={handleSoftClose}>
             <ArrowLeft className="w-6 h-6 text-gray-600" />
           </button>
           <h2 className="text-xl font-semibold text-gray-700">
@@ -301,4 +312,3 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
 };
 
 export default FormIngredientes;
-

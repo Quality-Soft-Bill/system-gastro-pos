@@ -44,7 +44,7 @@ export default function Ingredientes() {
     actualizarIngrediente,
     loading,
   } = useIngredientesStore();
-  const { unidadesDeMedida } = useDatosExtraStore();
+  const { unidadesDeMedida, fetchUnidadesDeMedida } = useDatosExtraStore();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [excelModalVisible, setExcelModalVisible] = useState(false);
@@ -86,6 +86,7 @@ export default function Ingredientes() {
 
   useEffect(() => {
     traerIngredientes();
+    fetchUnidadesDeMedida();
   }, []);
 
   const ingredientesFiltrados = useMemo(() => {
@@ -109,7 +110,6 @@ export default function Ingredientes() {
 
   const handleCloseForm = () => {
     setModalVisible(false);
-    setSelectedId(null);
   };
 
   const handleDeleteIngrediente = async (ingredienteID: string) => {
@@ -527,13 +527,11 @@ export default function Ingredientes() {
         </div>
       )}
 
-      {modalVisible && (
-        <FormIngredientes
-          isOpen={modalVisible}
-          onClose={handleCloseForm}
-          ingrediente={selectedIngrediente}
-        />
-      )}
+      <FormIngredientes
+        isOpen={modalVisible}
+        onClose={handleCloseForm}
+        ingrediente={selectedIngrediente}
+      />
 
       <ExcelUploaderModal
         isOpen={excelModalVisible}
