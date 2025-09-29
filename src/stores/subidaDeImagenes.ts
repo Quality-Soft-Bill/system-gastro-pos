@@ -38,6 +38,7 @@ export const useSubidaDeImagenes = create<SubidaDeImagenesState>(
         });
 
         const responseData = await res.json();
+        console.log("SE SUBIO BIEN LA IMAGEN: ", responseData);
         if (!res.ok) {
           throw new Error(responseData.message);
         }

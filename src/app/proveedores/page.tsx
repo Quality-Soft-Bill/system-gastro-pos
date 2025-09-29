@@ -127,19 +127,19 @@ export default function Proveedores() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3  text-xs font-medium text-gray-500 uppercase text-center">
                     Nombre
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3  text-xs font-medium text-gray-500 uppercase text-center">
                     Teléfono
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3  text-xs font-medium text-gray-500 uppercase text-center">
                     Email
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3  text-xs font-medium text-gray-500 uppercase text-center">
                     Contacto
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3  text-xs font-medium text-gray-500 uppercase text-center">
                     Acciones
                   </th>
                 </tr>
@@ -150,19 +150,19 @@ export default function Proveedores() {
                     key={prov.id}
                     className="hover:bg-gray-50 transition-colors"
                   >
-                    <td className="px-6 py-4 text-sm font-medium text-gray-900">
+                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-center">
                       {prov.nombre}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
+                    <td className="px-6 py-4 text-sm text-gray-600 text-center">
                       {prov.telefono}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
+                    <td className="px-6 py-4 text-sm text-gray-600 text-center">
                       {prov.email}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
+                    <td className="px-6 py-4 text-sm text-gray-600 text-center">
                       {prov.contacto}
                     </td>
-                    <td className="px-6 py-4 text-sm text-right space-x-2">
+                    <td className="px-6 py-4 text-sm text-center space-x-2 ">
                       <button
                         onClick={() => {
                           setSelectedId(prov.id);

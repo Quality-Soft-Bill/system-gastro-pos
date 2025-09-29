@@ -19,6 +19,19 @@ interface Ingrediente {
   costo_unitario: number;
 }
 
+// utils/numberFormatter.ts
+export const formatNumber = (value: any): string => {
+  if (value === null || value === undefined || value === "") return "-"; // opcional, placeholder
+
+  const num = Number(value);
+  if (isNaN(num)) return String(value); // si no es número, devuelvo tal cual
+
+  if (Number.isInteger(num)) {
+    return num.toString();
+  }
+  return num.toFixed(2).replace(/\.?0+$/, "");
+};
+
 export default function Ingredientes() {
   const confirm = useConfirm();
   const {
@@ -151,46 +164,46 @@ export default function Ingredientes() {
                 style={{ backgroundColor: FONDO_COMPONENTES }}
               >
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase ">
                     Nombre
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
                     Unidad
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
                     Stock Actual
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
                     Stock Mínimo
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
                     Costo Unitario
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase items-end">
                     Acciones
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody className="bg-white divide-y divide-gray-200 ">
                 {ingredientesPaginados.map((ingr: Ingrediente) => (
                   <tr
                     key={ingr.id}
                     className="hover:bg-gray-50 transition-colors"
                   >
-                    <td className="px-6 py-4 text-sm font-medium text-gray-900">
+                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-center">
                       {ingr.nombre}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
+                    <td className="px-6 py-4 text-sm text-gray-600 text-center">
                       {ingr.unidad_medida}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
-                      {ingr.stock_actual}
+                    <td className="px-6 py-4 text-sm text-gray-600 text-right">
+                      {formatNumber(ingr.stock_actual)}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
-                      {ingr.stock_minimo}
+                    <td className="px-6 py-4 text-sm text-gray-600 text-right">
+                      {formatNumber(ingr.stock_minimo)}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
-                      {ingr.costo_unitario}
+                    <td className="px-6 py-4 text-sm text-gray-600 text-right">
+                      {formatNumber(ingr.costo_unitario)}
                     </td>
                     <td className="px-6 py-4 text-sm text-right space-x-2">
                       <button

@@ -221,7 +221,7 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
     <div
       className="fixed inset-0 backdrop-blur-md bg-white/30 dark:bg-black/20 flex items-center justify-center z-[201] transition-all"
       onClick={(e) => {
-        if (e.target === e.currentTarget) handleCancel(); // 👈 solo cerrar si clic en el fondo, no por cualquier burbuja
+        if (e.target === e.currentTarget) onClose();
       }}
     >
       <div

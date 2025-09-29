@@ -118,19 +118,19 @@ export default function Cuentas() {
         <table className="min-w-full divide-y divide-gray-200">
           <thead className="bg-gray-50">
             <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
                 Banco
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
                 Número de cuenta
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
                 Tipo
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
                 Clave
               </th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+              <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
                 Acciones
               </th>
             </tr>
@@ -141,19 +141,19 @@ export default function Cuentas() {
                 key={cuenta.id}
                 className="hover:bg-gray-50 transition-colors"
               >
-                <td className="px-6 py-4 text-sm font-medium text-gray-900">
+                <td className="px-6 py-4 text-sm font-medium text-gray-900 text-center">
                   {cuenta.nombre_banco}
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-600">
+                <td className="px-6 py-4 text-sm text-gray-600 text-center">
                   {cuenta.numero_cuenta}
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-600">
+                <td className="px-6 py-4 text-sm text-gray-600 text-center">
                   {cuenta.tipo_cuenta}
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-600">
+                <td className="px-6 py-4 text-sm text-gray-600 text-center">
                   {cuenta.codigo_puc}
                 </td>
-                <td className="px-6 py-4 text-sm text-right space-x-2">
+                <td className="px-6 py-4 text-sm space-x-2 text-center">
                   <button
                     onClick={() => {
                       setSelectedId(cuenta.id);

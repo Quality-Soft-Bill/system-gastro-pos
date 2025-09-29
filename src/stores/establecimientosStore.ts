@@ -122,6 +122,7 @@ export const useEstablecimientosStore = create<EstablecimientosState>(
           mensajeDeFallo: "Error al actualizar el establecimiento",
           debugg: true,
         });
+        console.log("SE ACTUALIZO BIEN EL ESTABLECIMIENTO: ", responseData);
         toast.success(responseData.message || "Actualizacion Exitosa");
         await get().traerEstablecimientoPorId(id);
 

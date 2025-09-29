@@ -614,7 +614,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
   return (
     <div
       className="fixed inset-0 backdrop-blur-md bg-white/30 dark:bg-black/20 flex items-center justify-center z-[201] transition-all"
-      onClick={handleCancel}
+      onClick={onClose}
     >
       <div
         className="bg-white p-6 rounded-2xl shadow-lg w-full max-w-xl max-h-[90vh] overflow-y-auto"
@@ -631,6 +631,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
         </header>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {/*!!!! ESTO ES PARA LOS PRODUCTOS COMPLETOS (FUERA DE USO ACTUALMENTE) !!!!*/}
           {/* <div className="flex items-center gap-4">
             <label className="text-gray-700 font-semibold">
               Tipo de Producto:

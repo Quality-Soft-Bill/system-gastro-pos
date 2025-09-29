@@ -39,6 +39,18 @@ interface Errors {
   observaciones: boolean;
 }
 
+const formatNumber = (value: any): number => {
+  if (value === null || value === undefined || value === "") return 0; // opcional, placeholder
+
+  const num = Number(value);
+  if (isNaN(num)) return value; // si no es número, devuelvo tal cual
+
+  if (Number.isInteger(num)) {
+    return num;
+  }
+  return Number(num.toFixed(2));
+};
+
 const FormIngredientes: React.FC<ModalFormProps> = ({
   isOpen,
   ingrediente,
@@ -79,11 +91,11 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
         id: ingrediente?.id,
         nombre: ingrediente?.nombre,
         unidad_medida: ingrediente?.unidad_medida,
-        stock_actual: ingrediente?.stock_actual,
-        stock_minimo: ingrediente?.stock_minimo,
-        costo_unitario: ingrediente?.costo_unitario,
+        stock_actual: formatNumber(ingrediente?.stock_actual),
+        stock_minimo: formatNumber(ingrediente?.stock_minimo),
+        costo_unitario: formatNumber(ingrediente?.costo_unitario),
         observaciones: ingrediente?.observaciones,
-        volumen_por_unidad: ingrediente?.volumen_por_unidad,
+        volumen_por_unidad: formatNumber(ingrediente?.volumen_por_unidad),
       });
     } else {
       setFormData({
@@ -192,14 +204,14 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
   return (
     <div
       className="fixed inset-0 backdrop-blur-md bg-white/30 dark:bg-black/20 flex items-center justify-center z-[201] transition-all"
-      onClick={handleCancel}
+      onClick={() => onClose()}
     >
       <div
         className="bg-white p-6 rounded-2xl shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-center justify-between mb-6">
-          <button onClick={handleCancel}>
+          <button onClick={() => onClose()}>
             <ArrowLeft className="w-6 h-6 text-gray-600" />
           </button>
           <h2 className="text-xl font-semibold text-gray-700">
