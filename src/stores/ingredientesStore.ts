@@ -15,13 +15,16 @@ export type IIngredientes = {
   created_at: Date;
   volumen_por_unidad?: number;
 };
+export type IActualizarIngrediente = Partial<IIngredientesFormData> & {
+  id: string;
+};
 
 type IngredientesState = {
   loading: boolean;
   ingredientes: IIngredientes[];
   traerIngredientes: () => Promise<void>;
   crearIngrediente: (data: IIngredientesFormData) => Promise<boolean>;
-  actualizarIngrediente: (data: IIngredientesFormData) => Promise<boolean>;
+  actualizarIngrediente: (data: IActualizarIngrediente) => Promise<boolean>;
   eliminarIngrediente: (id: string) => Promise<void>;
   subirExcel: (file: File) => Promise<{ success: boolean; errors?: string[] }>;
 };

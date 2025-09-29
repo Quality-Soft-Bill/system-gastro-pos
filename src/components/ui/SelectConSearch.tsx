@@ -18,6 +18,7 @@ interface SelectConSearchProps {
   placeholder?: string;
   value: string;
   onChange: (value: string) => void;
+  onBlur?: () => void; // ✅ Agregado
   error?: boolean;
   errorMessage?: string;
 }
@@ -27,6 +28,7 @@ const SelectConSearch: React.FC<SelectConSearchProps> = ({
   options,
   placeholder = "Buscar...",
   value,
+  onBlur,
   onChange,
   error = false,
   errorMessage = "Campo requerido",
@@ -213,6 +215,7 @@ const SelectConSearch: React.FC<SelectConSearchProps> = ({
             onFocus={handleInputFocus}
             onClick={() => setSearchBarIsOpen(true)}
             onKeyDown={handleKeyDown}
+            onBlur={onBlur}
           />
 
           <span

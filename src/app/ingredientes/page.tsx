@@ -9,6 +9,8 @@ import { useIngredientesStore } from "@/stores/ingredientesStore";
 import { Edit, Table, Trash2 } from "lucide-react";
 import Spinner from "@/components/feedback/Spinner";
 import ExcelUploaderModal from "@/components/modals/ExcelUploaderModal";
+import { useDatosExtraStore } from "@/stores/datosExtraStore";
+import SelectConSearch from "@/components/ui/SelectConSearch";
 
 interface Ingrediente {
   id: string;
@@ -39,8 +41,10 @@ export default function Ingredientes() {
     ingredientes,
     eliminarIngrediente,
     subirExcel,
+    actualizarIngrediente,
     loading,
   } = useIngredientesStore();
+  const { unidadesDeMedida } = useDatosExtraStore();
 
   const [modalVisible, setModalVisible] = useState(false);
   const [excelModalVisible, setExcelModalVisible] = useState(false);
@@ -50,6 +54,37 @@ export default function Ingredientes() {
   // Paginación
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10; // 🔹 Cantidad de ingredientes por página
+  // Estado para trackear la celda editable
+  const [editingCell, setEditingCell] = useState<{
+    id: string;
+    field:
+      | "stock_actual"
+      | "stock_minimo"
+      | "costo_unitario"
+      | "nombre"
+      | "unidad_medida";
+  } | null>(null);
+
+  const [editingValue, setEditingValue] = useState<string>("");
+
+  // Función para guardar el cambio
+  const handleSaveCell = (id: string, field: string) => {
+    const ingrediente = ingredientes.find((i) => i.id === id);
+    if (!ingrediente) return;
+
+    let updatedIngrediente: any;
+    if (field === "nombre" || field === "unidad_medida") {
+      updatedIngrediente = { id, [field]: editingValue };
+    } else {
+      const valueNum = Number(editingValue);
+      if (isNaN(valueNum)) return;
+      updatedIngrediente = { id, [field]: valueNum };
+    }
+
+    actualizarIngrediente(updatedIngrediente);
+    setEditingCell(null);
+    setEditingValue("");
+  };
 
   useEffect(() => {
     traerIngredientes();
@@ -184,28 +219,217 @@ export default function Ingredientes() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200 ">
+              <tbody className="bg-white">
                 {ingredientesPaginados.map((ingr: Ingrediente) => (
                   <tr
                     key={ingr.id}
-                    className="hover:bg-gray-50 transition-colors"
+                    className="hover:bg-gray-50 transition-colors border-b border-gray-200"
                   >
-                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-center">
-                      {ingr.nombre}
+                    {/* Nombre editable */}
+                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-center  border-gray-200 w-[35%]">
+                      {editingCell?.id === ingr.id &&
+                      editingCell?.field === "nombre" ? (
+                        <>
+                          <input
+                            type="text"
+                            value={editingValue}
+                            onChange={(e) => setEditingValue(e.target.value)}
+                            onBlur={() => {
+                              if (editingValue !== ingr.nombre)
+                                handleSaveCell(ingr.id, "nombre");
+                              setEditingCell(null);
+                              setEditingValue("");
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter")
+                                handleSaveCell(ingr.id, "nombre");
+                              if (e.key === "Escape") setEditingCell(null);
+                            }}
+                            className="w-full text-center border rounded px-2 py-1"
+                            autoFocus
+                          />
+                        </>
+                      ) : (
+                        <span
+                          onClick={() => {
+                            setEditingCell({ id: ingr.id, field: "nombre" });
+                            setEditingValue(ingr.nombre);
+                          }}
+                          className="cursor-pointer hover:bg-gray-100 px-2 py-1 inline-block w-full text-center"
+                        >
+                          {ingr.nombre}
+                        </span>
+                      )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600 text-center">
-                      {ingr.unidad_medida}
+
+                    {/* Unidad de medida editable */}
+                    <td className="px-6 py-4 text-sm text-gray-600 text-center  border-gray-200">
+                      {editingCell?.id === ingr.id &&
+                      editingCell?.field === "unidad_medida" ? (
+                        <>
+                          <select
+                            value={editingValue}
+                            onChange={(e) => setEditingValue(e.target.value)}
+                            onBlur={() => {
+                              if (editingValue !== ingr.unidad_medida)
+                                handleSaveCell(ingr.id, "unidad_medida");
+                              setEditingCell(null);
+                              setEditingValue("");
+                            }}
+                            autoFocus
+                            className="w-full text-center border rounded px-2 py-1"
+                          >
+                            <option value="">Selecciona...</option>
+                            {unidadesDeMedida.map((unidad) => (
+                              <option key={unidad.id} value={unidad.nombre}>
+                                {unidad.nombre}
+                              </option>
+                            ))}
+                          </select>
+                          {/* <SelectConSearch
+                            value={editingValue}
+                            options={unidadesDeMedida}
+                            onChange={(e) => setEditingValue(e)}
+                            onBlur={() => {
+                              if (editingValue !== ingr.unidad_medida)
+                                handleSaveCell(ingr.id, "unidad_medida");
+                              setEditingCell(null);
+                              setEditingValue("");
+                            }}
+                          /> */}
+                        </>
+                      ) : (
+                        <span
+                          onClick={() => {
+                            setEditingCell({
+                              id: ingr.id,
+                              field: "unidad_medida",
+                            });
+                            setEditingValue(ingr.unidad_medida);
+                          }}
+                          className="cursor-pointer hover:bg-gray-100 px-2 py-1 inline-block w-full text-center"
+                        >
+                          {ingr.unidad_medida}
+                        </span>
+                      )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600 text-right">
-                      {formatNumber(ingr.stock_actual)}
+
+                    {/* Stock actual editable */}
+                    <td className="py-4 text-sm text-gray-600 text-right  border-gray-200 w-60">
+                      {editingCell?.id === ingr.id &&
+                      editingCell?.field === "stock_actual" ? (
+                        <input
+                          type="number"
+                          value={formatNumber(editingValue)}
+                          onChange={(e) => setEditingValue(e.target.value)}
+                          onBlur={() => {
+                            if (editingValue !== String(ingr.stock_actual))
+                              handleSaveCell(ingr.id, "stock_actual");
+                            setEditingCell(null);
+                            setEditingValue("");
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter")
+                              handleSaveCell(ingr.id, "stock_actual");
+                            if (e.key === "Escape") setEditingCell(null);
+                          }}
+                          className="w-full text-right border rounded px-2 py-1"
+                          autoFocus
+                        />
+                      ) : (
+                        <span
+                          onClick={() => {
+                            setEditingCell({
+                              id: ingr.id,
+                              field: "stock_actual",
+                            });
+                            setEditingValue(String(ingr.stock_actual));
+                          }}
+                          className="cursor-pointer hover:bg-gray-100 px-2 py-1 inline-block w-full text-right"
+                        >
+                          {formatNumber(ingr.stock_actual)}
+                        </span>
+                      )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600 text-right">
-                      {formatNumber(ingr.stock_minimo)}
+
+                    {/* Stock mínimo editable */}
+                    <td className="px-6 py-4 text-sm text-gray-600 text-right  border-gray-200 w-60">
+                      {editingCell?.id === ingr.id &&
+                      editingCell?.field === "stock_minimo" ? (
+                        <input
+                          type="number"
+                          value={formatNumber(editingValue)}
+                          onChange={(e) => setEditingValue(e.target.value)}
+                          onBlur={() => {
+                            if (editingValue !== String(ingr.stock_minimo))
+                              handleSaveCell(ingr.id, "stock_minimo");
+                            setEditingCell(null);
+                            setEditingValue("");
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter")
+                              handleSaveCell(ingr.id, "stock_minimo");
+                            if (e.key === "Escape") setEditingCell(null);
+                          }}
+                          className="w-full text-right border rounded px-2 py-1"
+                          autoFocus
+                        />
+                      ) : (
+                        <span
+                          onClick={() => {
+                            setEditingCell({
+                              id: ingr.id,
+                              field: "stock_minimo",
+                            });
+                            setEditingValue(String(ingr.stock_minimo));
+                          }}
+                          className="cursor-pointer hover:bg-gray-100 px-2 py-1 inline-block w-full text-right"
+                        >
+                          {formatNumber(ingr.stock_minimo)}
+                        </span>
+                      )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600 text-right">
-                      {formatNumber(ingr.costo_unitario)}
+
+                    {/* Costo unitario editable */}
+                    <td className="px-6 py-4 text-sm text-gray-600 text-right  border-gray-200 w-60">
+                      {editingCell?.id === ingr.id &&
+                      editingCell?.field === "costo_unitario" ? (
+                        <input
+                          type="number"
+                          value={formatNumber(editingValue)}
+                          onChange={(e) => setEditingValue(e.target.value)}
+                          onBlur={() => {
+                            if (editingValue !== String(ingr.costo_unitario))
+                              handleSaveCell(ingr.id, "costo_unitario");
+                            setEditingCell(null);
+                            setEditingValue("");
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter")
+                              handleSaveCell(ingr.id, "costo_unitario");
+                            if (e.key === "Escape") setEditingCell(null);
+                          }}
+                          className="w-full text-right border rounded px-2 py-1"
+                          autoFocus
+                        />
+                      ) : (
+                        <span
+                          onClick={() => {
+                            setEditingCell({
+                              id: ingr.id,
+                              field: "costo_unitario",
+                            });
+                            setEditingValue(String(ingr.costo_unitario));
+                          }}
+                          className="cursor-pointer hover:bg-gray-100 px-2 py-1 inline-block w-full text-right"
+                        >
+                          {formatNumber(ingr.costo_unitario)}
+                        </span>
+                      )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-right space-x-2">
+
+                    {/* Botones de acción */}
+                    <td className="px-6 py-4 text-sm text-right space-x-2 w-60">
                       <button
                         onClick={() => {
                           setSelectedId(ingr.id);
