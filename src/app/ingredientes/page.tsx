@@ -281,22 +281,11 @@ export default function Ingredientes() {
                           >
                             <option value="">Selecciona...</option>
                             {unidadesDeMedida.map((unidad) => (
-                              <option key={unidad.id} value={unidad.nombre}>
+                              <option key={unidad.id} value={unidad.id}>
                                 {unidad.nombre}
                               </option>
                             ))}
                           </select>
-                          {/* <SelectConSearch
-                            value={editingValue}
-                            options={unidadesDeMedida}
-                            onChange={(e) => setEditingValue(e)}
-                            onBlur={() => {
-                              if (editingValue !== ingr.unidad_medida)
-                                handleSaveCell(ingr.id, "unidad_medida");
-                              setEditingCell(null);
-                              setEditingValue("");
-                            }}
-                          /> */}
                         </>
                       ) : (
                         <span

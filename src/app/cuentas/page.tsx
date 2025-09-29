@@ -9,6 +9,11 @@ import FormCuentas, { IFormCuentas } from "@/features/cuentas/FormCuentas";
 import { useCuentasStore } from "@/stores/cuentaStore";
 import { Edit, Trash2 } from "lucide-react";
 
+const tiposDeCuentas = [
+  { id: "AHORRO", nombre: "Cuenta de Ahorro" },
+  { id: "CORRIENTE", nombre: "Cuenta Corriente" },
+];
+
 export default function Cuentas() {
   const confirm = useConfirm();
   const {
@@ -23,6 +28,12 @@ export default function Cuentas() {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedId, setSelectedId] = useState<string>("");
   const [search, setSearch] = useState<string>("");
+  const [editingCell, setEditingCell] = useState<{
+    id: string;
+    field: "nombre_banco" | "numero_cuenta" | "email" | "tipo_cuenta";
+  } | null>(null);
+
+  const [editingValue, setEditingValue] = useState<string>("");
 
   // Paginación
   const [currentPage, setCurrentPage] = useState(1);
@@ -31,6 +42,19 @@ export default function Cuentas() {
   useEffect(() => {
     traerCuentas();
   }, []);
+
+  const handleSaveCell = (id: string, field: string) => {
+    const ingrediente = cuentas.find((i) => i.id === id);
+    if (!ingrediente) return;
+
+    let updateProveedor: any;
+
+    updateProveedor = { id, [field]: editingValue };
+
+    actualizarCuenta(updateProveedor);
+    setEditingCell(null);
+    setEditingValue("");
+  };
 
   const cuentasFiltradas = useMemo(() => {
     if (!cuentas) return [];
@@ -141,19 +165,122 @@ export default function Cuentas() {
                 key={cuenta.id}
                 className="hover:bg-gray-50 transition-colors"
               >
-                <td className="px-6 py-4 text-sm font-medium text-gray-900 text-center">
-                  {cuenta.nombre_banco}
+                <td className="py-4 text-sm text-gray-600 text-right  border-gray-200 w-[23%]">
+                  {editingCell?.id === cuenta.id &&
+                  editingCell?.field === "nombre_banco" ? (
+                    <input
+                      type="text"
+                      value={editingValue}
+                      onChange={(e) => setEditingValue(e.target.value)}
+                      onBlur={() => {
+                        if (editingValue !== String(cuenta.nombre_banco))
+                          handleSaveCell(cuenta.id, "nombre_banco");
+                        setEditingCell(null);
+                        setEditingValue("");
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter")
+                          handleSaveCell(cuenta.id, "nombre_banco");
+                        if (e.key === "Escape") setEditingCell(null);
+                      }}
+                      className="w-full text-center border rounded px-2 py-1"
+                      autoFocus
+                    />
+                  ) : (
+                    <span
+                      onClick={() => {
+                        setEditingCell({
+                          id: cuenta.id,
+                          field: "nombre_banco",
+                        });
+                        setEditingValue(String(cuenta.nombre_banco));
+                      }}
+                      className="cursor-pointer hover:bg-gray-100 px-2 py-1 inline-block w-full text-center"
+                    >
+                      {cuenta.nombre_banco}
+                    </span>
+                  )}
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-600 text-center">
-                  {cuenta.numero_cuenta}
+                <td className="py-4 text-sm text-gray-600 text-right  border-gray-200 w-[23%]">
+                  {editingCell?.id === cuenta.id &&
+                  editingCell?.field === "numero_cuenta" ? (
+                    <input
+                      type="text"
+                      value={editingValue}
+                      onChange={(e) => setEditingValue(e.target.value)}
+                      onBlur={() => {
+                        if (editingValue !== String(cuenta.numero_cuenta))
+                          handleSaveCell(cuenta.id, "numero_cuenta");
+                        setEditingCell(null);
+                        setEditingValue("");
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter")
+                          handleSaveCell(cuenta.id, "numero_cuenta");
+                        if (e.key === "Escape") setEditingCell(null);
+                      }}
+                      className="w-full text-center border rounded px-2 py-1"
+                      autoFocus
+                    />
+                  ) : (
+                    <span
+                      onClick={() => {
+                        setEditingCell({
+                          id: cuenta.id,
+                          field: "numero_cuenta",
+                        });
+                        setEditingValue(String(cuenta.numero_cuenta));
+                      }}
+                      className="cursor-pointer hover:bg-gray-100 px-2 py-1 inline-block w-full text-center"
+                    >
+                      {cuenta.numero_cuenta}
+                    </span>
+                  )}
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-600 text-center">
-                  {cuenta.tipo_cuenta}
+                {/* Unidad de medida editable */}
+                <td className="px-6 py-4 text-sm text-gray-600 text-center  border-gray-200 w-[23%]">
+                  {editingCell?.id === cuenta.id &&
+                  editingCell?.field === "tipo_cuenta" ? (
+                    <>
+                      <select
+                        value={editingValue}
+                        onChange={(e) => setEditingValue(e.target.value)}
+                        onBlur={() => {
+                          if (editingValue !== cuenta.tipo_cuenta)
+                            handleSaveCell(cuenta.id, "tipo_cuenta");
+                          setEditingCell(null);
+                          setEditingValue("");
+                        }}
+                        autoFocus
+                        className="w-full text-center border rounded px-2 py-1"
+                      >
+                        <option value="">Selecciona...</option>
+                        {tiposDeCuentas.map((cuent) => (
+                          <option key={cuent.id} value={cuent.id}>
+                            {cuent.nombre}
+                          </option>
+                        ))}
+                      </select>
+                    </>
+                  ) : (
+                    <span
+                      onClick={() => {
+                        setEditingCell({
+                          id: cuenta.id,
+                          field: "tipo_cuenta",
+                        });
+                        setEditingValue(cuenta.tipo_cuenta);
+                      }}
+                      className="cursor-pointer hover:bg-gray-100 px-2 py-1 inline-block w-full text-center"
+                    >
+                      {cuenta.tipo_cuenta}
+                    </span>
+                  )}
                 </td>
                 <td className="px-6 py-4 text-sm text-gray-600 text-center">
                   {cuenta.codigo_puc}
                 </td>
-                <td className="px-6 py-4 text-sm space-x-2 text-center">
+                <td className="px-6 py-4 text-sm space-x-2 text-center w-40">
                   <button
                     onClick={() => {
                       setSelectedId(cuenta.id);
