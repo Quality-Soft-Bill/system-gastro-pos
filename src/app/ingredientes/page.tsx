@@ -50,8 +50,6 @@ export default function Ingredientes() {
   const [excelModalVisible, setExcelModalVisible] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState<string>("");
-
-  // Paginación
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10; // 🔹 Cantidad de ingredientes por página
   // Estado para trackear la celda editable
@@ -102,8 +100,6 @@ export default function Ingredientes() {
       );
     });
   }, [ingredientes, search]);
-
-  // 🔹 Ingredientes con paginación aplicada
   const totalPages = Math.ceil(ingredientesFiltrados.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const ingredientesPaginados = ingredientesFiltrados.slice(
@@ -133,6 +129,10 @@ export default function Ingredientes() {
     return subirExcel(file);
   };
 
+  const selectedIngrediente = selectedId
+    ? ingredientes.find((ingr) => ingr.id === selectedId)
+    : undefined;
+
   return (
     <div
       className="p-6 bg-gray-50 min-h-[calc(100vh-4rem)] font-lato"
@@ -151,7 +151,7 @@ export default function Ingredientes() {
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
-              setCurrentPage(1); // resetear página al buscar
+              setCurrentPage(1);
             }}
             className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
           />
@@ -424,7 +424,7 @@ export default function Ingredientes() {
                           setSelectedId(ingr.id);
                           setModalVisible(true);
                         }}
-                        className="px-4 py-2 rounded-full text-sm font-medium border"
+                        className="p-2 rounded-full text-sm font-medium border"
                         style={{
                           backgroundColor: FONDO,
                           color: ORANGE,
@@ -435,7 +435,7 @@ export default function Ingredientes() {
                       </button>
                       <button
                         onClick={() => handleDeleteIngrediente(ingr.id)}
-                        className="px-4 py-2 rounded-xl text-sm font-semibold text-white"
+                        className="p-2 rounded-full text-sm font-semibold text-white"
                         style={{ backgroundColor: ORANGE }}
                       >
                         <Trash2 size={16} />
@@ -481,7 +481,7 @@ export default function Ingredientes() {
                       setSelectedId(ingr.id);
                       setModalVisible(true);
                     }}
-                    className="px-3 py-2 rounded-lg text-sm font-medium border"
+                    className="px-3 py-2 rounded-lg text-sm font-medium border flex items-center gap-1"
                     style={{
                       backgroundColor: FONDO,
                       color: ORANGE,
@@ -493,7 +493,7 @@ export default function Ingredientes() {
 
                   <button
                     onClick={() => handleDeleteIngrediente(ingr.id)}
-                    className="px-3 py-2 rounded-lg text-sm font-medium text-white"
+                    className="px-3 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-1"
                     style={{ backgroundColor: ORANGE }}
                   >
                     <Trash2 size={16} /> Eliminar
@@ -527,16 +527,14 @@ export default function Ingredientes() {
         </div>
       )}
 
-      {/* Modales */}
-      <FormIngredientes
-        isOpen={modalVisible}
-        onClose={handleCloseForm}
-        ingrediente={
-          selectedId
-            ? ingredientes.find((ingr) => ingr.id === selectedId)
-            : undefined
-        }
-      />
+      {modalVisible && (
+        <FormIngredientes
+          isOpen={modalVisible}
+          onClose={handleCloseForm}
+          ingrediente={selectedIngrediente}
+        />
+      )}
+
       <ExcelUploaderModal
         isOpen={excelModalVisible}
         onClose={() => setExcelModalVisible(false)}

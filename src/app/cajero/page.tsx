@@ -33,6 +33,10 @@ import toast from "react-hot-toast";
 import { IItemsPedidos, IPedidos } from "@/types/models";
 import { BiMoney } from "react-icons/bi";
 import FormExtraMoney from "@/features/listaDePedidos/FormIngresosEgresosExtra";
+
+// ** CLAVE DE LOCAL STORAGE PARA LA IMPRESIÓN **
+const LS_KEY_IMPRESION = "pedidosImpresosStatus";
+
 export default function Pedidos() {
   const router = useRouter();
   const confirm = useConfirm();
@@ -60,6 +64,11 @@ export default function Pedidos() {
   const [gastosEIngresosOpen, setGastosEIngresosOpen] =
     useState<boolean>(false);
 
+  // ** 1. NUEVO ESTADO: Almacenar el estado de impresión de cada pedido por ID. **
+  const [pedidosImpresos, setPedidosImpresos] = useState<{
+    [key: string]: boolean;
+  }>({});
+
   const [pedidosGuardados, setPedidosGuardados] = useState<any[]>([]);
   const { user, isAuthenticated, logout } = useAuthStore();
   const formatearPedidos = useCallback(
@@ -72,7 +81,52 @@ export default function Pedidos() {
     []
   );
 
+  // ** FUNCIÓN PARA MANEJAR EL LOCAL STORAGE Y EL ESTADO **
+  const guardarEstadoImpresion = useCallback((id: string, estaImpreso: boolean) => {
+    setPedidosImpresos((prev) => {
+      const nuevoEstado = { ...prev, [id]: estaImpreso };
+      try {
+        localStorage.setItem(LS_KEY_IMPRESION, JSON.stringify(nuevoEstado));
+      } catch (error) {
+        console.error("Error al guardar el estado de impresión:", error);
+      }
+      return nuevoEstado;
+    });
+  }, []);
+
+  // ** FUNCIÓN PARA MARCAR COMO NO IMPRESO (al editar, por ejemplo) **
+  const restablecerImpresion = useCallback((pedidoId: string) => {
+    guardarEstadoImpresion(pedidoId, false);
+  }, [guardarEstadoImpresion]);
+
+
+  // ** FUNCIÓN DE IMPRESIÓN MODIFICADA **
+  const handleImprimirComanda = async (pedidoId: string) => {
+    try {
+      // Llama a tu función del store para imprimir
+      await imprimirComanda(pedidoId);
+
+      // Si la impresión fue exitosa, guarda el estado
+      guardarEstadoImpresion(pedidoId, true);
+    } catch (error) {
+      // Manejar el error de impresión si es necesario
+      console.error("Error al imprimir comanda:", error);
+      toast.error("Error al intentar imprimir la comanda.");
+    }
+  };
+
+
   useEffect(() => {
+    // Cargar estado de impresión desde Local Storage al montar
+    try {
+      const stored = localStorage.getItem(LS_KEY_IMPRESION);
+      if (stored) {
+        setPedidosImpresos(JSON.parse(stored));
+      }
+    } catch (error) {
+      console.error("Error al cargar el estado de impresión:", error);
+    }
+
     traerCajaActiva();
     handleFetch();
   }, [formatearPedidos]);
@@ -85,6 +139,8 @@ export default function Pedidos() {
         socket.on("pedidoCreated", ({ pedidoId }) => {
           console.warn("[WS] Nuevo pedido recibido:", pedidoId);
           usePedidosStore.getState().traerPedidos();
+          // NUEVO: Por defecto, un nuevo pedido no está impreso
+          guardarEstadoImpresion(pedidoId, false); 
         });
         socket.on("pedidos_actualizados", (nuevosPedidos: IPedidos[]) => {
           const pedidosFormateados = formatearPedidos(nuevosPedidos);
@@ -95,7 +151,7 @@ export default function Pedidos() {
       }
     }
     init();
-  }, [user]);
+  }, [user, guardarEstadoImpresion]); // Agregamos guardarEstadoImpresion
 
   useEffect(() => {
     const checkPedidosEnProceso = async () => {
@@ -116,7 +172,7 @@ export default function Pedidos() {
       }
     };
     checkPedidosEnProceso();
-  }, [traerPedidos, traerPedidos, pedidosPendientes, router, confirm]);
+  }, [traerPedidos, pedidosPendientes, router, confirm]);
 
   const handleEliminarPedidoPendiente = async (pedidoId: string) => {
     const confirmado = await confirm({
@@ -167,6 +223,8 @@ export default function Pedidos() {
         .cambiarEstadoPedido(idCancelar, "CANCELADO");
       setCancelarOpen(false);
       setIdCancelar("");
+      // Opcional: Si cancelas, también puedes limpiar el estado de impresión
+      // restablecerImpresion(idCancelar);
     } catch (error) {
       console.error("Error al cancelar el pedido:", error);
       toast.error("No se pudo cancelar el pedido. Inténtalo de nuevo.");
@@ -393,219 +451,258 @@ export default function Pedidos() {
                   gap: 24,
                 }}
               >
-                {pedidosFiltrados.map((pedido: IPedidos) => (
-                  <div
-                    key={pedido.id}
-                    style={{
-                      backgroundColor: FONDO_COMPONENTES,
-                      border: `2px solid ${
-                        pedido.estado === "FINALIZADO" ? ORANGE : "#D1D5DB"
-                      }`,
-                      boxShadow: "0 10px 40px rgba(0, 0, 0, 0.1)",
-                      borderRadius: 24,
-                      padding: 24,
-                      display: "flex",
-                      flexDirection: "column",
-                      justifyContent: "space-between",
-                      maxHeight: 300, // máximo alto
-                      minHeight: 300,
-                      overflowY: "auto", // permite scroll vertical si el contenido es mayor
-                      maxWidth: 350,
+                {pedidosFiltrados.map((pedido: IPedidos) => {
+                  // ** LÓGICA PARA EL MENSAJE DE IMPRESIÓN **
+                  const estaImpreso = pedidosImpresos[pedido.id] === true;
+                  const mensajeImpresion = estaImpreso
+                    ? "Orden impresa"
+                    : "Orden por imprimir";
+                  const colorMensaje = estaImpreso ? "#10B981" : "#F59E0B"; // Verde o Ámbar
 
-                      width: "100%",
-                      color: "#000000",
-                      position: "relative",
-                    }}
-                  >
-                    {loadingComanda && <Spinner />}
-
-                    <button
-                      onClick={() => imprimirComanda(pedido.id)}
+                  return (
+                    <div
+                      key={pedido.id}
                       style={{
-                        position: "absolute",
-                        top: 24,
-                        right: 24,
-                        background: "transparent",
-                        border: "none",
-                        cursor: "pointer",
-                        padding: 0,
-                        color: "#6B7280",
-                        transition: "color 0.2s",
+                        backgroundColor: FONDO_COMPONENTES,
+                        border: `2px solid ${
+                          pedido.estado === "FINALIZADO" ? ORANGE : "#D1D5DB"
+                        }`,
+                        boxShadow: "0 10px 40px rgba(0, 0, 0, 0.1)",
+                        borderRadius: 24,
+                        padding: 24,
+                        display: "flex",
+                        flexDirection: "column",
+                        justifyContent: "space-between",
+                        maxHeight: 300, // máximo alto
+                        minHeight: 300,
+                        overflowY: "auto", // permite scroll vertical si el contenido es mayor
+                        maxWidth: 350,
+
+                        width: "100%",
+                        color: "#000000",
+                        position: "relative",
                       }}
-                      onMouseOver={(e) =>
-                        (e.currentTarget.style.color = ORANGE)
-                      }
-                      onMouseOut={(e) =>
-                        (e.currentTarget.style.color = "#6B7280")
-                      }
-                      aria-label="Imprimir comanda"
                     >
-                      <svg
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="24"
-                        height="24"
-                        viewBox="0 0 24 24"
-                        fill="currentColor"
-                      >
-                        <path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z" />
-                      </svg>
-                    </button>
-                    <div>
-                      <h3
+                      {loadingComanda && <Spinner />}
+
+                      {/* ** NUEVA ESTRUCTURA PARA EL ÍCONO Y EL MENSAJE ** */}
+                      <div
                         style={{
-                          fontSize: 20,
-                          fontWeight: 600,
-                          color: "#333",
-                          marginBottom: 12,
+                          display: "flex",
+                          alignItems: "center",
+                          position: "absolute",
+                          top: 24,
+                          right: 24,
+                          gap: 8, // Espacio entre el mensaje y el ícono
                         }}
                       >
-                        {pedido.tipo_pedido === "MESA"
-                          ? `${pedido.mesa_numero}`
-                          : pedido.tipo_pedido === "PARA_LLEVAR"
-                          ? "Para llevar"
-                          : "Domicilio"}
-                      </h3>
-                      {pedido.notas && (
-                        <p
+                        {/* Mensaje de estado de impresión */}
+                        <span
                           style={{
-                            marginBottom: 12,
-                            fontSize: 14,
-                            color: "#374151",
+                            fontSize: 12,
+                            fontWeight: 600,
+                            color: colorMensaje,
+                            whiteSpace: "nowrap",
+                            textTransform: "uppercase"
                           }}
                         >
-                          <strong>Notas:</strong> {pedido.notas}
-                        </p>
-                      )}
-                      {pedido.tipo_pedido === "DOMICILIO" && (
-                        <div
+                          {mensajeImpresion}
+                        </span>
+
+                        {/* Botón de la impresora */}
+                        <button
+                          onClick={() => handleImprimirComanda(pedido.id)}
                           style={{
+                            background: "transparent",
+                            border: "none",
+                            cursor: "pointer",
+                            padding: 0,
+                            color: estaImpreso ? "#10B981" : "#6B7280", // Ícono verde si está impreso
+                            transition: "color 0.2s",
+                          }}
+                          onMouseOver={(e) =>
+                            (e.currentTarget.style.color = ORANGE)
+                          }
+                          onMouseOut={(e) =>
+                            (e.currentTarget.style.color = estaImpreso ? "#10B981" : "#6B7280")
+                          }
+                          aria-label="Imprimir comanda"
+                          data-tooltip-id="tooltip"
+                          data-tooltip-content={mensajeImpresion}
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            width="24"
+                            height="24"
+                            viewBox="0 0 24 24"
+                            fill="currentColor"
+                          >
+                            <path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z" />
+                          </svg>
+                        </button>
+                      </div>
+
+                      <div>
+                        <h3
+                          style={{
+                            fontSize: 20,
+                            fontWeight: 600,
+                            color: "#333",
                             marginBottom: 12,
-                            fontSize: 14,
-                            color: "#374151",
                           }}
                         >
-                          <p>
-                            <strong>Nombre:</strong> {pedido.cliente_nombre}
-                          </p>
-                          <p>
-                            <strong>Celular:</strong> {pedido.cliente_telefono}
-                          </p>
-                          <p>
-                            <strong>Dirección:</strong>{" "}
-                            {pedido.cliente_direccion}
-                          </p>
-                          <p>
+                          {pedido.tipo_pedido === "MESA"
+                            ? `${pedido.mesa_numero}`
+                            : pedido.tipo_pedido === "PARA_LLEVAR"
+                            ? "Para llevar"
+                            : "Domicilio"}
+                        </h3>
+                        {pedido.notas && (
+                          <p
+                            style={{
+                              marginBottom: 12,
+                              fontSize: 14,
+                              color: "#374151",
+                            }}
+                          >
                             <strong>Notas:</strong> {pedido.notas}
                           </p>
-                        </div>
-                      )}
-                      <div>
-                        {pedido.pedidoItems.map((item: IItemsPedidos, indx) => {
-                          return (
-                            <div
-                              key={indx}
-                              style={{
-                                display: "flex",
-                                justifyContent: "space-between",
-                                fontSize: 14,
-                                borderBottom: "1px solid #E5E7EB",
-                                paddingBottom: 6,
-                                marginBottom: 6,
-                                flexWrap: "wrap",
-                              }}
-                            >
+                        )}
+                        {pedido.tipo_pedido === "DOMICILIO" && (
+                          <div
+                            style={{
+                              marginBottom: 12,
+                              fontSize: 14,
+                              color: "#374151",
+                            }}
+                          >
+                            <p>
+                              <strong>Nombre:</strong> {pedido.cliente_nombre}
+                            </p>
+                            <p>
+                              <strong>Celular:</strong> {pedido.cliente_telefono}
+                            </p>
+                            <p>
+                              <strong>Dirección:</strong>{" "}
+                              {pedido.cliente_direccion}
+                            </p>
+                            <p>
+                              <strong>Notas:</strong> {pedido.notas}
+                            </p>
+                          </div>
+                        )}
+                        <div>
+                          {pedido.pedidoItems.map((item: IItemsPedidos, indx) => {
+                            return (
                               <div
+                                key={indx}
                                 style={{
                                   display: "flex",
                                   justifyContent: "space-between",
-                                  width: "100%",
+                                  fontSize: 14,
+                                  borderBottom: "1px solid #E5E7EB",
+                                  paddingBottom: 6,
+                                  marginBottom: 6,
+                                  flexWrap: "wrap",
                                 }}
                               >
-                                <span>{item.nombre}</span>
-                                <span style={{ fontWeight: 600 }}>
-                                  x{item.cantidad}
-                                </span>
-                              </div>
-                              {item.tipo === "configurable" &&
-                                item.opcionesSeleccionadas && (
-                                  <div
-                                    style={{
-                                      fontSize: 12,
-                                      color: "#000000",
-                                      marginLeft: 16,
-                                      width: "100%",
-                                    }}
-                                  >
-                                    {item.opcionesSeleccionadas.map(
-                                      (opcion: any, opIndex: number) => (
-                                        <p
-                                          key={opIndex}
-                                          style={{ margin: "2px 0" }}
-                                        >
-                                          - {opcion.nombreOpcion}:{" "}
-                                          {opcion.valor}
-                                        </p>
-                                      )
-                                    )}
-                                  </div>
-                                )}
-                              {item.notas && (
-                                <em
+                                <div
                                   style={{
-                                    fontSize: 12,
-                                    color: "#000000",
-                                    fontStyle: "italic",
-                                    marginTop: 2,
+                                    display: "flex",
+                                    justifyContent: "space-between",
                                     width: "100%",
                                   }}
                                 >
-                                  Nota: {item.notas}
-                                </em>
-                              )}
-                            </div>
-                          );
-                        })}
+                                  <span>{item.nombre}</span>
+                                  <span style={{ fontWeight: 600 }}>
+                                    x{item.cantidad}
+                                  </span>
+                                </div>
+                                {item.tipo === "configurable" &&
+                                  item.opcionesSeleccionadas && (
+                                    <div
+                                      style={{
+                                        fontSize: 12,
+                                        color: "#000000",
+                                        marginLeft: 16,
+                                        width: "100%",
+                                      }}
+                                    >
+                                      {item.opcionesSeleccionadas.map(
+                                        (opcion: any, opIndex: number) => (
+                                          <p
+                                            key={opIndex}
+                                            style={{ margin: "2px 0" }}
+                                          >
+                                            - {opcion.nombreOpcion}:{" "}
+                                            {opcion.valor}
+                                          </p>
+                                        )
+                                      )}
+                                    </div>
+                                  )}
+                                {item.notas && (
+                                  <em
+                                    style={{
+                                      fontSize: 12,
+                                      color: "#000000",
+                                      fontStyle: "italic",
+                                      marginTop: 2,
+                                      width: "100%",
+                                    }}
+                                  >
+                                    Nota: {item.notas}
+                                  </em>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 12,
+                        }}
+                      >
+                        <BotonRestaurante
+                          label="Cancelar"
+                          onClick={() => {
+                            setCancelarOpen(true);
+                            setIdCancelar(pedido.id);
+                          }}
+                        />
+                        <BotonRestaurante
+                          label="Editar"
+                          onClick={() => {
+                            // ** IMPORTANTE: Restablecer estado de impresión al editar **
+                            restablecerImpresion(pedido.id);
+                            router.push("/cajero/editar/" + pedido.id);
+                          }}
+                        />
+
+                        <BotonRestaurante
+                          label="Pagar"
+                          onClick={() => {
+                            if (cajaActiva) {
+                              router.push(
+                                "/cajero/pagar?pedidoId=" + pedido.id
+                              );
+                            } else {
+                              toast.error(
+                                "Debes abrir la caja antes de pagar un pedido."
+                              );
+                              setOpenCaja(true);
+                            }
+                          }}
+                        />
                       </div>
                     </div>
-
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "center",
-                        gap: 12,
-                      }}
-                    >
-                      <BotonRestaurante
-                        label="Cancelar"
-                        onClick={() => {
-                          setCancelarOpen(true);
-                          setIdCancelar(pedido.id);
-                        }}
-                      />
-                      <BotonRestaurante
-                        label="Editar"
-                        onClick={() => {
-                          router.push("/cajero/editar/" + pedido.id);
-                        }}
-                      />
-
-                      <BotonRestaurante
-                        label="Pagar"
-                        onClick={() => {
-                          if (cajaActiva) {
-                            router.push("/cajero/pagar?pedidoId=" + pedido.id);
-                          } else {
-                            toast.error(
-                              "Debes abrir la caja antes de pagar un pedido."
-                            );
-                            setOpenCaja(true);
-                          }
-                        }}
-                      />
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           );
