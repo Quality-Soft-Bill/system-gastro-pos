@@ -60,7 +60,6 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
   const { fetchUnidadesDeMedida, unidadesDeMedida } = useDatosExtraStore();
   const { actualizarIngrediente, crearIngrediente, loading } =
     useIngredientesStore();
-  // Estado inicial, usa datos existentes o defaults
   const [formData, setFormData] = useState<IIngredientesFormData>({
     id: "",
     nombre: "",
@@ -132,10 +131,10 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
     const newErrors: Errors = {
       unidad_medida: formData.unidad_medida === "",
       nombre: formData.nombre.trim() === "",
-      stock_actual: Number(formData.stock_actual) <= 0,
+      stock_actual: isNaN(Number(formData.stock_actual)) || Number(formData.stock_actual) < 0, 
       stock_minimo: Number(formData.stock_minimo) <= 0,
       costo_unitario: Number(formData.costo_unitario) <= 0,
-      observaciones: formData.observaciones.trim() === "",
+      observaciones: false,
       volumen_por_unidad:
         formData.unidad_medida === "unidad"
           ? Number(formData.volumen_por_unidad) <= 0
@@ -147,8 +146,6 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
       toast.error("Por favor completa todos los campos requeridos.");
       return;
     }
-
-    // 🔹 Construcción manual del JSON
     const dataToSend: any = {
       id: formData.id,
       nombre: formData.nombre.trim(),
@@ -158,8 +155,6 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
       costo_unitario: Number(formData.costo_unitario),
       observaciones: formData.observaciones.trim(),
     };
-
-    // Agregar volumen_por_unidad solo si la unidad es "unidad"
     if (formData.unidad_medida === "unidades") {
       dataToSend.volumen_por_unidad = Number(formData.volumen_por_unidad);
     }

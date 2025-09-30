@@ -23,6 +23,7 @@ import {
   ArrowRight,
   ChefHat,
   HomeIcon,
+  ShoppingBag,
 } from "lucide-react";
 import { TbCashRegister } from "react-icons/tb";
 import { AnimatePresence, motion } from "framer-motion";
@@ -143,6 +144,12 @@ export default function Sidebar() {
         label: "Ingredientes",
         href: "/ingredientes",
         icon: Apple,
+        group: "Menu",
+      },
+      {
+        label: "Compras",
+        href: "/compras",
+        icon: ShoppingBag,
         group: "Menu",
       },
       {

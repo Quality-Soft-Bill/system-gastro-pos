@@ -187,7 +187,7 @@ const SelectConSearchTabla: React.FC<SelectConSearchTablaProps> = ({
         <div
           style={{
             position: "absolute",
-            zIndex: 10,
+            zIndex: 999,
             width: "100%",
             background: "#fff",
             border: `1px solid ${ORANGE}`,
@@ -231,8 +231,9 @@ const SelectConSearchTabla: React.FC<SelectConSearchTablaProps> = ({
         </div>
       )}
 
+
       {searchBarIsOpen && filteredOptions.length === 0 && (
-        <div className="absolute z-10 w-full bg-white border rounded-md shadow-md p-2 text-gray-500 text-sm">
+        <div className="absolute **z-[999]** w-full bg-white border rounded-md shadow-md p-2 text-gray-500 text-sm">
           No se encontraron resultados
         </div>
       )}

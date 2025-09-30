@@ -35,8 +35,6 @@ const ComprasPage = () => {
     }, [traerCompras, traerProveedores, traerIngredientes]);
 
     const handleCloseModal = () => setIsModalOpen(false);
-
-    // Formatear las compras para la visualización
     const comprasFormateadas = useMemo(() => {
         if (!compras) return [];
         return compras.map((compra: Compra) => ({
@@ -51,7 +49,6 @@ const ComprasPage = () => {
             className="p-6 md:p-8 bg-gray-50 min-h-[calc(100vh-4rem)] font-lato"
             style={{ backgroundColor: FONDO }}
         >
-            {/* Header de la página con título y botón de acción */}
             <div className="flex flex-col md:flex-row md:items-center md:justify-between py-4 mb-8 gap-4">
                 <h1 className="text-2xl md:text-3xl font-semibold text-gray-900 text-center md:text-left">
                     Gestión de Compras
@@ -67,7 +64,6 @@ const ComprasPage = () => {
                 <Spinner />
             ) : (
                 <>
-                    {/* Contenido principal: Tabla (escritorio) o tarjetas (móvil) */}
                     {(compras?.length ?? 0) === 0 ? (
                         <div className="flex flex-col items-center justify-center py-10 text-gray-500">
                             <Table size={60} className="mb-4" />
@@ -80,7 +76,6 @@ const ComprasPage = () => {
                         </div>
                     ) : (
                         <div className="mb-8">
-                            {/* TABLA (escritorio) */}
                             <div
                                 className="hidden md:block overflow-x-auto rounded-lg shadow-md border border-gray-100"
                                 style={{ backgroundColor: FONDO_COMPONENTES }}
@@ -110,8 +105,6 @@ const ComprasPage = () => {
                                     </tbody>
                                 </table>
                             </div>
-                            
-                            {/* CARDS (móvil) */}
                             <div className="grid grid-cols-1 gap-4 md:hidden">
                                 {comprasFormateadas.map((compra) => (
                                     <div
