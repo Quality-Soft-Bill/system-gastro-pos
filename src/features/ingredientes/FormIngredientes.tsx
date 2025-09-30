@@ -164,18 +164,17 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
       dataToSend.volumen_por_unidad = Number(formData.volumen_por_unidad);
     }
 
-    console.log(dataToSend);
+    // console.log(dataToSend);
 
-    let respuesta = false;
+    let respuesta = null;
     if (ingrediente) {
       respuesta = await actualizarIngrediente(dataToSend);
     } else {
       respuesta = await crearIngrediente(dataToSend);
     }
 
-    if (respuesta) {
-      handleCancel();
-    }
+    if (respuesta === false) return;
+    handleCancel();
   };
 
   const handleCancel = () => {
