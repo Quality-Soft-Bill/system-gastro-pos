@@ -143,8 +143,9 @@ const FormularioFactura = ({ onClose }: { onClose: () => void }) => {
       </h2>
 
       {/* Tabla con estilo de hoja de cálculo */}
-      <div className="overflow-x-auto rounded-lg border shadow-sm w-full">
-        <table className="min-w-full divide-y divide-gray-200 border border-gray-200">
+      <div className="rounded-lg border shadow-sm w-full"> {/* <-- QUITAMOS 'overflow-x-auto' */}
+        <div className="overflow-x-auto"> {/* <-- NUEVO DIV para el scroll horizontal */}
+          <table className="min-w-full divide-y divide-gray-200 border border-gray-200">
           <thead className="bg-gray-50">
             <tr>
               <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700 w-2/5">Ingrediente</th>
@@ -244,6 +245,8 @@ const FormularioFactura = ({ onClose }: { onClose: () => void }) => {
           </tbody>
         </table>
       </div>
+      </div>
+
 
       {/* Total de la factura */}
       <div className="mt-4 flex justify-end">

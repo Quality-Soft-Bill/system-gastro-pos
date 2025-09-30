@@ -30,7 +30,7 @@ interface ModalProps {
             <XCircle size={24} />
           </button>
         </div>
-        <div className="overflow-y-auto max-h-[70vh] pr-4 -mr-4"> 
+<div className="max-h-[70vh]"> 
           {children}
         </div>
 
