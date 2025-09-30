@@ -350,6 +350,17 @@ const FormProducto: React.FC<ModalFormProps> = ({
       return;
     }
 
+    if (tipoProducto === "SIMPLE") {
+      const ids = formDataSimple.receta.map((r) => r.ingrediente_id);
+      const tieneDuplicados = ids.some(
+        (id, idx) => ids.indexOf(id) !== idx && id !== ""
+      );
+      if (tieneDuplicados) {
+        toast.error("No puedes agregar ingredientes duplicados en la receta.");
+        return;
+      }
+    }
+
     let imagen_url_subida: string | undefined;
     const imagenAsubir =
       tipoProducto === "SIMPLE"
