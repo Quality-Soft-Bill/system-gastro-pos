@@ -32,18 +32,10 @@ export type IFormMedioDePago = {
 export type IImpresora = {
   id: string;
   nombre: string;
-  ip_address: string;
-  puerto: number;
+  descripcion: string;
   tipo_impresion: string;
   activa: boolean;
   establecimiento_id?: string;
-};
-
-type ImpresoraFormErrors = {
-  nombre?: boolean;
-  ip_address?: boolean;
-  puerto?: boolean;
-  tipo_impresion?: boolean;
 };
 
 type FormState = {
@@ -57,11 +49,17 @@ type FormState = {
 
 type ImpresoraFormState = {
   nombre: string;
-  ip_address: string;
-  puerto: string;
+  descripcion: string;
   tipo_impresion: string;
   activa: boolean;
 };
+
+type ImpresoraFormErrors = {
+  nombre?: boolean;
+  descripcion?: boolean;
+  tipo_impresion?: boolean;
+};
+
 
 type FormErrors = {
   minutos?: boolean;
@@ -74,7 +72,7 @@ const BotonRestaurante = ({
   onClick,
   variant = "primary",
 }: {
-  label: string;
+  label: React.ReactNode;
   onClick: () => void;
   variant?: "primary" | "secondary" | "danger";
 }) => {
@@ -124,6 +122,8 @@ export default function Configuracion() {
     traerImpresoras,
     crearImpresora,
     impresoras,
+    traerImpresorasDisponibles,
+    impresorasDisponibles,
     eliminarImpresora,
     actualizarImpresora,
     loading,
@@ -145,8 +145,7 @@ export default function Configuracion() {
 
   const [impresoraForm, setImpresoraForm] = useState<ImpresoraFormState>({
     nombre: "",
-    ip_address: "",
-    puerto: "",
+    descripcion: "",
     tipo_impresion: "",
     activa: true,
   });
@@ -161,6 +160,7 @@ export default function Configuracion() {
   useEffect(() => {
     traerMediosDePago();
     traerImpresoras();
+    traerImpresorasDisponibles(PLUGIN_IP, PLUGIN_PUERTO); 
   }, []);
   useEffect(() => {
     if (user?.establecimiento_id) {
@@ -202,11 +202,13 @@ export default function Configuracion() {
     return Object.keys(newErrors).length === 0;
   };
 
+const PLUGIN_IP = '127.0.0.1'; 
+const PLUGIN_PUERTO = 8000;
+
   const toggleImpresoraActiva = (impresora: IImpresora, newState: boolean) => {
     const paraEditar = {
       nombre: impresora.nombre,
-      ip_address: impresora.ip_address,
-      puerto: impresora.puerto,
+      descripcion: (impresora as any).descripcion || "N/A",
       tipo_impresion: impresora.tipo_impresion,
       activa: newState,
       establecimiento_id: user?.establecimiento_id,
@@ -214,6 +216,7 @@ export default function Configuracion() {
 
     actualizarImpresora(paraEditar, impresora.id);
   };
+
 
   const handleSubmit = async () => {
     if (validateForm()) {
@@ -256,8 +259,7 @@ export default function Configuracion() {
   const cancelarEdicion = () => {
     setImpresoraForm({
       nombre: "",
-      ip_address: "",
-      puerto: "",
+      descripcion: "",
       tipo_impresion: "",
       activa: true,
     });
@@ -272,25 +274,25 @@ export default function Configuracion() {
     eliminarMedioDePago(id);
   };
 
+
   const validateImpresoraForm = () => {
     const newErrors: ImpresoraFormErrors = {};
 
     if (!impresoraForm.nombre.trim()) newErrors.nombre = true;
-    if (!impresoraForm.ip_address.trim()) newErrors.ip_address = true;
-    if (!impresoraForm.puerto || Number(impresoraForm.puerto) <= 0)
-      newErrors.puerto = true;
+    if (!impresoraForm.descripcion.trim()) newErrors.descripcion = true;
     if (!impresoraForm.tipo_impresion) newErrors.tipo_impresion = true;
-
-    // Validar formato IP
-    const ipRegex =
-      /^(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)$/;
-    if (impresoraForm.ip_address && !ipRegex.test(impresoraForm.ip_address)) {
-      newErrors.ip_address = true;
-    }
-
     setImpresoraErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
+
+
+
+
+
+
+
+
+
 
   const handleEliminarImpresora = async (id: string) => {
     const confirmado = await confirm({
@@ -311,28 +313,25 @@ export default function Configuracion() {
     setImpresoraErrors((prev) => ({ ...prev, [field]: false }));
   };
 
+  // ...
   const editarImpresora = (impresora: IImpresora) => {
     setImpresoraForm({
       nombre: impresora.nombre,
-      ip_address: impresora.ip_address,
-      puerto: String(impresora.puerto),
+      descripcion: (impresora as any).descripcion,
       tipo_impresion: impresora.tipo_impresion,
       activa: impresora.activa,
     });
-    setEditandoImpresora(impresora.id); // ← Aquí está la clave
+    setEditandoImpresora(impresora.id);
   };
-
   const agregarOEditarImpresora = () => {
     if (!validateImpresoraForm()) {
       console.error("Hay errores en el formulario de impresora");
       return;
     }
-
     const nuevaImpresora: IImpresora = {
       id: editandoImpresora || "",
       nombre: impresoraForm.nombre.trim(),
-      ip_address: impresoraForm.ip_address.trim(),
-      puerto: Number(impresoraForm.puerto),
+      descripcion: impresoraForm.descripcion.trim(),
       tipo_impresion: impresoraForm.tipo_impresion,
       activa: impresoraForm.activa,
       establecimiento_id: user?.establecimiento_id,
@@ -359,9 +358,7 @@ export default function Configuracion() {
           Configuración
         </h1>
       </header>
-
       <div className="w-full space-y-6">
-        {/* Sección de configuración de pedidos */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="bg-white p-6 rounded-xl shadow-sm">
             <div className="flex gap-4 align-center">
@@ -415,8 +412,6 @@ export default function Configuracion() {
               />
             </div>
           </div>
-
-          {/* Sección de medios de pago */}
           <div className="bg-white p-6 rounded-xl shadow-sm max-h-[45vh] overflow-y-auto">
             <div className="flex gap-4 align-center">
               <CircleDollarSign className="text-orange-500" />
@@ -464,91 +459,130 @@ export default function Configuracion() {
             </ul>
           </div>
         </div>
-        {/* Sección de configuración de impresoras */}
         <div className="bg-white p-6 rounded-xl shadow-sm">
           <h2 className="text-xl font-semibold mb-6 flex items-center gap-2  text-gray-700">
             <Printer className="text-orange-500" size={24} />
             Configuración de Impresoras
           </h2>
-
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6  text-gray-500">
-            {/* Formulario de impresora */}
-            <div className="border border-gray-200 rounded-lg p-4">
-              <h3 className="text-lg font-medium mb-4">
-                {editandoImpresora
-                  ? "Editar Impresora"
-                  : "Agregar Nueva Impresora"}
-              </h3>
+<div className="border border-gray-200 rounded-lg p-4">
+    <h3 className="text-lg font-medium mb-4">
+        {editandoImpresora
+            ? "Editar Impresora"
+            : "Agregar Nueva Impresora"}
+    </h3>
+    <div className="mb-4">
+        <BotonRestaurante 
+            label={loading ? <Spinner /> : "Buscar Impresoras Disponibles"}
+            onClick={() => traerImpresorasDisponibles(PLUGIN_IP, PLUGIN_PUERTO)} 
+            variant="secondary"
+        />
+        <p className="text-xs text-gray-500 mt-1">
+            (Conexión al plugin: ${PLUGIN_IP}:${PLUGIN_PUERTO} configurado en el backend)
+        </p>
+    </div>
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <InputFieldDos
+            label="Nombre Amigable (Descripción)"
+            value={impresoraForm.descripcion}
+            onChange={(e) =>
+                onImpresoraFormUpdate("descripcion", e.target.value)
+            }
+            error={impresoraErrors.descripcion}
+            placeholder="Ej: Tiquete de Caja Principal"
+        />
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <InputFieldDos
-                  label="Nombre"
-                  value={impresoraForm.nombre}
-                  onChange={(e) =>
-                    onImpresoraFormUpdate("nombre", e.target.value)
-                  }
-                  error={impresoraErrors.nombre}
-                  placeholder="Ej: Impresora Cocina 1"
-                />
-
-                <InputFieldDos
-                  label="Dirección IP"
-                  value={impresoraForm.ip_address}
-                  onChange={(e) =>
-                    onImpresoraFormUpdate("ip_address", e.target.value)
-                  }
-                  error={impresoraErrors.ip_address}
-                  placeholder="192.168.1.100"
-                />
-
-                <InputFieldDos
-                  label="Puerto"
-                  type="number"
-                  value={impresoraForm.puerto}
-                  onChange={(e) =>
-                    onImpresoraFormUpdate("puerto", e.target.value)
-                  }
-                  error={impresoraErrors.puerto}
-                  placeholder="9100"
-                />
-
-                <InputFieldDos
-                  label="Tipo de Impresión"
-                  type="select"
-                  value={impresoraForm.tipo_impresion}
-                  onChange={(e) =>
-                    onImpresoraFormUpdate("tipo_impresion", e.target.value)
-                  }
-                  error={impresoraErrors.tipo_impresion}
-                />
-              </div>
-
-              <div className="flex items-center gap-2 mt-4 mb-4">
-                <Checkbox
-                  label="Impresora activa"
-                  onChange={(e) => onImpresoraFormUpdate("activa", e)}
-                  checked={impresoraForm.activa}
-                />
-              </div>
-
-              <div className="flex gap-2">
-                <BotonRestaurante
-                  label={
-                    editandoImpresora ? "Guardar Cambios" : "Agregar Impresora"
-                  }
-                  onClick={agregarOEditarImpresora}
-                />
-                {editandoImpresora && (
-                  <BotonRestaurante
-                    label="Cancelar"
-                    onClick={cancelarEdicion}
-                    variant="secondary"
-                  />
-                )}
-              </div>
+        {/* Campo Nombre/Driver (Selección del Driver) */}
+        <div className="flex flex-col mb-4">
+            <label className="text-sm font-medium text-gray-700 mb-1" htmlFor="impresora-nombre">
+                Driver (Nombre Técnico)
+            </label>
+            <div className="relative">
+                <select
+                    id="impresora-nombre"
+                    value={impresoraForm.nombre}
+                    onChange={(e) => onImpresoraFormUpdate("nombre", e.target.value)}
+                    disabled={impresorasDisponibles.length === 0}
+                    className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none transition-all ${
+                        impresoraErrors.nombre 
+                            ? "border-red-500 ring-red-200 ring-2" 
+                            : "border-gray-300 focus:ring-2 focus:ring-orange-500"
+                    } ${impresoraForm.nombre === "" ? 'text-gray-400' : 'text-gray-700'}`}
+                >
+                    <option value="" disabled>
+                        {loading 
+                            ? "Cargando..." 
+                            : impresorasDisponibles.length === 0 
+                                ? "Presione 'Buscar Impresoras' primero"
+                                : "Seleccione un driver..."
+                        }
+                    </option>
+                    {impresorasDisponibles.map((disp) => (
+                        <option key={disp.nombre} value={disp.nombre} className="text-gray-900">
+                            {disp.nombre}
+                        </option>
+                    ))}
+                </select>
             </div>
+            {impresoraErrors.nombre && (
+                <p className="text-xs text-red-500 mt-1">
+                    Debe seleccionar un driver.
+                </p>
+            )}
+        </div>
+        
+        {/* Los InputFieldDos de IP y Puerto DEBEN ELIMINARSE 
+            (el código de abajo asume que ya los eliminaste y que solo quedó el de tipo_impresion)
+        */}
 
-            {/* Lista de impresoras */}
+        {/* Campo Tipo de Impresión (Selección del Rol) */}
+        <div className="flex flex-col mb-4">
+            <label className="text-sm font-medium text-gray-700 mb-1" htmlFor="tipo-impresion">
+                Tipo de Impresión (Rol)
+            </label>
+            <select
+                id="tipo-impresion"
+                value={impresoraForm.tipo_impresion}
+                onChange={(e) => onImpresoraFormUpdate("tipo_impresion", e.target.value)}
+                className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
+                    impresoraErrors.tipo_impresion 
+                        ? "border-red-500 ring-red-200" 
+                        : "border-gray-300 focus:ring-orange-500"
+                } ${impresoraForm.tipo_impresion === "" ? 'text-gray-400' : 'text-gray-700'}`}
+            >
+                <option value="" disabled>Seleccione el rol...</option>
+                <option value="COCINA">COCINA (Comandas)</option>
+                <option value="CAJA">CAJA (Tiquetes/Facturas)</option>
+            </select>
+            {impresoraErrors.tipo_impresion && (
+                <p className="text-xs text-red-500 mt-1">
+                    Debe seleccionar el tipo de impresión.
+                </p>
+            )}
+        </div>
+        
+    </div>
+ 
+           <div className="flex gap-4 mt-6 pt-4 border-t border-gray-100">
+                        <BotonRestaurante 
+                            label={editandoImpresora ? "Guardar Cambios" : "Agregar Impresora"}
+                            onClick={agregarOEditarImpresora} 
+                        />
+                        {editandoImpresora && (
+                            <BotonRestaurante 
+                                label="Cancelar Edición"
+                                onClick={cancelarEdicion}
+                                variant="secondary"
+                            />
+                        )}
+                    </div>
+
+
+
+
+
+
+            </div>
             <div>
               <h3 className="text-lg font-medium mb-4">
                 Impresoras Configuradas
@@ -567,40 +601,34 @@ export default function Configuracion() {
                         key={impresora.id}
                         className={`
                           relative p-4 rounded-lg transition-all duration-200
-                          ${
-                            impresora.activa
-                              ? "border-2 border-green-200 bg-green-50"
-                              : "border-2 border-gray-200 bg-gray-50"
+                          ${impresora.activa
+                            ? "border-2 border-green-200 bg-green-50"
+                            : "border-2 border-gray-200 bg-gray-50"
                           }
-                          ${
-                            isEditing
-                              ? "border-blue-400 bg-blue-50 shadow-lg "
-                              : "hover:shadow-md"
+                          ${isEditing
+                            ? "border-blue-400 bg-blue-50 shadow-lg "
+                            : "hover:shadow-md"
                           }
                         `}
-                      >
-                        {/* Indicador de edición */}
-                        {isEditing && (
-                          <div className="absolute -top-2 -right-2 bg-blue-500 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg flex items-center gap-1 animate-pulse">
-                            <Pencil size={12} />
-                            Editando
-                          </div>
-                        )}
+                      >                        {isEditing && (
+                        <div className="absolute -top-2 -right-2 bg-blue-500 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-lg flex items-center gap-1 animate-pulse">
+                          <Pencil size={12} />
+                          Editando
+                        </div>
+                      )}
 
                         <div className="flex justify-between items-start mb-2">
                           <div className="flex-1">
                             <h4
-                              className={`font-semibold flex items-center gap-2 ${
-                                isEditing ? "text-blue-800" : "text-gray-800"
-                              }`}
+                              className={`font-semibold flex items-center gap-2 ${isEditing ? "text-blue-800" : "text-gray-800"
+                                }`}
                             >
                               {impresora.nombre}
                               <span
-                                className={`px-2 py-1 text-xs font-medium rounded-full ${
-                                  impresora.activa
+                                className={`px-2 py-1 text-xs font-medium rounded-full ${impresora.activa
                                     ? "bg-green-100 text-green-800"
                                     : "bg-red-100 text-red-800"
-                                }`}
+                                  }`}
                               >
                                 {impresora.activa ? "Activa" : "Inactiva"}
                               </span>
@@ -608,20 +636,14 @@ export default function Configuracion() {
                             <div
                               className={`text-sm mt-1 space-y-1 text-gray-600`}
                             >
-                              <p>
-                                <strong>IP:</strong> {impresora.ip_address}
-                              </p>
-                              <p>
-                                <strong>Puerto:</strong> {impresora.puerto}
-                              </p>
+                  
                               <p>
                                 <strong>Tipo:</strong>
                                 <span
-                                  className={`ml-1 px-2 py-0.5 text-xs rounded-full font-medium ${
-                                    isEditing
+                                  className={`ml-1 px-2 py-0.5 text-xs rounded-full font-medium ${isEditing
                                       ? "bg-blue-200 text-blue-800"
                                       : "bg-blue-100 text-blue-800"
-                                  }`}
+                                    }`}
                                 >
                                   {impresora.tipo_impresion}
                                 </span>
@@ -639,11 +661,10 @@ export default function Configuracion() {
 
                             <button
                               onClick={() => editarImpresora(impresora)}
-                              className={`p-2 rounded-lg transition-colors ${
-                                isEditing
+                              className={`p-2 rounded-lg transition-colors ${isEditing
                                   ? "bg-blue-100 text-blue-700 border-2 border-blue-300"
                                   : "text-blue-600 hover:bg-blue-50"
-                              }`}
+                                }`}
                               title="Editar impresora"
                             >
                               <Edit3 size={16} />
@@ -659,8 +680,6 @@ export default function Configuracion() {
                             </button>
                           </div>
                         </div>
-
-                        {/* Barra de progreso sutil cuando está editando */}
                         {isEditing && (
                           <div className="mt-3 pt-3 border-t border-blue-200">
                             <div className="text-xs text-blue-600 font-medium mb-1">

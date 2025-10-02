@@ -4,15 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import FormCancelacion from "../../features/listaDePedidos/FormCancelacion";
 import { useConfirm } from "../../components/feedback/confirmModal";
 import {
-  ArrowDownCircle,
-  ArrowUpCircle,
   CircleDollarSign,
   Flag,
   RefreshCcw,
 } from "lucide-react";
 import Spinner from "@/components/feedback/Spinner";
 import { conectarSocket } from "../../helpers/socket";
-import { PlayCircle, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { Tooltip } from "react-tooltip";
 import "react-tooltip/dist/react-tooltip.css";
 import FormCierreCaja, {
@@ -31,10 +29,7 @@ import {
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { IItemsPedidos, IPedidos } from "@/types/models";
-import { BiMoney } from "react-icons/bi";
 import FormExtraMoney from "@/features/listaDePedidos/FormIngresosEgresosExtra";
-
-// ** CLAVE DE LOCAL STORAGE PARA LA IMPRESIÓN **
 const LS_KEY_IMPRESION = "pedidosImpresosStatus";
 
 export default function Pedidos() {
@@ -63,12 +58,9 @@ export default function Pedidos() {
   const [idCancelar, setIdCancelar] = useState<string>("");
   const [gastosEIngresosOpen, setGastosEIngresosOpen] =
     useState<boolean>(false);
-
-  // ** 1. NUEVO ESTADO: Almacenar el estado de impresión de cada pedido por ID. **
   const [pedidosImpresos, setPedidosImpresos] = useState<{
     [key: string]: boolean;
   }>({});
-
   const [pedidosGuardados, setPedidosGuardados] = useState<any[]>([]);
   const { user, isAuthenticated, logout } = useAuthStore();
   const formatearPedidos = useCallback(
@@ -80,8 +72,6 @@ export default function Pedidos() {
     },
     []
   );
-
-  // ** FUNCIÓN PARA MANEJAR EL LOCAL STORAGE Y EL ESTADO **
   const guardarEstadoImpresion = useCallback((id: string, estaImpreso: boolean) => {
     setPedidosImpresos((prev) => {
       const nuevoEstado = { ...prev, [id]: estaImpreso };
@@ -94,30 +84,19 @@ export default function Pedidos() {
     });
   }, []);
 
-  // ** FUNCIÓN PARA MARCAR COMO NO IMPRESO (al editar, por ejemplo) **
   const restablecerImpresion = useCallback((pedidoId: string) => {
     guardarEstadoImpresion(pedidoId, false);
   }, [guardarEstadoImpresion]);
-
-
-  // ** FUNCIÓN DE IMPRESIÓN MODIFICADA **
   const handleImprimirComanda = async (pedidoId: string) => {
     try {
-      // Llama a tu función del store para imprimir
       await imprimirComanda(pedidoId);
-
-      // Si la impresión fue exitosa, guarda el estado
       guardarEstadoImpresion(pedidoId, true);
     } catch (error) {
-      // Manejar el error de impresión si es necesario
       console.error("Error al imprimir comanda:", error);
       toast.error("Error al intentar imprimir la comanda.");
     }
   };
-
-
   useEffect(() => {
-    // Cargar estado de impresión desde Local Storage al montar
     try {
       const stored = localStorage.getItem(LS_KEY_IMPRESION);
       if (stored) {
@@ -139,7 +118,6 @@ export default function Pedidos() {
         socket.on("pedidoCreated", ({ pedidoId }) => {
           console.warn("[WS] Nuevo pedido recibido:", pedidoId);
           usePedidosStore.getState().traerPedidos();
-          // NUEVO: Por defecto, un nuevo pedido no está impreso
           guardarEstadoImpresion(pedidoId, false); 
         });
         socket.on("pedidos_actualizados", (nuevosPedidos: IPedidos[]) => {
@@ -151,7 +129,7 @@ export default function Pedidos() {
       }
     }
     init();
-  }, [user, guardarEstadoImpresion]); // Agregamos guardarEstadoImpresion
+  }, [user, guardarEstadoImpresion]); 
 
   useEffect(() => {
     const checkPedidosEnProceso = async () => {
@@ -223,8 +201,6 @@ export default function Pedidos() {
         .cambiarEstadoPedido(idCancelar, "CANCELADO");
       setCancelarOpen(false);
       setIdCancelar("");
-      // Opcional: Si cancelas, también puedes limpiar el estado de impresión
-      // restablecerImpresion(idCancelar);
     } catch (error) {
       console.error("Error al cancelar el pedido:", error);
       toast.error("No se pudo cancelar el pedido. Inténtalo de nuevo.");
@@ -257,12 +233,9 @@ export default function Pedidos() {
     >
       <div style={{ margin: "0 auto" }}>
         <header className="relative flex flex-wrap items-center justify-between bg-white p-3 md:p-6 rounded-xl shadow-md mb-6 gap-3">
-          {/* Título principal */}
           <h2 className="text-lg md:text-2xl font-semibold text-gray-800">
             Lista de Pedidos
           </h2>
-
-          {/* Estado central de la caja */}
           <div
             className={`hidden [@media(min-width:1115px)]:block absolute left-1/2 transform -translate-x-1/2 text-xl font-bold uppercase ${
               cajaActiva ? "text-green-500" : "text-red-500"
@@ -270,14 +243,11 @@ export default function Pedidos() {
           >
             {cajaActiva ? "Caja Abierta" : "Caja Cerrada"}
           </div>
-
-          {/* Botones e íconos */}
           <div className="flex flex-wrap justify-center md:justify-end items-center gap-2 md:gap-4 flex-1">
             {loading ? (
               <span className="text-gray-500 font-medium">Cargando...</span>
             ) : (
               <>
-                {/* Refrescar */}
                 <span
                   data-tooltip-id="tooltip"
                   data-tooltip-content="Refrescar"
@@ -289,8 +259,6 @@ export default function Pedidos() {
                     className="md:w-6 md:h-6"
                   />
                 </span>
-
-                {/* Bloqueo/Caja */}
                 <span
                   data-tooltip-id="tooltip"
                   data-tooltip-content={
@@ -306,8 +274,6 @@ export default function Pedidos() {
                     }`}
                   />
                 </span>
-
-                {/* Gastos e ingresos extra */}
                 <span
                   data-tooltip-id="tooltip"
                   data-tooltip-content="Gastos e Ingresos Extra"
@@ -319,8 +285,6 @@ export default function Pedidos() {
                     className="md:w-6 md:h-6"
                   />
                 </span>
-
-                {/* Reporte */}
                 <span
                   data-tooltip-id="tooltip"
                   data-tooltip-content="Reporte de caja"
@@ -332,8 +296,6 @@ export default function Pedidos() {
                     className="md:w-6 md:h-6"
                   />
                 </span>
-
-                {/* Botones principales */}
                 <div className="flex flex-col md:flex-row gap-2 w-full md:w-auto">
                   <BotonRestaurante
                     label="Agregar Pedido"
@@ -443,7 +405,6 @@ export default function Pedidos() {
               >
                 {titulo}
               </h2>
-
               <div
                 style={{
                   display: "grid",
@@ -452,12 +413,11 @@ export default function Pedidos() {
                 }}
               >
                 {pedidosFiltrados.map((pedido: IPedidos) => {
-                  // ** LÓGICA PARA EL MENSAJE DE IMPRESIÓN **
                   const estaImpreso = pedidosImpresos[pedido.id] === true;
                   const mensajeImpresion = estaImpreso
                     ? "Orden impresa"
                     : "Orden por imprimir";
-                  const colorMensaje = estaImpreso ? "#10B981" : "#F59E0B"; // Verde o Ámbar
+                  const colorMensaje = estaImpreso ? "#10B981" : "#F59E0B"; 
 
                   return (
                     <div
@@ -473,9 +433,9 @@ export default function Pedidos() {
                         display: "flex",
                         flexDirection: "column",
                         justifyContent: "space-between",
-                        maxHeight: 300, // máximo alto
+                        maxHeight: 300, 
                         minHeight: 300,
-                        overflowY: "auto", // permite scroll vertical si el contenido es mayor
+                        overflowY: "auto", 
                         maxWidth: 350,
 
                         width: "100%",
@@ -484,8 +444,6 @@ export default function Pedidos() {
                       }}
                     >
                       {loadingComanda && <Spinner />}
-
-                      {/* ** NUEVA ESTRUCTURA PARA EL ÍCONO Y EL MENSAJE ** */}
                       <div
                         style={{
                           display: "flex",
@@ -493,10 +451,9 @@ export default function Pedidos() {
                           position: "absolute",
                           top: 24,
                           right: 24,
-                          gap: 8, // Espacio entre el mensaje y el ícono
+                          gap: 8, 
                         }}
                       >
-                        {/* Mensaje de estado de impresión */}
                         <span
                           style={{
                             fontSize: 12,
@@ -508,8 +465,6 @@ export default function Pedidos() {
                         >
                           {mensajeImpresion}
                         </span>
-
-                        {/* Botón de la impresora */}
                         <button
                           onClick={() => handleImprimirComanda(pedido.id)}
                           style={{
@@ -517,7 +472,7 @@ export default function Pedidos() {
                             border: "none",
                             cursor: "pointer",
                             padding: 0,
-                            color: estaImpreso ? "#10B981" : "#6B7280", // Ícono verde si está impreso
+                            color: estaImpreso ? "#10B981" : "#6B7280", 
                             transition: "color 0.2s",
                           }}
                           onMouseOver={(e) =>
@@ -678,7 +633,6 @@ export default function Pedidos() {
                         <BotonRestaurante
                           label="Editar"
                           onClick={() => {
-                            // ** IMPORTANTE: Restablecer estado de impresión al editar **
                             restablecerImpresion(pedido.id);
                             router.push("/cajero/editar/" + pedido.id);
                           }}
