@@ -16,8 +16,10 @@ import Image from "next/image";
 import Checkbox from "@/components/ui/CheckBox";
 import { motion } from "framer-motion";
 
-const MOSTRAR_MENSAJE_DE_SISTEMA_EN_MANTENIMIENTO = true;
-const CONFIRMAR_MENSAJE_MANTENIMIENTO = true;
+//TODO MENSAJE DE MANTENIMIENTO
+const MOSTRAR_MENSAJE_DE_SISTEMA_EN_MANTENIMIENTO = false;
+const CONFIRMAR_MENSAJE_MANTENIMIENTO = false;
+
 export default function Home() {
   const router = useRouter();
   const { loginAsync } = useAuthStore();
