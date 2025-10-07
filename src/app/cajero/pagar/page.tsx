@@ -10,6 +10,7 @@ import { DivisionCommonInfo } from "@/features/divisionCuentas/DivisionCommonInf
 import { ListaItems } from "@/features/divisionCuentas/ListaDeItems";
 import { formatearNumero } from "@/helpers/betterNumberFormat";
 import { calculateTip } from "@/helpers/CalculateTip";
+import { useCardStore } from "@/stores/CardsStore";
 import { usePedidosStore } from "@/stores/pedidosStore";
 import { FONDO, FONDO_COMPONENTES, ORANGE } from "@/styles/colors";
 
@@ -53,8 +54,10 @@ type IPedidos = {
 export default function DivisionCuentas() {
   const router = useRouter();
   const { traerPedidoPorId, loading } = usePedidosStore();
+  const { guardarInfoPago } = useCardStore();
   const searchParams = useSearchParams();
   const pedidoId = searchParams.get("pedidoId");
+
   const [pedidoPorPagar, setPedidoPorPagar] = useState<IPedidos | null>(null);
 
   const [pedido, setPedido] = useState<IPedidos>();
@@ -122,7 +125,10 @@ export default function DivisionCuentas() {
       notas: item.notas ?? "",
     }));
 
-    console.log("items transformados", itemsTransformados);
+    setPedidoPorPagar({
+      ...respuesta,
+      pedidoItems: itemsTransformados,
+    });
 
     setPedido({
       ...respuesta,
@@ -223,7 +229,6 @@ export default function DivisionCuentas() {
   const cargarRespaldo = async () => {
     setIsRestoring(true);
     if (!pedidoPorPagar?.id) {
-      console.error("No hay pedido");
       setIsRestoring(false);
       return; // No detenemos el restoring porque volveremos a intentarlo cuando cambie el estado de pedido por pagar
     }
@@ -531,7 +536,7 @@ export default function DivisionCuentas() {
   const onPagar = async (id: string, electronica: boolean) => {
     if (!pedidoPorPagar) return;
 
-    const destino = electronica ? "/pagoElectronico" : "/cambio";
+    const destino = electronica ? "/electronico" : "/cambio";
 
     // Estructura de respaldo
     const data = {
@@ -562,9 +567,9 @@ export default function DivisionCuentas() {
     } catch (error) {
       console.error("Error guardando respaldo:", error);
     }
+    guardarInfoPago(pedidoPorPagar.id, id);
 
-    // 🔁 Redirigir con Next.js
-    router.push(`${destino}/${pedidoPorPagar.id}`);
+    router.push(`cajero/${destino}`);
   };
 
   return (
