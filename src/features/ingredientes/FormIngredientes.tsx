@@ -131,7 +131,9 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
     const newErrors: Errors = {
       unidad_medida: formData.unidad_medida === "",
       nombre: formData.nombre.trim() === "",
-      stock_actual: isNaN(Number(formData.stock_actual)) || Number(formData.stock_actual) < 0, 
+      stock_actual:
+        isNaN(Number(formData.stock_actual)) ||
+        Number(formData.stock_actual) < 0,
       stock_minimo: Number(formData.stock_minimo) <= 0,
       costo_unitario: Number(formData.costo_unitario) <= 0,
       observaciones: false,
@@ -158,8 +160,6 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
     if (formData.unidad_medida === "unidades") {
       dataToSend.volumen_por_unidad = Number(formData.volumen_por_unidad);
     }
-
-    // console.log(dataToSend);
 
     let respuesta = null;
     if (ingrediente) {

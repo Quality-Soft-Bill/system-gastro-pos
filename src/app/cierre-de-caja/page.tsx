@@ -33,12 +33,7 @@ export default function CierreDeCaja() {
   useEffect(() => {
     traerCajaActiva();
     traerCierresDeCaja();
-    // traerEmpleados();
   }, [traerCajaActiva, traerCierresDeCaja]);
-
-  useEffect(() => {
-    console.log(cajaActiva);
-  }, [cajaActiva]);
 
   const toggleDetalles = (id: string) => {
     setExpandedItems((prev) => {
@@ -108,66 +103,6 @@ export default function CierreDeCaja() {
     const espacios = width - linea.length;
     return `${texto}${" ".repeat(Math.max(1, espacios - texto.length))}$${num}`;
   };
-
-  //   const handlePrint = (item: CajaData) => {
-  //     console.log(item);
-  //     const apertura = new Date(item.fecha_hora_apertura).toLocaleString();
-  //     const cierre = item.fecha_hora_cierre
-  //       ? new Date(item.fecha_hora_cierre).toLocaleString()
-  //       : "No cerrado";
-
-  //     // Auxiliar para alinear a la derecha
-  //     const formatLine = (label: string, value: string | number, width = 40) => {
-  //       const texto = `${label}:`;
-  //       const num = typeof value === "number" ? formatNumber(value) : value;
-  //       const linea = `${texto} $${num}`;
-  //       const espacios = width - linea.length;
-  //       return `${texto}${" ".repeat(
-  //         Math.max(1, espacios - texto.length)
-  //       )}$${num}`;
-  //     };
-
-  //     const ticket = `
-  // ==============================
-  //           CIERRE DE CAJA
-  // ==============================
-  // Establecimiento: ${item.establecimiento.nombre}
-  // Cajero:          ${item.usuarioCajero.nombre}
-  // Apertura:        ${apertura}
-  // Cierre:          ${cierre}
-  // ------------------------------
-  // ${formatLine("Saldo Inicial", item.saldo_inicial_caja)}
-  // ${formatLine("Saldo Final", item.saldo_final_contado)}
-  // ${formatLine("Diferencia", item.diferencia_caja)}
-  // ${formatLine("Gastos", item.gastos_operacionales)}
-  // ------------------------------
-  // ${formatLine("Ventas Netas", item.total_neto_ventas)}
-  // ${formatLine("Efectivo", item.total_pagos_efectivo)}
-  // ${formatLine("Tarjeta", item.total_pagos_tarjeta)}
-  // ${formatLine("Otros", item.total_pagos_otros)}
-  // ${formatLine("Propina", item.total_propina)}
-  // ------------------------------
-  // Observaciones:
-  // ${item.observaciones ?? "Ninguna"}
-  // ==============================
-  //    ¡Gracias por su trabajo!
-  // ==============================
-  // `;
-
-  //     const printWindow = window.open("", "_blank", "width=300,height=600");
-  //     if (printWindow) {
-  //       printWindow.document.write(`
-  //       <pre style="font-family: monospace; font-size: 12px; line-height: 1.3;">
-  // ${ticket}
-  //       </pre>
-  //       <script>
-  //         window.print();
-  //         setTimeout(() => window.close(), 500);
-  //       </script>
-  //     `);
-  //       printWindow.document.close();
-  //     }
-  //   };
 
   const onClickPrint = (item: any) => {
     handlePrint(item); // item es el objeto CajaData que mostraste

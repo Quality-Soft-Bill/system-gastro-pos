@@ -144,7 +144,7 @@ export default function DivisionCuentas() {
 
   //Revisamos si hay reespaldo de la division de cuentas en disco y si es asi lo pintamos en el front:
   useEffect(() => {
-    // cargarRespaldo();
+    cargarRespaldo();
   }, [pedidoPorPagar]);
 
   // Cada que cambie la cantidad de divisiones borramos los errores
@@ -234,7 +234,10 @@ export default function DivisionCuentas() {
     }
     const respaldoKey = `respaldo_${pedidoPorPagar.id}`;
     const respaldoStr = localStorage.getItem(respaldoKey);
-    if (!respaldoStr) return;
+    if (!respaldoStr) {
+      setIsRestoring(false);
+      return;
+    }
     const respaldo = JSON.parse(respaldoStr);
 
     if (!respaldo) {
@@ -295,6 +298,8 @@ export default function DivisionCuentas() {
       setDescuento(respaldo.descuento ?? 0);
       setPedido(respaldo.pedido);
       setActive(respaldo.mode === "MONEY" ? 2 : 1);
+      setIsRestoring(false);
+
       setTimeout(() => setIsRestoring(false), 0);
     }
 
@@ -559,12 +564,9 @@ export default function DivisionCuentas() {
     }
 
     localStorage.setItem(`respaldo_${pedidoPorPagar.id}`, JSON.stringify(data));
-    console.log("GUARDAMOS EL RESPALDO", data);
 
     guardarInfoPago(pedidoPorPagar.id, id);
-    console.log("GUARDAMOS info en la store", pedidoPorPagar.id, id);
-
-    router.push(`${destino}`);
+    router.push(destino);
   };
 
   return (

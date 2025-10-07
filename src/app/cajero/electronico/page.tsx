@@ -55,18 +55,17 @@ export default function PagoElectronico() {
   }, [idPedido]);
 
   const pintarDatosDelPedido = async () => {
-    console.log("vamos a pintar los datos del pedido");
     if (!idPedido) {
-      console.log("No hay pedido id");
-      router.push("/cajero");
+      router.push("/cajero/pagar?pedidoId=" + pedidoPorPagar?.id);
 
       return;
     }
     const respuesta = await traerPedidoPorId(idPedido);
-    console.log("respuesta", respuesta);
     if (!respuesta || !respuesta.pedidoItems) {
       toast.error("No se recibió un pedido válido.");
-      router.push("/cajero");
+      router.push("/cajero/pagar?pedidoId=" + pedidoPorPagar?.id);
+
+      // router.push("/cajero");
       return;
     }
 
@@ -99,15 +98,14 @@ export default function PagoElectronico() {
   );
 
   const calcularTotalAPagar = async () => {
-    console.log("calculamos total a pagar");
-    const respaldoKey = `respaldo_${pedidoPorPagar?.id}`;
+    if (!idPedido) return;
+    const respaldoKey = `respaldo_${idPedido}`;
     const respaldoStr = localStorage.getItem(respaldoKey);
     if (!respaldoStr) {
       console.error("No hay respaldo");
       return;
     }
     const respaldo = JSON.parse(respaldoStr);
-    console.log("respaldo", respaldo);
 
     if (respaldo?.divisiones.length > 0) {
       const data = respaldo.divisiones.find((p: any) => p.id === idDivision);
@@ -149,9 +147,11 @@ export default function PagoElectronico() {
     }
     setShowPdfModal(false);
     setPdfUrl(null);
-    router.push(`pagar/${pedidoPorPagar?.id}`);
+    router.push("/cajero/pagar?pedidoId=" + pedidoPorPagar?.id);
 
-    window.location.reload();
+    // router.push(`pagar/${pedidoPorPagar?.id}`);
+
+    // window.location.reload();
   };
 
   const handleSubmit = async () => {
@@ -313,8 +313,8 @@ export default function PagoElectronico() {
         <ArrowLeft
           size={24}
           onClick={() => {
-            console.log(pedidoPorPagar?.id);
-            router.push(`pagar/${pedidoPorPagar?.id}`);
+            router.push("/cajero/pagar?pedidoId=" + pedidoPorPagar?.id);
+            // router.push(`pagar/${pedidoPorPagar?.id}`);
           }}
           style={{ cursor: "pointer", stroke: ORANGE }}
         />
