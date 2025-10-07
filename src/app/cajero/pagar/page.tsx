@@ -584,6 +584,20 @@ export default function DivisionCuentas() {
     guardarInfoPago(pedidoPorPagar.id, id);
     router.push(destino);
   };
+  const buttonStyle = {
+    backgroundColor: ORANGE,
+    color: "#ffffff",
+    height: 40,
+    padding: "8px 16px",
+    minWidth: 160,
+    fontWeight: 500,
+    border: "none",
+    borderRadius: 25,
+    fontSize: 14,
+    cursor: "pointer",
+    boxShadow: "0 4px 10px rgba(0, 0, 0, 0.1)",
+    transition: "box-shadow 0.3s ease",
+  };
 
   return (
     <div
@@ -974,18 +988,3 @@ export default function DivisionCuentas() {
     </div>
   );
 }
-
-export const buttonStyle = {
-  backgroundColor: ORANGE,
-  color: "#ffffff",
-  height: 40,
-  padding: "8px 16px",
-  minWidth: 160,
-  fontWeight: 500,
-  border: "none",
-  borderRadius: 25,
-  fontSize: 14,
-  cursor: "pointer",
-  boxShadow: "0 4px 10px rgba(0, 0, 0, 0.1)",
-  transition: "box-shadow 0.3s ease",
-};

@@ -70,6 +70,8 @@ export const formatearPedidos = (dataOriginal: any[]): IPedidos[] => {
     id: pedido.id,
     created_at: new Date(pedido.created_at), // <-- added
     codigo_pedido: pedido.codigo_pedido || "", // <-- added
+    mesa: pedido.mesa,
+    idOrdenExterna: pedido.idOrdenExterna,
     mesa_id: pedido.mesa?.id || "",
     mesa_numero: pedido.mesa?.numero || "",
     usuario_domiciliario_id: pedido.usuario_domiciliario_id || "",

@@ -1,7 +1,7 @@
-import { IItemsPedidos } from "@/stores/PedidosStoreNew";
+import { IItemsPedidos } from "@/types/models";
 import { formatearNumero } from "../../helpers/betterNumberFormat";
 
-export function ListaItems({ items = [] }: { items?: IItemsPedidos[] }) {
+export function ListaItems({ items = [] }: { items?: any[] }) {
   const subtotal = items.reduce((sum, it) => sum + it.cantidad * it.precio, 0);
 
   return (
