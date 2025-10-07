@@ -507,19 +507,15 @@ export default function DivisionCuentas() {
     );
   };
 
-  const hasItems =
-    (singleDivision.items?.length ?? pedido?.pedidoItems?.length) > 0;
-
   // ¿Dentro del umbral y cumple mínimo de divisiones?
   const diff = Math.abs(totalDivisiones - totalPedido);
   const ok =
-    active === 0
-      ? hasItems
-      : mode === "PRODUCTS"
+    active === 0 ||
+    (mode === "PRODUCTS"
       ? divisiones.length >= 2 &&
         totalDivisiones >= totalPedido &&
         diff <= TOLERANCE_PESOS
-      : diff <= TOLERANCE_PESOS && totalDivisiones >= totalPedido;
+      : diff <= TOLERANCE_PESOS && totalDivisiones >= totalPedido);
 
   const totaslSinPropina = useMemo(() => {
     return divisiones.reduce((acc, d) => {
