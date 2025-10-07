@@ -558,18 +558,11 @@ export default function DivisionCuentas() {
       if (!validateItemDistribution()) return;
     }
 
-    // 🧠 Guardar respaldo en localStorage (reemplaza storeSet)
-    try {
-      if (typeof window !== "undefined") {
-        localStorage.setItem(
-          `respaldo_${pedidoPorPagar.id}`,
-          JSON.stringify(data)
-        );
-      }
-    } catch (error) {
-      console.error("Error guardando respaldo:", error);
-    }
+    localStorage.setItem(`respaldo_${pedidoPorPagar.id}`, JSON.stringify(data));
+    console.log("GUARDAMOS EL RESPALDO", data);
+
     guardarInfoPago(pedidoPorPagar.id, id);
+    console.log("GUARDAMOS info en la store", pedidoPorPagar.id, id);
 
     router.push(`${destino}`);
   };
