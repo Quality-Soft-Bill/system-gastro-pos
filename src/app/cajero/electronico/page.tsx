@@ -352,7 +352,12 @@ export default function PagoElectronico() {
           {/* Sección cuentas */}
           <div style={{ flex: 1, minWidth: 280 }}>
             <label
-              style={{ fontWeight: 600, marginBottom: 8, display: "block" }}
+              style={{
+                fontWeight: 600,
+                marginBottom: 8,
+                display: "block",
+                color: "#333",
+              }}
             >
               Seleccione la cuenta
             </label>
@@ -363,6 +368,7 @@ export default function PagoElectronico() {
                 fontWeight: 600,
                 marginTop: 20,
                 marginBottom: 20,
+                color: "#333",
               }}
             >
               Total a pagar:{" "}
@@ -463,6 +469,7 @@ export default function PagoElectronico() {
                           display: "flex",
                           justifyContent: "space-between",
                           alignItems: "center",
+                          color: "#333",
                         }}
                       >
                         <span>{c.nombre}</span>
@@ -484,7 +491,9 @@ export default function PagoElectronico() {
                           onChange={(e) =>
                             handleMontoChange(c.id, Number(e.target.value))
                           }
+                          className="placeholder-gray-400"
                           style={{
+                            color: "#333",
                             padding: 8,
                             borderRadius: 4,
                             border: "1px solid #ccc",
@@ -495,7 +504,7 @@ export default function PagoElectronico() {
                   );
                 })}
 
-                <div style={{ marginTop: 16, fontWeight: 400 }}>
+                <div style={{ marginTop: 16, fontWeight: 400, color: "#333" }}>
                   Total ingresado:{" "}
                   <span
                     style={{
@@ -597,6 +606,7 @@ export default function PagoElectronico() {
                   border: "none",
                   fontSize: 18,
                   cursor: "pointer",
+                  color: "#333",
                 }}
                 onClick={handleClosePdfModal}
               >

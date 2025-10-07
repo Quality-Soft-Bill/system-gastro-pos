@@ -13,8 +13,9 @@ export interface DivisionTipProps {
 }
 
 const tipStyles = {
-  container: { marginTop: 12 } as React.CSSProperties,
+  container: { marginTop: 12, color: "#333" } as React.CSSProperties,
   row: {
+    color: "#333",
     display: "flex",
     alignItems: "center",
     marginBottom: 8,
@@ -22,6 +23,7 @@ const tipStyles = {
   label: { marginRight: 8 } as React.CSSProperties,
   input: {
     width: 60,
+    color: "black",
     padding: 4,
     border: "1px solid #ccc",
     borderRadius: 4,
@@ -52,7 +54,7 @@ export const PropinaSection: React.FC<DivisionTipProps> = ({
   onChangeTipPercent,
 }) => {
   return (
-    <div style={tipStyles.container}>
+    <div style={tipStyles.container} className="text-gray-700">
       <div style={tipStyles.row}>
         <Checkbox
           label="Dejar propina"

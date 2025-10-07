@@ -8,6 +8,7 @@ export function ListaItems({ items = [] }: { items?: any[] }) {
     <div
       style={{
         backgroundColor: "#fff",
+        color: "#333",
         borderRadius: 8,
         padding: 20,
         boxShadow: "0 2px 8px rgba(0,0,0,0.1)",

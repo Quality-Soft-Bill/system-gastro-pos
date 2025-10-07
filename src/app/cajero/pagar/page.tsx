@@ -757,6 +757,7 @@ export default function DivisionCuentas() {
                   style={{
                     marginLeft: 12,
                     padding: 8,
+                    color: "#333",
                     borderRadius: 12,
                     border: "1px solid #D1D5DB",
                     fontSize: 14,
@@ -874,6 +875,8 @@ export default function DivisionCuentas() {
             <div
               style={{
                 marginTop: 12,
+                color: "#333",
+
                 borderTop: "1px solid #eee",
                 paddingTop: 12,
               }}

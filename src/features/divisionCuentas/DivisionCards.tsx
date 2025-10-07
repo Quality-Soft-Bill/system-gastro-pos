@@ -49,6 +49,7 @@ const styles = {
     flexDirection: "column",
   } as React.CSSProperties,
   itemRow: {
+    color: "#333",
     display: "flex",
     justifyContent: "space-between",
     alignItems: "center",
@@ -159,7 +160,7 @@ export const DivisionCard: React.FC<DivisionCardProps> = ({
       {!bloqueado && (
         <button
           onClick={onDelete}
-          style={{ position: "absolute", top: 20, right: 20 }}
+          style={{ position: "absolute", top: 20, right: 20, color: "#333" }}
         >
           ✕
         </button>
@@ -225,12 +226,16 @@ export const DivisionCard: React.FC<DivisionCardProps> = ({
           justifyContent: "space-between",
           alignItems: "center",
           borderTop: "1px solid #eee",
+          color: "#333",
+
           paddingTop: 12,
         }}
       >
         <span style={{ fontWeight: 500 }}>Subtotal:</span>
         {mode === "PRODUCTS" && (
-          <span style={{ fontWeight: 600 }}>${formatearNumero(subtotal)}</span>
+          <span style={{ fontWeight: 600, color: "#333" }}>
+            ${formatearNumero(subtotal)}
+          </span>
         )}
       </div>
 
@@ -241,6 +246,8 @@ export const DivisionCard: React.FC<DivisionCardProps> = ({
           placeholder="Monto manual"
           style={{
             marginTop: 12,
+            color: "#333",
+
             padding: 8,
             border: "1px solid #ccc",
             borderRadius: 4,
@@ -267,7 +274,12 @@ export const DivisionCard: React.FC<DivisionCardProps> = ({
       />
 
       <div
-        style={{ marginTop: 12, borderTop: "1px solid #eee", paddingTop: 12 }}
+        style={{
+          marginTop: 12,
+          borderTop: "1px solid #eee",
+          paddingTop: 12,
+          color: "#666",
+        }}
       >
         <div style={{ fontSize: 10, color: "#666", marginBottom: 4 }}>
           Total con descuentos aplicados
@@ -279,8 +291,10 @@ export const DivisionCard: React.FC<DivisionCardProps> = ({
             fontWeight: 600,
           }}
         >
-          <span>Total a pagar:</span>
-          <span>${formatearNumero(totalWithTip)}</span>
+          <span className="text-gray-800">Total a pagar:</span>
+          <span className="text-gray-800">
+            ${formatearNumero(totalWithTip)}
+          </span>
         </div>
       </div>
       {montoInvalido && (

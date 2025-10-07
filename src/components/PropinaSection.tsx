@@ -13,7 +13,7 @@ export interface DivisionTipProps {
 }
 
 const tipStyles = {
-  container: { marginTop: 12 } as React.CSSProperties,
+  container: { marginTop: 12, color: "#333" } as React.CSSProperties,
   row: {
     display: "flex",
     alignItems: "center",
