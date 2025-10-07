@@ -536,7 +536,9 @@ export default function DivisionCuentas() {
   const onPagar = async (id: string, electronica: boolean) => {
     if (!pedidoPorPagar) return;
 
-    const destino = electronica ? "/electronico" : "/cambio";
+    const destino = electronica ? "/cajero/electronico" : "/cajero/cambio";
+
+    // const destino = electronica ? "/electronico" : "/cambio";
 
     // Estructura de respaldo
     const data = {
@@ -569,7 +571,7 @@ export default function DivisionCuentas() {
     }
     guardarInfoPago(pedidoPorPagar.id, id);
 
-    router.push(`cajero/${destino}`);
+    router.push(`${destino}`);
   };
 
   return (
