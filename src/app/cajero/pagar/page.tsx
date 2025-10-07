@@ -106,6 +106,7 @@ export default function DivisionCuentas() {
 
   const pintarDatosDelPedido = async () => {
     if (!pedidoId) {
+      router.push("/cajero");
       toast.error("No se recibio un id de pedido");
       return;
     }
@@ -541,7 +542,7 @@ export default function DivisionCuentas() {
   const onPagar = async (id: string, electronica: boolean) => {
     if (!pedidoPorPagar) return;
 
-    const destino = electronica ? "/cajero/electronico" : "/cajero/cambio";
+    const destino = electronica ? "/cajero/electronico" : "/cajero/efectivo";
 
     // const destino = electronica ? "/electronico" : "/cambio";
 

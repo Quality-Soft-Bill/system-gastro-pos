@@ -1,54 +1,76 @@
 "use client";
-
-import React, { useState, useEffect, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { toast } from "react-hot-toast";
-import BotonRestaurante from "@/components/ui/Boton";
-import { DatosOpcionales, IDataOpcional } from "@/components/DatosOpcionales";
-import { generarPayloadPago } from "@/utils/generarPagoPayload";
-import { ArrowLeft, PlusCircle, MinusCircle } from "lucide-react";
+import React, { useState, useEffect } from "react";
+import { ArrowLeft } from "lucide-react";
 import { FacturaEntity, useFacturasStore } from "@/stores/facturasStore";
+import { DatosOpcionales, IDataOpcional } from "@/components/DatosOpcionales";
+import { useCardStore } from "@/stores/CardsStore";
+import { IPedidos } from "@/types/models";
+import { ORANGE } from "@/styles/colors";
 import Checkbox from "@/components/ui/CheckBox";
+import toast from "react-hot-toast";
 import Spinner from "@/components/feedback/Spinner";
+import BotonRestaurante from "@/components/ui/Boton";
+import { generarPayloadPago } from "@/utils/generarPagoPayload";
+import { useRouter } from "next/navigation";
+import { usePedidosStore } from "@/stores/pedidosStore";
 
-const BILL_DENOMINATIONS = [
-  { value: 100000, img: "/dinero/100_mil.png" },
-  { value: 50000, img: "/dinero/50_mil.jpg" },
-  { value: 20000, img: "/dinero/20_mil.png" },
-  { value: 10000, img: "/dinero/10_mil.jpg" },
-  { value: 5000, img: "/dinero/5_mil.jpg" },
-  { value: 2000, img: "/dinero/2_mil.png" },
+const DENOMINATIONS = [
+  100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100,
 ];
 
-const COIN_DENOMINATIONS = [
-  { value: 1000, img: "/dinero/1000 pesos.png" },
-  { value: 500, img: "/dinero/500 pesos.png" },
-  { value: 200, img: "/dinero/200 pesos.png" },
-  { value: 100, img: "/dinero/100 pesos.png" },
-  { value: 50, img: "/dinero/50 pesos.png" },
-];
-
-const ALL_DENOMINATIONS = [...BILL_DENOMINATIONS, ...COIN_DENOMINATIONS];
+const styles = {
+  container: {
+    minHeight: "100vh",
+    backgroundColor: "#f0f2f5",
+    padding: 32,
+    fontFamily: "Arial, sans-serif",
+  },
+  summary: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    padding: 20,
+    boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+    marginTop: 20,
+    fontSize: 18,
+    fontWeight: 600,
+  },
+  grid: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))",
+    gap: 16,
+    marginBottom: 20,
+    marginTop: 20,
+  },
+  cell: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    padding: 16,
+    boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+    textAlign: "center" as const,
+  },
+  input: {
+    width: "60px",
+    padding: 8,
+    border: "1px solid #ccc",
+    borderRadius: 4,
+    textAlign: "right" as const,
+  },
+  cajaDatosExtra: {
+    backgroundColor: "#fff",
+    borderRadius: 8,
+    padding: 20,
+    boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
+    marginTop: 20,
+  },
+};
 
 export default function Cambio() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const propina = searchParams.get("propina");
-  const parsedPropina = Number(propina);
-  const locationState = useMemo(() => {
-    const pedidoId = searchParams.get("pedidoId") ?? "";
-    const total = searchParams.get("total");
 
-    const idx = searchParams.get("idx");
-    return {
-      pedidoId: pedidoId,
-      total: total ? Number(total) : 0,
-      idx: idx ? Number(idx) : 0,
-    };
-  }, [searchParams]);
-
-  const { pagarPedido, getFacturaPdf, loading } = useFacturasStore();
-  const { idx, total, pedidoId } = locationState;
+  const { pagarPedido, loading, getFacturaPdf } = useFacturasStore();
+  const { idDivision, idPedido } = useCardStore();
+  const [pedidoPorPagar, setPedidoPorPagar] = useState<IPedidos | null>(null);
+  const { traerPedidoPorId } = usePedidosStore();
 
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [totalReceived, setTotalReceived] = useState(0);
@@ -58,14 +80,35 @@ export default function Cambio() {
   const [returnBreakdown, setReturnBreakdown] = useState<
     Record<number, number>
   >({});
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
-  const [showPdfModal, setShowPdfModal] = useState(false);
   const [division, setDivision] = useState<IDataOpcional>({
     direccion: "",
     telefono: "",
     nota: "",
     dv: "",
   });
+
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [showPdfModal, setShowPdfModal] = useState(false);
+
+  useEffect(() => {
+    pintarDatosDelPedido();
+  }, [idPedido]);
+
+  const pintarDatosDelPedido = async () => {
+    if (!idPedido) {
+      router.push("/cajero/pagar?pedidoId=" + idPedido);
+
+      return;
+    }
+    const respuesta = await traerPedidoPorId(idPedido);
+    if (!respuesta || !respuesta.pedidoItems) {
+      toast.error("No se recibió un pedido válido.");
+      router.push("/cajero/pagar?pedidoId=" + idPedido);
+      return;
+    }
+
+    setPedidoPorPagar(respuesta);
+  };
 
   useEffect(() => {
     setCounts({});
@@ -74,30 +117,36 @@ export default function Cambio() {
 
   useEffect(() => {
     if (!declarar) {
-      setTotalReceived(total);
+      setTotalReceived(Number(pedidoPorPagar?.total_estimado));
       return;
     }
-    const sum = ALL_DENOMINATIONS.reduce((acc, { value }) => {
-      const cnt = counts[value] || 0;
-      return acc + value * cnt;
+    const sum = DENOMINATIONS.reduce((acc, denom) => {
+      const cnt = counts[denom] || 0;
+      return acc + denom * cnt;
     }, 0);
     setTotalReceived(sum);
-  }, [counts, declarar, total]);
+  }, [counts, declarar, pedidoPorPagar?.total_estimado]);
 
   useEffect(() => {
-    const changeAmount = Math.max(totalReceived - total, 0);
+    if (!pedidoPorPagar) return;
+    const changeAmount = Math.max(
+      totalReceived - Number(pedidoPorPagar?.total_estimado),
+      0
+    );
     setChange(changeAmount);
+
     let remaining = changeAmount;
     const breakdown: Record<number, number> = {};
-    for (const { value } of ALL_DENOMINATIONS) {
-      const cnt = Math.floor(remaining / value);
+
+    for (const denom of DENOMINATIONS) {
+      const cnt = Math.floor(remaining / denom);
       if (cnt > 0) {
-        breakdown[value] = cnt;
-        remaining -= value * cnt;
+        breakdown[denom] = cnt;
+        remaining -= denom * cnt;
       }
     }
     setReturnBreakdown(breakdown);
-  }, [totalReceived, total]);
+  }, [totalReceived, pedidoPorPagar]);
 
   const handleCountChange = (denom: number, value: string) => {
     const num = Math.max(0, Math.floor(Number(value) || 0));
@@ -108,18 +157,8 @@ export default function Cambio() {
     setDivision((prev) => ({ ...prev, ...upd }));
   };
 
-  const handleBillClick = (denom: number, operation: "sum" | "subtract") => {
-    setCounts((prevCounts) => {
-      const newCount =
-        operation === "sum"
-          ? (prevCounts[denom] || 0) + 1
-          : Math.max((prevCounts[denom] || 0) - 1, 0);
-      return { ...prevCounts, [denom]: newCount };
-    });
-  };
-
   const cancelar = () => {
-    router.push(`/cajero/tarjetas?pedidoId=${pedidoId}`);
+    router.push("/cajero/pagar?pedidoId=" + idPedido);
   };
 
   const handleClosePdfModal = () => {
@@ -128,14 +167,16 @@ export default function Cambio() {
     }
     setShowPdfModal(false);
     setPdfUrl(null);
-    router.push(`/cajero/tarjetas?pedidoId=${pedidoId}`);
+
+    router.push("/cajero/pagar?pedidoId=" + idPedido);
   };
 
   const finalizar = async () => {
+    if (!pedidoPorPagar) return;
     if (isSubmitting) return;
-    const recibido = declarar ? totalReceived : total;
+    const recibido = declarar ? totalReceived : pedidoPorPagar?.total_estimado;
 
-    if (recibido < total) {
+    if (recibido < pedidoPorPagar?.total_estimado) {
       toast.error("El dinero entregado no es suficiente.");
       return;
     }
@@ -149,22 +190,21 @@ export default function Cambio() {
         dv: division.dv === "" ? "0" : division.dv,
         nota: division.nota === "" ? "SIN NOTA" : division.nota,
       };
+
       const result = await generarPayloadPago({
-        pedidoId,
-        idx,
+        pedidoId: idPedido || "",
+        idDivision: idDivision,
         division: divisionFinal,
-        total: total - parsedPropina,
         esEfectivo: true,
         denominacionesEfectivo: declarar ? counts : undefined,
       });
 
       if (!result) {
         toast.error("No se encontró la información de pago.");
-        setIsSubmitting(false);
         return;
       }
 
-      const factura: FacturaEntity | null = await pagarPedido(result.payload);
+      const factura: FacturaEntity | null = await pagarPedido(result);
 
       if (!factura) {
         setIsSubmitting(false);
@@ -185,40 +225,37 @@ export default function Cambio() {
         handleClosePdfModal();
       }
 
-      const respaldoUnicoStr = localStorage.getItem(
-        `respaldo_unico_${pedidoId}`
-      );
-      const respaldoDivididoStr = localStorage.getItem(
-        `respaldo_dividido_${pedidoId}`
-      );
-      // const respaldoUnico = await window.electron.storeGet(`respaldo_unico_${pedidoId}`)
-      // const respaldoDividido = await window.electron.storeGet(`respaldo_dividido_${pedidoId}`)
+      // Obtener el respaldo
+      if (!idPedido) return;
+      const respaldoKey = `respaldo_${idPedido}`;
+      const respaldoStr = localStorage.getItem(respaldoKey);
+      if (!respaldoStr) {
+        console.error("No hay respaldo");
+        return;
+      }
+      const respaldo = JSON.parse(respaldoStr);
 
-      if (respaldoUnicoStr) {
-        const respaldoUnico = JSON.parse(respaldoUnicoStr);
-
-        respaldoUnico.pagada = true;
-
-        localStorage.setItem(
-          `respaldo_unico_${pedidoId}`,
-          JSON.stringify(respaldoUnico)
-        );
-        // await window.electron.storeSet(`respaldo_unico_${pedidoId}`, respaldoUnico)
-      } else if (respaldoDivididoStr) {
-        const respaldoDividido = JSON.parse(respaldoDivididoStr);
-
-        if (
-          Array.isArray(respaldoDividido.pagos) &&
-          respaldoDividido.pagos[idx]
-        ) {
-          respaldoDividido.pagos[idx].pagada = true;
-          localStorage.setItem(
-            `respaldo_dividido_${pedidoId}`,
-            JSON.stringify(respaldoDividido)
+      if (respaldo) {
+        if (respaldo.divisiones && respaldo.divisiones.length > 0) {
+          // Si hay divisiones, marcar la correspondiente como pagada
+          const divisionIdx = respaldo.divisiones.findIndex(
+            (d: any) => d.id === idDivision
           );
 
-          // await window.electron.storeSet(`respaldo_dividido_${pedidoId}`, respaldoDividido)
+          if (divisionIdx !== -1) {
+            respaldo.divisiones[divisionIdx].pagada = true;
+          } else {
+            console.warn("No se encontró la división a marcar como pagada.");
+          }
+        } else {
+          // Si no hay divisiones, marcar singleDivision como pagada
+          respaldo.singleDivision.pagada = true;
         }
+
+        // Guardar nuevamente en el store
+        localStorage.setItem(`respaldo_${idPedido}`, JSON.stringify(respaldo));
+      } else {
+        console.warn("No se encontró respaldo para este pedido.");
       }
     } catch (error) {
       console.error(error);
@@ -229,28 +266,33 @@ export default function Cambio() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 sm:p-8 font-sans">
-      {/* HEADER */}
-      {loading && <Spinner />}
-      <div className="flex items-center gap-2 sm:gap-3 mb-6 sm:mb-8">
+    <div style={styles.container}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          marginBottom: 32,
+        }}
+      >
         <ArrowLeft
           size={24}
           onClick={cancelar}
-          className="cursor-pointer text-orange-500 shrink-0"
+          style={{ cursor: "pointer", stroke: ORANGE }}
         />
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-800 m-0">
+        <h1 style={{ fontSize: 24, fontWeight: 700, color: "#333", margin: 0 }}>
           Recibir y Devolver Cambio
         </h1>
       </div>
 
-      {/* TOTAL */}
-      <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-lg sm:text-xl font-semibold mb-4 sm:mb-6">
+      <div style={styles.summary}>
         Total a Pagar:{" "}
-        <span className="text-orange-500">{total.toLocaleString()}</span>
+        <span style={{ color: ORANGE }}>
+          {pedidoPorPagar?.total_estimado.toLocaleString()}
+        </span>
       </div>
 
-      {/* CHECKBOX */}
-      <div className="my-4 sm:my-5">
+      <div style={{ marginTop: 16, marginBottom: 16 }}>
         <Checkbox
           label="Declarar billetes"
           checked={declarar}
@@ -258,159 +300,84 @@ export default function Cambio() {
         />
       </div>
 
-      <div className="flex flex-col md:flex-row gap-6 sm:gap-8">
-        <div className="flex-1">
-          {declarar && (
-            <>
-              {/* BILLETES */}
-              <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-3 sm:mb-4">
-                Billetes
-              </h2>
-              <div className="flex overflow-x-auto gap-3 pb-3 sm:pb-4 snap-x">
-                {BILL_DENOMINATIONS.map(({ value, img }) => (
-                  <div
-                    key={value}
-                    className="bg-white text-black rounded-lg p-3 sm:p-4 shadow-md flex flex-col items-center justify-center min-w-[140px] snap-center"
-                  >
-                    <img
-                      src={img}
-                      alt={`Billete de ${value.toLocaleString()}`}
-                      className="w-full max-h-28 sm:max-h-36 object-contain cursor-pointer rounded-md mb-2"
-                      onClick={() => handleBillClick(value, "sum")}
-                    />
-                    <div className="flex items-center space-x-1 sm:space-x-2">
-                      <button
-                        onClick={() => handleBillClick(value, "subtract")}
-                        className="text-gray-500 hover:text-red-500 transition-colors"
-                      >
-                        <MinusCircle size={20} />
-                      </button>
-                      <input
-                        type="number"
-                        min={0}
-                        className="w-14 sm:w-16 p-1 sm:p-2 text-center border border-gray-300 rounded-md text-sm sm:text-base"
-                        value={counts[value] || 0}
-                        onChange={(e) =>
-                          handleCountChange(value, e.target.value)
-                        }
-                      />
-                      <button
-                        onClick={() => handleBillClick(value, "sum")}
-                        className="text-gray-500 hover:text-green-500 transition-colors"
-                      >
-                        <PlusCircle size={20} />
-                      </button>
-                    </div>
-                    <div className="text-gray-800 font-medium text-sm sm:text-lg mt-2">
-                      {value.toLocaleString()}
-                    </div>
-                  </div>
-                ))}
+      {declarar && (
+        <>
+          <div style={styles.grid}>
+            {DENOMINATIONS.map((denom) => (
+              <div key={denom} style={styles.cell}>
+                <div>{denom.toLocaleString()}</div>
+                <input
+                  type="number"
+                  min={0}
+                  style={styles.input}
+                  value={counts[denom] || ""}
+                  onChange={(e) => handleCountChange(denom, e.target.value)}
+                />
               </div>
+            ))}
+          </div>
 
-              {/* MONEDAS */}
-              <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-3 sm:mb-4">
-                Monedas
-              </h2>
-              <div className="flex overflow-x-auto gap-3 pb-3 sm:pb-4 snap-x">
-                {COIN_DENOMINATIONS.map(({ value, img }) => (
-                  <div
-                    key={value}
-                    className="bg-white text-black rounded-lg p-3 shadow-md flex flex-col items-center min-w-[100px] snap-center"
-                  >
-                    <img
-                      src={img}
-                      alt={`Moneda de ${value.toLocaleString()}`}
-                      className="w-12 h-12 object-contain cursor-pointer mb-1"
-                      onClick={() => handleBillClick(value, "sum")}
-                    />
-                    <div className="flex items-center space-x-1">
-                      <button
-                        onClick={() => handleBillClick(value, "subtract")}
-                      >
-                        <MinusCircle size={16} />
-                      </button>
-                      <input
-                        type="number"
-                        min={0}
-                        className="w-10 sm:w-12 p-1 text-center border border-gray-300 rounded-md text-xs sm:text-sm"
-                        value={counts[value] || 0}
-                        onChange={(e) =>
-                          handleCountChange(value, e.target.value)
-                        }
-                      />
-                      <button onClick={() => handleBillClick(value, "sum")}>
-                        <PlusCircle size={16} />
-                      </button>
-                    </div>
-                    <div className="text-gray-800 font-medium text-xs sm:text-sm mt-1">
-                      {value.toLocaleString()}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* INFO TOTAL */}
-        <div className="flex-1 space-y-3 sm:space-y-4">
-          <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-lg sm:text-xl font-semibold">
+          <div style={styles.summary}>
             Total Recibido:{" "}
             <span
-              className={
-                totalReceived >= total ? "text-green-600" : "text-red-600"
-              }
+              style={{
+                color:
+                  totalReceived >= Number(pedidoPorPagar?.total_estimado)
+                    ? "#38A169"
+                    : "#E53E3E",
+              }}
             >
               {totalReceived.toLocaleString()}
             </span>
           </div>
 
-          <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-lg sm:text-xl font-semibold">
+          <div style={styles.summary}>
             Cambio:{" "}
-            <span className="text-orange-600">{change.toLocaleString()}</span>
+            <span style={{ color: "#DD6B20" }}>{change.toLocaleString()}</span>
           </div>
 
           {change > 0 && (
-            <div className="bg-white rounded-lg p-4 sm:p-5 shadow-md text-base sm:text-lg font-medium">
-              <div className="text-gray-800 mb-2">
-                Desglose del cambio a devolver:
-              </div>
+            <div style={styles.summary}>
+              <div>Devolver:</div>
               {Object.entries(returnBreakdown).map(([denom, cnt]) => (
-                <div key={denom} className="text-gray-600">
-                  {cnt} x ${Number(denom).toLocaleString()}
+                <div key={denom}>
+                  {cnt} x {Number(denom).toLocaleString()}
                 </div>
               ))}
             </div>
           )}
+        </>
+      )}
 
-          <div
-            style={{
-              textAlign: "center",
-              marginTop: 24,
-              marginBottom: 12,
-              fontSize: 18,
-              fontWeight: 600,
-              fontFamily: "Lato, sans-serif",
-              color: "#555",
-            }}
-          >
-            <span>Datos opcionales</span>
-          </div>
-          <DatosOpcionales
-            division={division}
-            onUpdate={handleUpdateDivision}
-          />
+      <div style={styles.cajaDatosExtra}>
+        <div
+          style={{
+            textAlign: "center",
+            marginTop: 24,
+            marginBottom: 12,
+            fontSize: 18,
+            fontWeight: 600,
+            fontFamily: "Lato, sans-serif",
+            color: "#555",
+          }}
+        >
+          <span>Datos opcionales</span>
         </div>
+        <DatosOpcionales division={division} onUpdate={handleUpdateDivision} />
       </div>
 
-      {/* FOOTER */}
-      <footer className="fixed bottom-0 left-0 right-0 bg-white border-t p-3 sm:static sm:mt-8 flex justify-between items-center gap-3 shadow-md sm:shadow-none">
+      <footer
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginTop: 32,
+        }}
+      >
         <BotonRestaurante
           label="Cancelar"
           variacion="claro"
           onClick={cancelar}
-          disabled={isSubmitting}
         />
         <BotonRestaurante
           label={isSubmitting ? "Procesando..." : "Finalizar"}
@@ -419,24 +386,54 @@ export default function Cambio() {
         />
       </footer>
 
+      {loading && <Spinner />}
+
       {showPdfModal && pdfUrl && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg w-11/12 md:w-3/4 lg:w-1/2 h-5/6 flex flex-col overflow-hidden shadow-2xl">
-            <div className="p-2 text-right">
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            backgroundColor: "rgba(0,0,0,0.5)",
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            zIndex: 9999,
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: "#fff",
+              width: "80%",
+              height: "80%",
+              borderRadius: 8,
+              overflow: "hidden",
+              display: "flex",
+              flexDirection: "column",
+            }}
+          >
+            <div style={{ padding: 8, textAlign: "right" }}>
               <button
-                className="bg-transparent border-none text-xl cursor-pointer"
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  fontSize: 18,
+                  cursor: "pointer",
+                }}
                 onClick={handleClosePdfModal}
               >
                 ✖
               </button>
             </div>
-            <div className="flex-1 overflow-hidden">
+            <div style={{ flex: 1, overflow: "hidden" }}>
               <iframe
                 src={pdfUrl}
                 width="100%"
                 height="100%"
                 title="Factura PDF"
-                className="border-none"
+                style={{ border: "none" }}
               />
             </div>
           </div>
