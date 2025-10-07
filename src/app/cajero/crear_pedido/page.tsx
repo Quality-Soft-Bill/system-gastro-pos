@@ -338,7 +338,12 @@ export default function CreacionDePedidos() {
 
     if (pedidoID === "error") return;
 
-    await imprimirComanda(pedidoID);
+    // Detectar si es móvil
+    const isMobile = /Mobi|Android/i.test(navigator.userAgent);
+
+    if (!isMobile) {
+      await imprimirComanda(pedidoID);
+    }
 
     router.push(user?.rol === "MESERO" ? "/mesero" : "/cajero");
   };
