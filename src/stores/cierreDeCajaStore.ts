@@ -252,6 +252,7 @@ export const useCajaStore = create<CajaState>((set) => ({
     }
   },
 
+  //ESTO NO ES PARA DEVOLVER EL CIERRE DE CAJA
   generarTicketZ: async (idCaja: string) => {
     console.log("llegamos a tikect z");
     set({ loading: true });

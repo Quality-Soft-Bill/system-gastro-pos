@@ -21,7 +21,7 @@ const formatCurrency = (value: string | number) => {
   return `$${num.toLocaleString("en-US", { minimumFractionDigits: 2 })}`;
 };
 
-// 👉 función para cortar el texto largo con guion al final
+// 👉 Función para cortar texto largo y agregar guion si continúa
 const splitLongText = (text: string, maxChars = 24): string[] => {
   const parts: string[] = [];
   for (let i = 0; i < text.length; i += maxChars) {
@@ -61,8 +61,14 @@ export const handlePrint = (item: CajaData) => {
     y += 5;
   });
 
-  doc.text(`Cajero: ${item.usuario_cajero_id}`, 5, y);
+  // 🔹 ID de cajero con salto de línea automático
+  const cajeroLines = splitLongText(item.usuario_cajero_id, 24);
+  doc.text("Cajero:", 5, y);
   y += 6;
+  cajeroLines.forEach((line) => {
+    doc.text(line, 10, y);
+    y += 5;
+  });
 
   doc.text("------------------------------------", 5, y);
   y += 6;
