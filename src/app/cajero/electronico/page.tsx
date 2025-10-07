@@ -29,7 +29,11 @@ export default function PagoElectronico() {
 
   const { pagarPedido, loading, getFacturaPdf } = useFacturasStore();
   const { traerPedidoPorId } = usePedidosStore();
-  const { traerCuentas, cuentas, loading: loadingCuentas } = useCuentasStore();
+  const {
+    traerCuentas,
+    cuentasConEfectivo,
+    loading: loadingCuentas,
+  } = useCuentasStore();
   const [pedidoPorPagar, setPedidoPorPagar] = useState<IPedidos | null>(null);
   const { idDivision, idPedido } = useCardStore();
   const [cuenta, setCuenta] = useState<string>("");
@@ -382,7 +386,7 @@ export default function PagoElectronico() {
                   marginTop: 16,
                 }}
               >
-                {cuentas.map((c) => (
+                {cuentasConEfectivo.map((c) => (
                   <div
                     key={c.id}
                     onClick={() => setCuenta(c.id)}
@@ -406,7 +410,7 @@ export default function PagoElectronico() {
                     <span
                       style={{ fontSize: 16, fontWeight: 500, color: "#333" }}
                     >
-                      {c.nombre_banco}
+                      {c.nombre}
                     </span>
                     {cuenta === c.id && (
                       <span style={{ color: "orange", fontWeight: "bold" }}>
@@ -430,7 +434,7 @@ export default function PagoElectronico() {
                   marginTop: 16,
                 }}
               >
-                {cuentas.map((c) => {
+                {cuentasConEfectivo.map((c) => {
                   const seleccionada = cuentasSeleccionadas.find(
                     (cs) => cs.id === c.id
                   );
@@ -461,7 +465,7 @@ export default function PagoElectronico() {
                           alignItems: "center",
                         }}
                       >
-                        <span>{c.nombre_banco}</span>
+                        <span>{c.nombre}</span>
                         <Checkbox
                           onChange={() => handleToggleCuenta(c.id)}
                           checked={!!seleccionada}

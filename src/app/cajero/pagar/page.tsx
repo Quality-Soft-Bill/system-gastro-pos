@@ -507,15 +507,19 @@ export default function DivisionCuentas() {
     );
   };
 
+  const hasItems =
+    (singleDivision.items?.length ?? pedido?.pedidoItems?.length) > 0;
+
   // ¿Dentro del umbral y cumple mínimo de divisiones?
   const diff = Math.abs(totalDivisiones - totalPedido);
   const ok =
-    active === 0 ||
-    (mode === "PRODUCTS"
+    active === 0
+      ? hasItems
+      : mode === "PRODUCTS"
       ? divisiones.length >= 2 &&
         totalDivisiones >= totalPedido &&
         diff <= TOLERANCE_PESOS
-      : diff <= TOLERANCE_PESOS && totalDivisiones >= totalPedido);
+      : diff <= TOLERANCE_PESOS && totalDivisiones >= totalPedido;
 
   const totaslSinPropina = useMemo(() => {
     return divisiones.reduce((acc, d) => {
@@ -545,6 +549,21 @@ export default function DivisionCuentas() {
     const destino = electronica ? "/cajero/electronico" : "/cajero/efectivo";
 
     // const destino = electronica ? "/electronico" : "/cambio";
+    // 1️⃣ Validar que todas las divisiones tengan items o customAmount
+    if (active !== 0) {
+      const invalidDivision = divisiones.find(
+        (d) =>
+          (!d.items || d.items.length === 0) &&
+          (d.mode !== "MONEY" || d.customAmount == null)
+      );
+
+      if (invalidDivision) {
+        toast.error(
+          "No se puede pagar: hay divisiones sin items asignados o monto definido."
+        );
+        return; // Detener la función
+      }
+    }
 
     // Estructura de respaldo
     const data = {
