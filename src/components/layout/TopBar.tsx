@@ -145,32 +145,62 @@ export default function TopBar() {
 
           {/* Panel de notificaciones */}
           {notificacionesOpen && (
-            <div className="absolute right-0 mt-2 w-96 bg-white rounded-xl shadow-lg overflow-hidden z-50 animate-fadeIn">
-              <div className="px-4 py-2 border-b border-gray-100 font-semibold text-gray-800">
+            <div className="absolute right-0 mt-2 min-w-[600px] bg-white rounded-xl shadow-xl overflow-hidden z-50 animate-fadeIn">
+              <div className="px-4 py-3 border-b border-gray-100 font-semibold text-gray-800 text-lg">
                 Notificaciones
               </div>
-              {/* <div className="max-h-60 overflow-y-auto">
-                {notificaciones.length > 0 ? (
-                  notificaciones.map((notif, idx) => (
-                    <div
-                      key={idx}
-                      className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition"
-                    >
-                      {notif}
-                    </div>
-                  ))
-                ) : (
-                  <div className="px-4 py-4 text-sm text-gray-500 text-center">
-                    No hay notificaciones
-                  </div>
-                )}
-              </div> */}
-              <img
-                src={"/noti.jpeg"}
-                alt={"Notificacion"}
-                width={10000}
-                height={10000}
-              />
+
+              <div className="flex flex-col md:flex-row">
+                {/* Texto */}
+                <div className="p-6 md:w-1/2 space-y-4">
+                  <h2 className="text-xl font-bold text-gray-800">
+                    🚀 ¡Atiende a tus clientes como nunca antes!
+                  </h2>
+
+                  <p className="text-gray-600 leading-relaxed">
+                    Con nuestro{" "}
+                    <strong>sistema inalámbrico de llamada para mesas</strong>{" "}
+                    🍽️ tus clientes podrán:
+                  </p>
+
+                  <ul className="list-disc list-inside text-gray-600 space-y-1">
+                    <li>✅ Pedir atención</li>
+                    <li>✅ Solicitar la cuenta</li>
+                    <li>✅ Hacer su pedido</li>
+                  </ul>
+
+                  <p className="text-gray-700 font-medium">
+                    ✨ ¡Todo con solo presionar un botón!
+                  </p>
+                </div>
+
+                {/* Imagen */}
+                <div className="md:w-1/2 flex justify-center items-center bg-white">
+                  <img
+                    src="/noti.jpeg"
+                    alt="Sistema de notificación"
+                    className="w-full h-auto object-cover"
+                  />
+                </div>
+              </div>
+
+              {/* Segunda parte */}
+              <div className="p-6 bg-white text-gray-700 space-y-3">
+                <p>
+                  Mejora la <strong>eficiencia</strong>, evita{" "}
+                  <strong>esperas innecesarias</strong> y ofrece un servicio más
+                  ágil y moderno.
+                </p>
+                <p>
+                  Ideal para <strong>restaurantes, cafés y bares</strong> que
+                  buscan destacar por su atención y tecnología. 📲
+                </p>
+                <div className="pt-2">
+                  <button className="bg-blue-600 text-white px-5 py-2 rounded-full hover:bg-blue-700 transition">
+                    🌟 ¡Moderniza tu servicio hoy!
+                  </button>
+                </div>
+              </div>
             </div>
           )}
         </div>
