@@ -2,10 +2,12 @@
 import React, { useState, useEffect } from "react";
 import { FONDO } from "@/styles/colors";
 import { useCajaStore, CajaData } from "@/stores/cierreDeCajaStore";
-import { useEmpleadosStore, Empleado } from "@/stores/empleadosStore";
+import { Empleado } from "@/stores/empleadosStore";
 import Spinner from "@/components/feedback/Spinner";
 import BotonRestaurante from "@/components/ui/Boton";
 import { useAuthStore } from "@/stores/authStore";
+import { Printer } from "lucide-react";
+import { handlePrint } from "@/helpers/PrintCierreDeCaja";
 
 export default function CierreDeCaja() {
   const { user } = useAuthStore();
@@ -16,11 +18,6 @@ export default function CierreDeCaja() {
     cajaActiva,
     loading: loadingCajas,
   } = useCajaStore();
-  // const {
-  //   traerEmpleados,
-  //   empleados,
-  //   loading: loadingEmpleados,
-  // } = useEmpleadosStore();
 
   const [search, setSearch] = useState("");
   const [fechaDesde, setFechaDesde] = useState("");
@@ -54,14 +51,6 @@ export default function CierreDeCaja() {
 
   const usuariosMap = new Map<string, Empleado>();
   const establecimientosMap = new Map<string, { nombre: string }>();
-  // empleados.forEach((emp) => {
-  //   usuariosMap.set(emp.id, emp);
-  //   if (!establecimientosMap.has(emp.establecimiento.id)) {
-  //     establecimientosMap.set(emp.establecimiento.id, {
-  //       nombre: emp.establecimiento.nombre,
-  //     });
-  //   }
-  // });
 
   const filteredCaja = cierresDeCaja.filter((item) => {
     const establecimiento =
@@ -109,6 +98,79 @@ export default function CierreDeCaja() {
       minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     }).format(num);
+  };
+
+  // Genera líneas tipo: "Saldo Final:           $ 25.000"
+  const formatLine = (label: string, value: string | number, width = 40) => {
+    const texto = `${label}:`;
+    const num = typeof value === "number" ? formatNumber(value) : value;
+    const linea = `${texto} $${num}`;
+    const espacios = width - linea.length;
+    return `${texto}${" ".repeat(Math.max(1, espacios - texto.length))}$${num}`;
+  };
+
+  //   const handlePrint = (item: CajaData) => {
+  //     console.log(item);
+  //     const apertura = new Date(item.fecha_hora_apertura).toLocaleString();
+  //     const cierre = item.fecha_hora_cierre
+  //       ? new Date(item.fecha_hora_cierre).toLocaleString()
+  //       : "No cerrado";
+
+  //     // Auxiliar para alinear a la derecha
+  //     const formatLine = (label: string, value: string | number, width = 40) => {
+  //       const texto = `${label}:`;
+  //       const num = typeof value === "number" ? formatNumber(value) : value;
+  //       const linea = `${texto} $${num}`;
+  //       const espacios = width - linea.length;
+  //       return `${texto}${" ".repeat(
+  //         Math.max(1, espacios - texto.length)
+  //       )}$${num}`;
+  //     };
+
+  //     const ticket = `
+  // ==============================
+  //           CIERRE DE CAJA
+  // ==============================
+  // Establecimiento: ${item.establecimiento.nombre}
+  // Cajero:          ${item.usuarioCajero.nombre}
+  // Apertura:        ${apertura}
+  // Cierre:          ${cierre}
+  // ------------------------------
+  // ${formatLine("Saldo Inicial", item.saldo_inicial_caja)}
+  // ${formatLine("Saldo Final", item.saldo_final_contado)}
+  // ${formatLine("Diferencia", item.diferencia_caja)}
+  // ${formatLine("Gastos", item.gastos_operacionales)}
+  // ------------------------------
+  // ${formatLine("Ventas Netas", item.total_neto_ventas)}
+  // ${formatLine("Efectivo", item.total_pagos_efectivo)}
+  // ${formatLine("Tarjeta", item.total_pagos_tarjeta)}
+  // ${formatLine("Otros", item.total_pagos_otros)}
+  // ${formatLine("Propina", item.total_propina)}
+  // ------------------------------
+  // Observaciones:
+  // ${item.observaciones ?? "Ninguna"}
+  // ==============================
+  //    ¡Gracias por su trabajo!
+  // ==============================
+  // `;
+
+  //     const printWindow = window.open("", "_blank", "width=300,height=600");
+  //     if (printWindow) {
+  //       printWindow.document.write(`
+  //       <pre style="font-family: monospace; font-size: 12px; line-height: 1.3;">
+  // ${ticket}
+  //       </pre>
+  //       <script>
+  //         window.print();
+  //         setTimeout(() => window.close(), 500);
+  //       </script>
+  //     `);
+  //       printWindow.document.close();
+  //     }
+  //   };
+
+  const onClickPrint = (item: any) => {
+    handlePrint(item); // item es el objeto CajaData que mostraste
   };
 
   return (
@@ -251,7 +313,13 @@ export default function CierreDeCaja() {
                           <td className="py-4 px-6">
                             ${formatNumber(item.diferencia_caja)}
                           </td>
-                          <td className="py-4 px-6">
+                          <td className="py-4 px-6 flex">
+                            <button
+                              onClick={() => onClickPrint(item)}
+                              className="flex items-center gap-2 bg-green-500 text-white hover:bg-green-600 px-4 py-2 shadow-md transition border rounded-full"
+                            >
+                              <Printer className="w-5 h-5" />
+                            </button>
                             <BotonRestaurante
                               label={isExpanded ? "Ocultar" : "Ver"}
                               onClick={() => toggleDetalles(item.id)}
@@ -307,9 +375,9 @@ export default function CierreDeCaja() {
                       <p>
                         <strong>Diferencia:</strong> ${item.diferencia_caja}
                       </p>
-                      <div className="mt-4 mb-4">
+                      <div className="flex justify-end gap-4 mt-6">
                         <BotonRestaurante
-                          label={isExpanded ? "Ocultar" : "Ver Detalles"}
+                          label="Cerrar"
                           onClick={() => toggleDetalles(item.id)}
                         />
                       </div>

@@ -253,6 +253,7 @@ export const useCajaStore = create<CajaState>((set) => ({
   },
 
   generarTicketZ: async (idCaja: string) => {
+    console.log("llegamos a tikect z");
     set({ loading: true });
     try {
       const token = getTokenFromStore();
@@ -267,7 +268,6 @@ export const useCajaStore = create<CajaState>((set) => ({
       );
 
       if (!res.ok) throw new Error("Error al generar el PDF");
-
       // Obtener el blob (PDF)
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);

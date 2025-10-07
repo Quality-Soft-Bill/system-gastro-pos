@@ -69,8 +69,8 @@ const FormCierreCaja: React.FC<ModalFormProps> = ({ isOpen, onClose }) => {
     };
     const response = await cierreDeCaja(formattedData);
     if (!response) return;
-    const responseZ = await generarTicketZ(cajaActiva?.id || "");
-    if (!responseZ) return;
+    // generarTicketZ(cajaActiva?.id || "");
+
     handleVolverAtras();
   };
 

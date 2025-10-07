@@ -426,6 +426,7 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
   },
 
   imprimirComanda: async (pedidoId) => {
+    console.log("llegamos a imprimir comanda");
     const token = useAuthStore.getState().token;
     set({ loadingComanda: true });
     try {
@@ -436,10 +437,14 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         },
       });
 
+      console.log("'llegooo");
+
       if (!res.ok) {
-        const errorData = await res.json();
-        throw new Error(errorData.message || "Error al generar el PDF.");
+        const errorData = await res.text();
+        console.error(errorData);
+        throw new Error("Error al generar el PDF de la comanda.");
       }
+      console.log("'paso el filtrtrrroo");
 
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);
