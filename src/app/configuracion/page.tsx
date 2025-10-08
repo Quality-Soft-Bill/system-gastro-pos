@@ -32,6 +32,7 @@ export type IImpresora = {
   nombre: string;
   descripcion: string;
   tipo_impresion: string;
+  tipo_conexion_tecnico:string;
   activa: boolean;
   establecimiento_id?: string;
 };
@@ -272,44 +273,39 @@ export default function Configuracion() {
     setImpresoraForm((prev) => ({ ...prev, [field]: value }));
     setImpresoraErrors((prev) => ({ ...prev, [field]: false }));
   };
-// ...
+
   const editarImpresora = (impresora: IImpresora) => {
     setImpresoraForm({
-      descripcion: impresora.nombre, 
-      nombre: impresora.descripcion, 
+      descripcion: impresora.descripcion, 
+      nombre: impresora.nombre, 
       tipo_impresion: impresora.tipo_impresion,
       activa: impresora.activa,
     });
     setEditandoImpresora(impresora.id);
   };
 
-// ... otras funciones, estados, etc.
-
   const agregarOEditarImpresora = () => {
-    if (!validateImpresoraForm()) {
-      console.error("Hay errores en el formulario de impresora");
-      return;
-    }
-    
-    const nuevaImpresora: IImpresora = {
-      id: editandoImpresora || "",
-      nombre: impresoraForm.descripcion.trim(), 
-      descripcion: impresoraForm.nombre.trim(), 
-
-      tipo_impresion: impresoraForm.tipo_impresion,
-      activa: impresoraForm.activa,
-      establecimiento_id: user?.establecimiento_id,
-    };
-    const { id, ...ImpresoraSinId } = nuevaImpresora;
-
-    if (editandoImpresora) {
-      actualizarImpresora(ImpresoraSinId, id);
-    } else {
-      crearImpresora(ImpresoraSinId);
-    }
-    cancelarEdicion(); 
-  };
-
+    if (!validateImpresoraForm()) {
+      console.error("Hay errores en el formulario de impresora");
+      return;
+    }
+    const nuevaImpresora: IImpresora = {
+      id: editandoImpresora || "",
+      nombre: impresoraForm.tipo_impresion.trim(), 
+      descripcion: impresoraForm.nombre.trim(), 
+      tipo_impresion: impresoraForm.tipo_impresion, 
+      tipo_conexion_tecnico: "USB" ,
+      activa: impresoraForm.activa,
+      establecimiento_id: user?.establecimiento_id,
+    };
+    const { id, ...ImpresoraSinId } = nuevaImpresora; 
+    if (editandoImpresora) {
+      actualizarImpresora(ImpresoraSinId, id);
+    } else {
+      crearImpresora(ImpresoraSinId);
+    }
+    cancelarEdicion(); 
+};
   return (
     <div className="p-6 bg-gray-50 min-h-screen font-sans">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between mb-6">
