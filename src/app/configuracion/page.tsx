@@ -23,21 +23,19 @@ import {
 } from "lucide-react";
 import React, { useState, useEffect } from "react";
 import toast from "react-hot-toast";
-
 export type IFormMedioDePago = {
   es_efectivo: boolean;
   nombre: string;
 };
-
 export type IImpresora = {
   id: string;
   nombre: string;
   descripcion: string;
   tipo_impresion: string;
+  tipo_conexion_tecnico:string;
   activa: boolean;
   establecimiento_id?: string;
 };
-
 type FormState = {
   limite_cancelacion_preparacion_minutos: number;
   limite_cancelacion_enviado_cocina_minutos: number;
@@ -46,27 +44,22 @@ type FormState = {
   mesas: string | number;
   electronica: boolean;
 };
-
 type ImpresoraFormState = {
   nombre: string;
   descripcion: string;
   tipo_impresion: string;
   activa: boolean;
 };
-
 type ImpresoraFormErrors = {
   nombre?: boolean;
   descripcion?: boolean;
   tipo_impresion?: boolean;
 };
-
-
 type FormErrors = {
   minutos?: boolean;
   mesas?: boolean;
   maximoCuentas?: boolean;
 };
-
 const BotonRestaurante = ({
   label,
   onClick,
@@ -95,7 +88,6 @@ const BotonRestaurante = ({
         };
     }
   };
-
   return (
     <button
       onClick={onClick}
@@ -106,7 +98,6 @@ const BotonRestaurante = ({
     </button>
   );
 };
-
 export default function Configuracion() {
   const {
     mediosDePago,
@@ -138,36 +129,31 @@ export default function Configuracion() {
     electronica: false,
   });
   const confirm = useConfirm();
-
   const [esEfectivo, setEsEfectivo] = useState(false);
   const [errors, setErrors] = useState<FormErrors>({});
   const [nuevoMedio, setNuevoMedio] = useState<string>("");
-
   const [impresoraForm, setImpresoraForm] = useState<ImpresoraFormState>({
     nombre: "",
     descripcion: "",
     tipo_impresion: "",
     activa: true,
   });
-
   const [impresoraErrors, setImpresoraErrors] = useState<ImpresoraFormErrors>(
     {}
   );
   const [editandoImpresora, setEditandoImpresora] = useState<string | null>(
     null
   );
-
   useEffect(() => {
     traerMediosDePago();
     traerImpresoras();
-    traerImpresorasDisponibles(PLUGIN_IP, PLUGIN_PUERTO); 
+    traerImpresorasDisponibles();
   }, []);
   useEffect(() => {
     if (user?.establecimiento_id) {
       traerConfiguracionEstablecimiento();
     }
   }, [user]);
-
   useEffect(() => {
     if (configuracionPedidos) {
       setForm((prev) => ({
@@ -181,7 +167,6 @@ export default function Configuracion() {
       }));
     }
   }, [configuracionPedidos]);
-
   const onUpdate = (updatedFields: Partial<FormState>) => {
     setForm((prev) => ({ ...prev, ...updatedFields }));
     const cleanedErrors: Partial<FormErrors> = {};
@@ -190,7 +175,6 @@ export default function Configuracion() {
     });
     setErrors((prev) => ({ ...prev, ...cleanedErrors }));
   };
-
   const validateForm = () => {
     const newErrors: FormErrors = {};
     if (form.limite_cancelacion_preparacion_minutos < 0)
@@ -201,23 +185,16 @@ export default function Configuracion() {
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
-
-const PLUGIN_IP = '127.0.0.1'; 
-const PLUGIN_PUERTO = 8000;
-
   const toggleImpresoraActiva = (impresora: IImpresora, newState: boolean) => {
     const paraEditar = {
       nombre: impresora.nombre,
-      descripcion: (impresora as any).descripcion || "N/A",
+      descripcion: impresora.descripcion, 
       tipo_impresion: impresora.tipo_impresion,
       activa: newState,
       establecimiento_id: user?.establecimiento_id,
     };
-
     actualizarImpresora(paraEditar, impresora.id);
   };
-
-
   const handleSubmit = async () => {
     if (validateForm()) {
       const dataToUpdate: IConfiguracionPedidos = {
@@ -227,13 +204,11 @@ const PLUGIN_PUERTO = 8000;
           form.limite_cancelacion_enviado_cocina_minutos,
         limite_edicion_pedido_minutos: form.limite_edicion_pedido_minutos,
       };
-
       await crearOActualizarConfiguracionPedidos(dataToUpdate);
     } else {
       toast.error("Hay errores en el formulario");
     }
   };
-
   const agregarMedio = () => {
     const trimmed = nuevoMedio.trim();
     if (!trimmed) {
@@ -273,27 +248,14 @@ const PLUGIN_PUERTO = 8000;
     }
     eliminarMedioDePago(id);
   };
-
-
   const validateImpresoraForm = () => {
     const newErrors: ImpresoraFormErrors = {};
-
     if (!impresoraForm.nombre.trim()) newErrors.nombre = true;
     if (!impresoraForm.descripcion.trim()) newErrors.descripcion = true;
     if (!impresoraForm.tipo_impresion) newErrors.tipo_impresion = true;
     setImpresoraErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
-
-
-
-
-
-
-
-
-
-
   const handleEliminarImpresora = async (id: string) => {
     const confirmado = await confirm({
       title: "¿Deseas eliminar esta impresora?",
@@ -304,7 +266,6 @@ const PLUGIN_PUERTO = 8000;
     if (!confirmado) return;
     eliminarImpresora(id);
   };
-
   const onImpresoraFormUpdate = (
     field: keyof ImpresoraFormState,
     value: any
@@ -313,41 +274,38 @@ const PLUGIN_PUERTO = 8000;
     setImpresoraErrors((prev) => ({ ...prev, [field]: false }));
   };
 
-  // ...
   const editarImpresora = (impresora: IImpresora) => {
     setImpresoraForm({
-      nombre: impresora.nombre,
-      descripcion: (impresora as any).descripcion,
+      descripcion: impresora.descripcion, 
+      nombre: impresora.nombre, 
       tipo_impresion: impresora.tipo_impresion,
       activa: impresora.activa,
     });
     setEditandoImpresora(impresora.id);
   };
+
   const agregarOEditarImpresora = () => {
-    if (!validateImpresoraForm()) {
-      console.error("Hay errores en el formulario de impresora");
-      return;
-    }
-    const nuevaImpresora: IImpresora = {
-      id: editandoImpresora || "",
-      nombre: impresoraForm.nombre.trim(),
-      descripcion: impresoraForm.descripcion.trim(),
-      tipo_impresion: impresoraForm.tipo_impresion,
-      activa: impresoraForm.activa,
-      establecimiento_id: user?.establecimiento_id,
-    };
-
-    const { id, ...ImpresoraSinId } = nuevaImpresora;
-
-    if (editandoImpresora) {
-      actualizarImpresora(ImpresoraSinId, nuevaImpresora.id);
-    } else {
-      crearImpresora(ImpresoraSinId);
-    }
-
-    cancelarEdicion();
-  };
-
+    if (!validateImpresoraForm()) {
+      console.error("Hay errores en el formulario de impresora");
+      return;
+    }
+    const nuevaImpresora: IImpresora = {
+      id: editandoImpresora || "",
+      nombre: impresoraForm.tipo_impresion.trim(), 
+      descripcion: impresoraForm.nombre.trim(), 
+      tipo_impresion: impresoraForm.tipo_impresion, 
+      tipo_conexion_tecnico: "USB" ,
+      activa: impresoraForm.activa,
+      establecimiento_id: user?.establecimiento_id,
+    };
+    const { id, ...ImpresoraSinId } = nuevaImpresora; 
+    if (editandoImpresora) {
+      actualizarImpresora(ImpresoraSinId, id);
+    } else {
+      crearImpresora(ImpresoraSinId);
+    }
+    cancelarEdicion(); 
+};
   return (
     <div className="p-6 bg-gray-50 min-h-screen font-sans">
       <header className="flex flex-col sm:flex-row sm:items-center justify-between mb-6">
@@ -367,7 +325,6 @@ const PLUGIN_PUERTO = 8000;
                 Configuración de Pedidos
               </h2>
             </div>
-
             <InputFieldDos
               label="Límite de cancelación preparación en minutos"
               type="number"
@@ -380,7 +337,6 @@ const PLUGIN_PUERTO = 8000;
                 })
               }
             />
-
             <InputFieldDos
               label="Límite de cancelación ya enviado a cocina en minutos"
               type="number"
@@ -393,7 +349,6 @@ const PLUGIN_PUERTO = 8000;
                 })
               }
             />
-
             <InputFieldDos
               label="Límite de edición pedido en minutos"
               type="number"
@@ -404,7 +359,6 @@ const PLUGIN_PUERTO = 8000;
                 })
               }
             />
-
             <div className="mb-auto mt-28">
               <BotonRestaurante
                 label="Guardar Configuración"
@@ -419,7 +373,6 @@ const PLUGIN_PUERTO = 8000;
                 Medios de Pago
               </h2>
             </div>
-
             <div className="flex gap-2 mb-4 items-center">
               <input
                 type="text"
@@ -430,7 +383,6 @@ const PLUGIN_PUERTO = 8000;
               />
               <BotonRestaurante label="Agregar" onClick={agregarMedio} />
             </div>
-
             <ul className="space-y-2">
               {mediosDePago.map((medio) => (
                 <li
@@ -465,123 +417,114 @@ const PLUGIN_PUERTO = 8000;
             Configuración de Impresoras
           </h2>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6  text-gray-500">
-<div className="border border-gray-200 rounded-lg p-4">
-    <h3 className="text-lg font-medium mb-4">
-        {editandoImpresora
-            ? "Editar Impresora"
-            : "Agregar Nueva Impresora"}
-    </h3>
-    <div className="mb-4">
-        <BotonRestaurante 
-            label={loading ? <Spinner /> : "Buscar Impresoras Disponibles"}
-            onClick={() => traerImpresorasDisponibles(PLUGIN_IP, PLUGIN_PUERTO)} 
-            variant="secondary"
-        />
-        <p className="text-xs text-gray-500 mt-1">
-            (Conexión al plugin: ${PLUGIN_IP}:${PLUGIN_PUERTO} configurado en el backend)
-        </p>
-    </div>
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <InputFieldDos
-            label="Nombre Amigable (Descripción)"
-            value={impresoraForm.descripcion}
-            onChange={(e) =>
-                onImpresoraFormUpdate("descripcion", e.target.value)
-            }
-            error={impresoraErrors.descripcion}
-            placeholder="Ej: Tiquete de Caja Principal"
-        />
-
-        {/* Campo Nombre/Driver (Selección del Driver) */}
-        <div className="flex flex-col mb-4">
-            <label className="text-sm font-medium text-gray-700 mb-1" htmlFor="impresora-nombre">
-                Driver (Nombre Técnico)
-            </label>
-            <div className="relative">
-                <select
-                    id="impresora-nombre"
-                    value={impresoraForm.nombre}
-                    onChange={(e) => onImpresoraFormUpdate("nombre", e.target.value)}
-                    disabled={impresorasDisponibles.length === 0}
-                    className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none transition-all ${
-                        impresoraErrors.nombre 
-                            ? "border-red-500 ring-red-200 ring-2" 
-                            : "border-gray-300 focus:ring-2 focus:ring-orange-500"
-                    } ${impresoraForm.nombre === "" ? 'text-gray-400' : 'text-gray-700'}`}
-                >
-                    <option value="" disabled>
-                        {loading 
-                            ? "Cargando..." 
-                            : impresorasDisponibles.length === 0 
-                                ? "Presione 'Buscar Impresoras' primero"
-                                : "Seleccione un driver..."
-                        }
-                    </option>
-                    {impresorasDisponibles.map((disp) => (
-                        <option key={disp.nombre} value={disp.nombre} className="text-gray-900">
-                            {disp.nombre}
-                        </option>
-                    ))}
-                </select>
-            </div>
-            {impresoraErrors.nombre && (
-                <p className="text-xs text-red-500 mt-1">
-                    Debe seleccionar un driver.
+            <div className="border border-gray-200 rounded-lg p-4">
+              <h3 className="text-lg font-medium mb-4">
+                {editandoImpresora
+                  ? "Editar Impresora"
+                  : "Agregar Nueva Impresora"}
+              </h3>
+            <div className="mb-4">
+                <BotonRestaurante
+                  label={loading ? <Spinner /> : "Buscar Impresoras Disponibles"}
+                  onClick={() => traerImpresorasDisponibles()}
+                  variant="secondary"
+                />
+                <p className="text-xs text-gray-500 mt-1">
+                  (La lista debe aparecer en el selector 'Driver' de abajo.)
                 </p>
-            )}
-        </div>
-        
-        {/* Los InputFieldDos de IP y Puerto DEBEN ELIMINARSE 
-            (el código de abajo asume que ya los eliminaste y que solo quedó el de tipo_impresion)
-        */}
+              </div>
 
-        {/* Campo Tipo de Impresión (Selección del Rol) */}
-        <div className="flex flex-col mb-4">
-            <label className="text-sm font-medium text-gray-700 mb-1" htmlFor="tipo-impresion">
-                Tipo de Impresión (Rol)
-            </label>
-            <select
-                id="tipo-impresion"
-                value={impresoraForm.tipo_impresion}
-                onChange={(e) => onImpresoraFormUpdate("tipo_impresion", e.target.value)}
-                className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 ${
-                    impresoraErrors.tipo_impresion 
-                        ? "border-red-500 ring-red-200" 
+              
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                
+                <InputFieldDos
+                  label="Nombre Amigable (Ej: Caja Tiquetes)" 
+                  value={impresoraForm.descripcion} 
+                  onChange={(e) =>
+                    onImpresoraFormUpdate("descripcion", e.target.value)
+                  }
+                  error={impresoraErrors.descripcion}
+                  placeholder="Ej: Tiquete de Caja Principal"
+                />
+
+                <div className="flex flex-col mb-4">
+                  <label className="text-sm font-medium text-gray-700 mb-1" htmlFor="impresora-nombre">
+                    Driver (Nombre Técnico)
+                  </label>
+                  <div className="relative">
+                   <select
+  id="impresora-nombre"
+  value={impresoraForm.nombre}
+  onChange={(e) => onImpresoraFormUpdate("nombre", e.target.value)}
+  disabled={impresorasDisponibles.length === 0}
+  className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none transition-all ${impresoraErrors.nombre
+      ? "border-red-500 ring-red-200 ring-2"
+      : "border-gray-300 focus:ring-2 focus:ring-orange-500"
+    } ${impresoraForm.nombre === "" ? 'text-gray-400' : 'text-gray-700'}`}
+>
+  <option value="" disabled>
+    {loading
+      ? "Cargando..."
+      : impresorasDisponibles.length === 0
+        ? "Presione 'Buscar Impresoras' primero"
+        : "Seleccione un driver..."
+    }
+  </option>
+  {impresorasDisponibles.map((driver) => (
+    <option 
+      key={driver.ruta} 
+      value={driver.ruta} 
+      title={`Tipo: ${driver.tipo}`}
+    >
+      {driver.nombre} ({driver.tipo})
+    </option>
+  ))}
+</select>
+
+                  </div>
+                  {impresoraErrors.nombre && (
+                    <p className="text-xs text-red-500 mt-1">
+                      Debe seleccionar un driver.
+                    </p>
+                  )}
+                </div>
+                <div className="flex flex-col mb-4">
+                  <label className="text-sm font-medium text-gray-700 mb-1" htmlFor="tipo-impresion">
+                    Tipo de Impresión (Rol)
+                  </label>
+                  <select
+                    id="tipo-impresion"
+                    value={impresoraForm.tipo_impresion}
+                    onChange={(e) => onImpresoraFormUpdate("tipo_impresion", e.target.value)}
+                    className={`w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 ${impresoraErrors.tipo_impresion
+                        ? "border-red-500 ring-red-200"
                         : "border-gray-300 focus:ring-orange-500"
-                } ${impresoraForm.tipo_impresion === "" ? 'text-gray-400' : 'text-gray-700'}`}
-            >
-                <option value="" disabled>Seleccione el rol...</option>
-                <option value="COCINA">COCINA (Comandas)</option>
-                <option value="CAJA">CAJA (Tiquetes/Facturas)</option>
-            </select>
-            {impresoraErrors.tipo_impresion && (
-                <p className="text-xs text-red-500 mt-1">
-                    Debe seleccionar el tipo de impresión.
-                </p>
-            )}
-        </div>
-        
-    </div>
- 
-           <div className="flex gap-4 mt-6 pt-4 border-t border-gray-100">
-                        <BotonRestaurante 
-                            label={editandoImpresora ? "Guardar Cambios" : "Agregar Impresora"}
-                            onClick={agregarOEditarImpresora} 
-                        />
-                        {editandoImpresora && (
-                            <BotonRestaurante 
-                                label="Cancelar Edición"
-                                onClick={cancelarEdicion}
-                                variant="secondary"
-                            />
-                        )}
-                    </div>
-
-
-
-
-
-
+                      } ${impresoraForm.tipo_impresion === "" ? 'text-gray-400' : 'text-gray-700'}`}
+                  >
+                    <option value="" disabled>Seleccione el rol...</option>
+                    <option value="COCINA">COCINA (Comandas)</option>
+                    <option value="CAJA">CAJA (Tiquetes/Facturas)</option>
+                  </select>
+                  {impresoraErrors.tipo_impresion && (
+                    <p className="text-xs text-red-500 mt-1">
+                      Debe seleccionar el tipo de impresión.
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="flex gap-4 mt-6 pt-4 border-t border-gray-100">
+                <BotonRestaurante
+                  label={editandoImpresora ? "Guardar Cambios" : "Agregar Impresora"}
+                  onClick={agregarOEditarImpresora}
+                />
+                {editandoImpresora && (
+                  <BotonRestaurante
+                    label="Cancelar Edición"
+                    onClick={cancelarEdicion}
+                    variant="secondary"
+                  />
+                )}
+              </div>
             </div>
             <div>
               <h3 className="text-lg font-medium mb-4">
@@ -626,8 +569,8 @@ const PLUGIN_PUERTO = 8000;
                               {impresora.nombre}
                               <span
                                 className={`px-2 py-1 text-xs font-medium rounded-full ${impresora.activa
-                                    ? "bg-green-100 text-green-800"
-                                    : "bg-red-100 text-red-800"
+                                  ? "bg-green-100 text-green-800"
+                                  : "bg-red-100 text-red-800"
                                   }`}
                               >
                                 {impresora.activa ? "Activa" : "Inactiva"}
@@ -636,13 +579,12 @@ const PLUGIN_PUERTO = 8000;
                             <div
                               className={`text-sm mt-1 space-y-1 text-gray-600`}
                             >
-                  
                               <p>
                                 <strong>Tipo:</strong>
                                 <span
                                   className={`ml-1 px-2 py-0.5 text-xs rounded-full font-medium ${isEditing
-                                      ? "bg-blue-200 text-blue-800"
-                                      : "bg-blue-100 text-blue-800"
+                                    ? "bg-blue-200 text-blue-800"
+                                    : "bg-blue-100 text-blue-800"
                                     }`}
                                 >
                                   {impresora.tipo_impresion}
@@ -650,7 +592,6 @@ const PLUGIN_PUERTO = 8000;
                               </p>
                             </div>
                           </div>
-
                           <div className="flex gap-1 ml-4">
                             <Checkbox
                               checked={impresora.activa}
@@ -658,12 +599,11 @@ const PLUGIN_PUERTO = 8000;
                                 toggleImpresoraActiva(impresora, e)
                               }
                             />
-
                             <button
                               onClick={() => editarImpresora(impresora)}
                               className={`p-2 rounded-lg transition-colors ${isEditing
-                                  ? "bg-blue-100 text-blue-700 border-2 border-blue-300"
-                                  : "text-blue-600 hover:bg-blue-50"
+                                ? "bg-blue-100 text-blue-700 border-2 border-blue-300"
+                                : "text-blue-600 hover:bg-blue-50"
                                 }`}
                               title="Editar impresora"
                             >
@@ -698,7 +638,6 @@ const PLUGIN_PUERTO = 8000;
             </div>
           </div>
         </div>
-
         {loading || (loadingMedios && <Spinner />)}
       </div>
     </div>
