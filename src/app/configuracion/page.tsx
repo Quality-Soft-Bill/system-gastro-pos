@@ -256,16 +256,16 @@ export default function Configuracion() {
     setImpresoraErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
-  const handleEliminarImpresora = async (id: string) => {
-    const confirmado = await confirm({
-      title: "¿Deseas eliminar esta impresora?",
-      description: "La accion es permanente",
-      confirmText: "Eliminar",
-      cancelText: "Cancelar",
-    });
-    if (!confirmado) return;
-    eliminarImpresora(id);
-  };
+const handleEliminarImpresora = async (id: string) => {
+    const impresoraAEliminar = impresoras.find(i => i.id === id);
+    if (impresoraAEliminar) {
+        const nombreTecnico = impresoraAEliminar.descripcion; 
+        eliminarImpresora(id, nombreTecnico); 
+    } else {
+        toast.error("Impresora no encontrada localmente.");
+    }
+};
+
   const onImpresoraFormUpdate = (
     field: keyof ImpresoraFormState,
     value: any
@@ -283,28 +283,37 @@ export default function Configuracion() {
     });
     setEditandoImpresora(impresora.id);
   };
+const agregarOEditarImpresora = () => {
+    if (!validateImpresoraForm()) {
+        console.error("Hay errores en el formulario de impresora");
+        return;
+    }
+    const configPlugin = impresorasDisponibles.find(
+        (i) => i.ruta === impresoraForm.nombre.trim()
+    );
 
-  const agregarOEditarImpresora = () => {
-    if (!validateImpresoraForm()) {
-      console.error("Hay errores en el formulario de impresora");
-      return;
-    }
-    const nuevaImpresora: IImpresora = {
-      id: editandoImpresora || "",
-      nombre: impresoraForm.tipo_impresion.trim(), 
-      descripcion: impresoraForm.nombre.trim(), 
-      tipo_impresion: impresoraForm.tipo_impresion, 
-      tipo_conexion_tecnico: "USB" ,
-      activa: impresoraForm.activa,
-      establecimiento_id: user?.establecimiento_id,
-    };
+    if (!configPlugin) {
+        toast.error("No se encontró el driver seleccionado en la lista de disponibles.");
+        return;
+    }
+    const nuevaImpresora: IImpresora = {
+        id: editandoImpresora || "",
+        nombre: impresoraForm.descripcion.trim(),     
+        descripcion: impresoraForm.nombre.trim(),    
+        tipo_impresion: impresoraForm.tipo_impresion, 
+        tipo_conexion_tecnico: "WINDOWS",
+        activa: impresoraForm.activa,
+        establecimiento_id: user?.establecimiento_id,
+    };
+    
     const { id, ...ImpresoraSinId } = nuevaImpresora; 
-    if (editandoImpresora) {
-      actualizarImpresora(ImpresoraSinId, id);
-    } else {
-      crearImpresora(ImpresoraSinId);
-    }
-    cancelarEdicion(); 
+
+    if (editandoImpresora) {
+        actualizarImpresora(ImpresoraSinId, id);
+    } else {
+        crearImpresora(ImpresoraSinId, configPlugin); 
+    }
+    cancelarEdicion(); 
 };
   return (
     <div className="p-6 bg-gray-50 min-h-screen font-sans">
