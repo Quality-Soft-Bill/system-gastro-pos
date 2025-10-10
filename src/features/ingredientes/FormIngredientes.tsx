@@ -39,6 +39,18 @@ interface Errors {
   observaciones: boolean;
 }
 
+const formatNumber = (value: any): number => {
+  if (value === null || value === undefined || value === "") return 0; // opcional, placeholder
+
+  const num = Number(value);
+  if (isNaN(num)) return value; // si no es número, devuelvo tal cual
+
+  if (Number.isInteger(num)) {
+    return num;
+  }
+  return Number(num.toFixed(2));
+};
+
 const FormIngredientes: React.FC<ModalFormProps> = ({
   isOpen,
   ingrediente,
@@ -78,11 +90,11 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
         id: ingrediente?.id,
         nombre: ingrediente?.nombre,
         unidad_medida: ingrediente?.unidad_medida,
-        stock_actual: ingrediente?.stock_actual,
-        stock_minimo: ingrediente?.stock_minimo,
-        costo_unitario: ingrediente?.costo_unitario,
+        stock_actual: formatNumber(ingrediente?.stock_actual),
+        stock_minimo: formatNumber(ingrediente?.stock_minimo),
+        costo_unitario: formatNumber(ingrediente?.costo_unitario),
         observaciones: ingrediente?.observaciones,
-        volumen_por_unidad: ingrediente?.volumen_por_unidad,
+        volumen_por_unidad: formatNumber(ingrediente?.volumen_por_unidad),
       });
     } else {
       setFormData({
@@ -92,19 +104,12 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
         stock_actual: 0,
         stock_minimo: 0,
         costo_unitario: 0,
-        observaciones: "",
         volumen_por_unidad: 0,
+        observaciones: "",
       });
+      resetErrors();
     }
-    setErrors({
-      nombre: false,
-      unidad_medida: false,
-      stock_actual: false,
-      stock_minimo: false,
-      costo_unitario: false,
-      observaciones: false,
-      volumen_por_unidad: false,
-    });
+    // 👇 importante: no toques formData si ingrediente === undefined
   }, [ingrediente]);
 
   useEffect(() => {
@@ -126,7 +131,9 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
     const newErrors: Errors = {
       unidad_medida: formData.unidad_medida === "",
       nombre: formData.nombre.trim() === "",
-      stock_actual: isNaN(Number(formData.stock_actual)) || Number(formData.stock_actual) < 0, 
+      stock_actual:
+        isNaN(Number(formData.stock_actual)) ||
+        Number(formData.stock_actual) < 0,
       stock_minimo: Number(formData.stock_minimo) <= 0,
       costo_unitario: Number(formData.costo_unitario) <= 0,
       observaciones: false,
@@ -153,17 +160,16 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
     if (formData.unidad_medida === "unidades") {
       dataToSend.volumen_por_unidad = Number(formData.volumen_por_unidad);
     }
-    console.log(dataToSend);
-    let respuesta = false;
+
+    let respuesta = null;
     if (ingrediente) {
       respuesta = await actualizarIngrediente(dataToSend);
     } else {
       respuesta = await crearIngrediente(dataToSend);
     }
 
-    if (respuesta) {
-      handleCancel();
-    }
+    if (respuesta === false) return;
+    handleCancel();
   };
 
   const handleCancel = () => {
@@ -177,6 +183,24 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
       volumen_por_unidad: 0,
       observaciones: "",
     });
+    resetErrors();
+    onClose();
+  };
+
+  const resetErrors = () => {
+    setErrors({
+      nombre: false,
+      unidad_medida: false,
+      stock_actual: false,
+      stock_minimo: false,
+      costo_unitario: false,
+      volumen_por_unidad: false,
+      observaciones: false,
+    });
+  };
+
+  const handleSoftClose = () => {
+    resetErrors();
     onClose();
   };
 
@@ -185,14 +209,14 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
   return (
     <div
       className="fixed inset-0 backdrop-blur-md bg-white/30 dark:bg-black/20 flex items-center justify-center z-[201] transition-all"
-      onClick={handleCancel}
+      onClick={handleSoftClose}
     >
       <div
         className="bg-white p-6 rounded-2xl shadow-lg w-full max-w-md max-h-[90vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-center justify-between mb-6">
-          <button onClick={handleCancel}>
+          <button onClick={handleSoftClose}>
             <ArrowLeft className="w-6 h-6 text-gray-600" />
           </button>
           <h2 className="text-xl font-semibold text-gray-700">
@@ -282,4 +306,3 @@ const FormIngredientes: React.FC<ModalFormProps> = ({
 };
 
 export default FormIngredientes;
-

@@ -31,6 +31,12 @@ export default function Proveedores() {
   const [modalVisible, setModalVisible] = useState(false);
   const [selectedId, setSelectedId] = useState<string>("");
   const [search, setSearch] = useState<string>("");
+  const [editingCell, setEditingCell] = useState<{
+    id: string;
+    field: "nombre" | "telefono" | "email" | "contacto";
+  } | null>(null);
+
+  const [editingValue, setEditingValue] = useState<string>("");
 
   // Paginación
   const [currentPage, setCurrentPage] = useState(1);
@@ -40,11 +46,26 @@ export default function Proveedores() {
     traerProveedores();
   }, []);
 
+  const handleSaveCell = (id: string, field: string) => {
+    const ingrediente = proveedores.find((i) => i.id === id);
+    if (!ingrediente) return;
+
+    let updateProveedor: any;
+
+    updateProveedor = { id, [field]: editingValue };
+
+    actualizarProveedor(updateProveedor);
+    setEditingCell(null);
+    setEditingValue("");
+  };
+
   const proveedoresFiltrados = useMemo(() => {
     if (!proveedores) return [];
-    return proveedores.filter((prov) =>
-      prov.nombre.toLowerCase().includes(search.toLowerCase())
-    );
+    return proveedores
+      .filter((prov) =>
+        prov.nombre.toLowerCase().includes(search.toLowerCase())
+      )
+      .sort((a, b) => a.nombre.localeCompare(b.nombre)); // <-- orden
   }, [proveedores, search]);
 
   // Paginación aplicada
@@ -127,19 +148,19 @@ export default function Proveedores() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3  text-xs font-medium text-gray-500 uppercase text-center">
                     Nombre
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3  text-xs font-medium text-gray-500 uppercase text-center">
                     Teléfono
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3  text-xs font-medium text-gray-500 uppercase text-center">
                     Email
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3  text-xs font-medium text-gray-500 uppercase text-center">
                     Contacto
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                  <th className="px-6 py-3  text-xs font-medium text-gray-500 uppercase text-center">
                     Acciones
                   </th>
                 </tr>
@@ -150,19 +171,151 @@ export default function Proveedores() {
                     key={prov.id}
                     className="hover:bg-gray-50 transition-colors"
                   >
-                    <td className="px-6 py-4 text-sm font-medium text-gray-900">
-                      {prov.nombre}
+                    <td className="py-4 text-sm text-gray-600 text-right  border-gray-200 w-[23%]">
+                      {editingCell?.id === prov.id &&
+                      editingCell?.field === "nombre" ? (
+                        <input
+                          type="text"
+                          value={editingValue}
+                          onChange={(e) => setEditingValue(e.target.value)}
+                          onBlur={() => {
+                            if (editingValue !== String(prov.nombre))
+                              handleSaveCell(prov.id, "nombre");
+                            setEditingCell(null);
+                            setEditingValue("");
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter")
+                              handleSaveCell(prov.id, "nombre");
+                            if (e.key === "Escape") setEditingCell(null);
+                          }}
+                          className="w-full text-center border rounded px-2 py-1"
+                          autoFocus
+                        />
+                      ) : (
+                        <span
+                          onClick={() => {
+                            setEditingCell({
+                              id: prov.id,
+                              field: "nombre",
+                            });
+                            setEditingValue(String(prov.nombre));
+                          }}
+                          className="cursor-pointer hover:bg-gray-100 px-2 py-1 inline-block w-full text-center"
+                        >
+                          {prov.nombre}
+                        </span>
+                      )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
-                      {prov.telefono}
+                    <td className="py-4 text-sm text-gray-600 text-right  border-gray-200 w-[23%]">
+                      {editingCell?.id === prov.id &&
+                      editingCell?.field === "telefono" ? (
+                        <input
+                          type="number"
+                          value={editingValue}
+                          onChange={(e) => setEditingValue(e.target.value)}
+                          onBlur={() => {
+                            if (editingValue !== String(prov.telefono))
+                              handleSaveCell(prov.id, "telefono");
+                            setEditingCell(null);
+                            setEditingValue("");
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter")
+                              handleSaveCell(prov.id, "telefono");
+                            if (e.key === "Escape") setEditingCell(null);
+                          }}
+                          className="w-full text-center border rounded px-2 py-1"
+                          autoFocus
+                        />
+                      ) : (
+                        <span
+                          onClick={() => {
+                            setEditingCell({
+                              id: prov.id,
+                              field: "telefono",
+                            });
+                            setEditingValue(String(prov.telefono));
+                          }}
+                          className="cursor-pointer hover:bg-gray-100 px-2 py-1 inline-block w-full text-center"
+                        >
+                          {prov.telefono}
+                        </span>
+                      )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
-                      {prov.email}
+                    <td className="py-4 text-sm text-gray-600 text-right  border-gray-200 w-[23%]">
+                      {editingCell?.id === prov.id &&
+                      editingCell?.field === "email" ? (
+                        <input
+                          type="mail"
+                          value={editingValue}
+                          onChange={(e) => setEditingValue(e.target.value)}
+                          onBlur={() => {
+                            if (editingValue !== String(prov.email))
+                              handleSaveCell(prov.id, "email");
+                            setEditingCell(null);
+                            setEditingValue("");
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter")
+                              handleSaveCell(prov.id, "email");
+                            if (e.key === "Escape") setEditingCell(null);
+                          }}
+                          className="w-full text-center border rounded px-2 py-1"
+                          autoFocus
+                        />
+                      ) : (
+                        <span
+                          onClick={() => {
+                            setEditingCell({
+                              id: prov.id,
+                              field: "email",
+                            });
+                            setEditingValue(String(prov.email));
+                          }}
+                          className="cursor-pointer hover:bg-gray-100 px-2 py-1 inline-block w-full text-center"
+                        >
+                          {prov.email}
+                        </span>
+                      )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-600">
-                      {prov.contacto}
+                    <td className="py-4 text-sm text-gray-600 text-right  border-gray-200 w-[23%]">
+                      {editingCell?.id === prov.id &&
+                      editingCell?.field === "contacto" ? (
+                        <input
+                          type="text"
+                          value={editingValue}
+                          onChange={(e) => setEditingValue(e.target.value)}
+                          onBlur={() => {
+                            if (editingValue !== String(prov.contacto))
+                              handleSaveCell(prov.id, "contacto");
+                            setEditingCell(null);
+                            setEditingValue("");
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter")
+                              handleSaveCell(prov.id, "contacto");
+                            if (e.key === "Escape") setEditingCell(null);
+                          }}
+                          className="w-full text-center border rounded px-2 py-1"
+                          autoFocus
+                        />
+                      ) : (
+                        <span
+                          onClick={() => {
+                            setEditingCell({
+                              id: prov.id,
+                              field: "contacto",
+                            });
+                            setEditingValue(String(prov.contacto));
+                          }}
+                          className="cursor-pointer hover:bg-gray-100 px-2 py-1 inline-block w-full text-center"
+                        >
+                          {prov.contacto}
+                        </span>
+                      )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-right space-x-2">
+                    <td className="px-6 py-4 text-sm text-center space-x-2 w-40 ">
                       <button
                         onClick={() => {
                           setSelectedId(prov.id);

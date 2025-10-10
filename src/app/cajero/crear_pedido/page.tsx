@@ -338,7 +338,12 @@ export default function CreacionDePedidos() {
 
     if (pedidoID === "error") return;
 
-    await imprimirComanda(pedidoID);
+    // Detectar si es móvil
+    const isMobile = /Mobi|Android/i.test(navigator.userAgent);
+
+    if (!isMobile) {
+      await imprimirComanda(pedidoID);
+    }
 
     router.push(user?.rol === "MESERO" ? "/mesero" : "/cajero");
   };
@@ -392,10 +397,11 @@ export default function CreacionDePedidos() {
                     key={origen.id}
                     className={`
                     flex flex-col items-center justify-center gap-2 p-6 rounded-xl shadow-md transition-all duration-300
-                    ${isActive
+                    ${
+                      isActive
                         ? "bg-orange-500 text-white transform scale-105"
                         : "bg-white text-gray-700 hover:bg-gray-50"
-                      }
+                    }
                   `}
                     onClick={() =>
                       setInfoPedido((prev) => ({ ...prev, origen: origen.id }))
@@ -507,10 +513,11 @@ export default function CreacionDePedidos() {
                               key={mesa.id}
                               className={`
                     flex flex-col items-center p-4 rounded-lg shadow-sm transition-colors duration-200
-                    ${isActive
-                                  ? "bg-orange-500 text-white"
-                                  : "bg-white text-gray-700 hover:bg-gray-100"
-                                }
+                    ${
+                      isActive
+                        ? "bg-orange-500 text-white"
+                        : "bg-white text-gray-700 hover:bg-gray-100"
+                    }
                 `}
                               onClick={() =>
                                 setInfoPedido((prev) => ({
@@ -568,10 +575,11 @@ export default function CreacionDePedidos() {
                   {categorias.map((cat: { id: string; nombre: string }) => (
                     <button
                       key={cat.id}
-                      className={`py-2 px-4 rounded-full text-sm font-semibold cursor-pointer transition-colors duration-200 ease-in-out flex-shrink-0 ${activeCat === cat.nombre
-                        ? "bg-orange-500 text-white shadow-md"
-                        : "bg-white text-gray-700 border border-gray-300"
-                        }`}
+                      className={`py-2 px-4 rounded-full text-sm font-semibold cursor-pointer transition-colors duration-200 ease-in-out flex-shrink-0 ${
+                        activeCat === cat.nombre
+                          ? "bg-orange-500 text-white shadow-md"
+                          : "bg-white text-gray-700 border border-gray-300"
+                      }`}
                       onClick={() => setActiveCat(cat.nombre)}
                     >
                       {cat.nombre}
@@ -580,7 +588,6 @@ export default function CreacionDePedidos() {
                 </nav>
                 <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8 select-none">
                   {filteredItems.map((item) => {
-                    console.log("URL de la imagen:", item.imagen_url);
                     const isConfigurable = item.tipo === "configurable";
                     const itemPrecio = isConfigurable
                       ? item.precio_base
@@ -607,7 +614,10 @@ export default function CreacionDePedidos() {
                               className="transition-transform duration-300 hover:scale-110"
                             />
                           ) : (
-                            <ImageIcon size={48} className="text-gray-400 opacity-80" />
+                            <ImageIcon
+                              size={48}
+                              className="text-gray-400 opacity-80"
+                            />
                           )}
                         </div>
                         <h2 className="text-base font-bold text-gray-800 px-1 mb-1">
@@ -667,8 +677,6 @@ export default function CreacionDePedidos() {
                           />
                         )}
                       </div>
-
-
                     );
                   })}
                 </section>

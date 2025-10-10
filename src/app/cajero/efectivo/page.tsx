@@ -10,6 +10,10 @@ import { ArrowLeft, PlusCircle, MinusCircle } from "lucide-react";
 import { FacturaEntity, useFacturasStore } from "@/stores/facturasStore";
 import Checkbox from "@/components/ui/CheckBox";
 import Spinner from "@/components/feedback/Spinner";
+import { IPedidos } from "@/types/models";
+import { useCardStore } from "@/stores/CardsStore";
+import { usePedidosStore } from "@/stores/pedidosStore";
+import { calculateTip } from "@/helpers/CalculateTip";
 
 const BILL_DENOMINATIONS = [
   { value: 100000, img: "/dinero/100_mil.png" },
@@ -32,29 +36,39 @@ const ALL_DENOMINATIONS = [...BILL_DENOMINATIONS, ...COIN_DENOMINATIONS];
 
 export default function Cambio() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const propina = searchParams.get("propina");
-  const parsedPropina = Number(propina);
-  const locationState = useMemo(() => {
-    const pedidoId = searchParams.get("pedidoId") ?? "";
-    const total = searchParams.get("total");
+  const { idDivision, idPedido } = useCardStore();
+  const { traerPedidoPorId } = usePedidosStore();
+  const [pedidoPorPagar, setPedidoPorPagar] = useState<IPedidos | null>(null);
 
-    const idx = searchParams.get("idx");
-    return {
-      pedidoId: pedidoId,
-      total: total ? Number(total) : 0,
-      idx: idx ? Number(idx) : 0,
-    };
-  }, [searchParams]);
+  useEffect(() => {
+    pintarDatosDelPedido();
+  }, [idPedido]);
+
+  const pintarDatosDelPedido = async () => {
+    if (!idPedido) {
+      router.push("/cajero/pagar?pedidoId=" + idPedido);
+
+      return;
+    }
+    const respuesta = await traerPedidoPorId(idPedido);
+    if (!respuesta || !respuesta.pedidoItems) {
+      toast.error("No se recibió un pedido válido.");
+      router.push("/cajero/pagar?pedidoId=" + idPedido);
+      return;
+    }
+
+    setPedidoPorPagar(respuesta);
+  };
 
   const { pagarPedido, getFacturaPdf, loading } = useFacturasStore();
-  const { idx, total, pedidoId } = locationState;
 
   const [counts, setCounts] = useState<Record<number, number>>({});
   const [totalReceived, setTotalReceived] = useState(0);
   const [change, setChange] = useState(0);
   const [declarar, setDeclarar] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [totalAPagar, setTotalAPagar] = useState<number>(0);
+
   const [returnBreakdown, setReturnBreakdown] = useState<
     Record<number, number>
   >({});
@@ -67,6 +81,58 @@ export default function Cambio() {
     dv: "",
   });
 
+  const calcularTotalAPagar = async () => {
+    if (!idPedido) return;
+    const respaldoKey = `respaldo_${idPedido}`;
+    const respaldoStr = localStorage.getItem(respaldoKey);
+    if (!respaldoStr) {
+      console.error("No hay respaldo");
+      return;
+    }
+    const respaldo = JSON.parse(respaldoStr);
+
+    if (respaldo?.divisiones.length > 0) {
+      const data = respaldo.divisiones.find((p: any) => p.id === idDivision);
+      if (!data) return null;
+
+      const baseAmount =
+        data.customAmount ??
+        data.items.reduce(
+          (sum: number, it: any) => sum + it.precio * it.cantidad,
+          0
+        );
+
+      const subtotalConDescuento =
+        baseAmount * (1 - (respaldo.descuento ?? 0) / 100);
+      const { totalWithTip } = calculateTip(
+        subtotalConDescuento,
+        data.tipPercent ?? 0,
+        data.tipEnabled ?? true
+      );
+      setTotalAPagar(totalWithTip);
+      return totalWithTip;
+    }
+    setTotalAPagar(respaldo.totalConPropina);
+    return respaldo.totalConPropina;
+  };
+
+  useEffect(() => {
+    if (!idPedido) return;
+    calcularTotalAPagar();
+    const respaldoKey = `respaldo_${idPedido}`;
+    const respaldoStr = localStorage.getItem(respaldoKey);
+    if (!respaldoStr) {
+      console.error("No hay respaldo");
+      return;
+    }
+    const respaldo = JSON.parse(respaldoStr);
+    console.log(respaldo.divisiones);
+    const miDivision = respaldo.divisiones.find(
+      (e: any) => e.id === idDivision
+    );
+    console.log(miDivision);
+  }, [idPedido]);
+
   useEffect(() => {
     setCounts({});
     setTotalReceived(0);
@@ -74,7 +140,7 @@ export default function Cambio() {
 
   useEffect(() => {
     if (!declarar) {
-      setTotalReceived(total);
+      setTotalReceived(totalAPagar);
       return;
     }
     const sum = ALL_DENOMINATIONS.reduce((acc, { value }) => {
@@ -82,13 +148,17 @@ export default function Cambio() {
       return acc + value * cnt;
     }, 0);
     setTotalReceived(sum);
-  }, [counts, declarar, total]);
-
+  }, [counts, declarar, totalAPagar]);
   useEffect(() => {
-    const changeAmount = Math.max(totalReceived - total, 0);
+    const changeAmount = Math.max(
+      Math.round(totalReceived) - Math.round(totalAPagar),
+      0
+    );
     setChange(changeAmount);
+
     let remaining = changeAmount;
     const breakdown: Record<number, number> = {};
+
     for (const { value } of ALL_DENOMINATIONS) {
       const cnt = Math.floor(remaining / value);
       if (cnt > 0) {
@@ -97,7 +167,7 @@ export default function Cambio() {
       }
     }
     setReturnBreakdown(breakdown);
-  }, [totalReceived, total]);
+  }, [totalReceived, totalAPagar]);
 
   const handleCountChange = (denom: number, value: string) => {
     const num = Math.max(0, Math.floor(Number(value) || 0));
@@ -119,7 +189,7 @@ export default function Cambio() {
   };
 
   const cancelar = () => {
-    router.push(`/cajero/tarjetas?pedidoId=${pedidoId}`);
+    router.push("/cajero/pagar?pedidoId=" + idPedido);
   };
 
   const handleClosePdfModal = () => {
@@ -128,14 +198,22 @@ export default function Cambio() {
     }
     setShowPdfModal(false);
     setPdfUrl(null);
-    router.push(`/cajero/tarjetas?pedidoId=${pedidoId}`);
+    router.push("/cajero/pagar?pedidoId=" + idPedido);
   };
 
   const finalizar = async () => {
+    if (!pedidoPorPagar) return;
     if (isSubmitting) return;
-    const recibido = declarar ? totalReceived : total;
-
-    if (recibido < total) {
+    const recibido = declarar ? totalReceived : pedidoPorPagar?.total_estimado;
+    console.log("declarar", declarar);
+    console.log("declaratotalReceived", totalReceived);
+    console.log(
+      "pedidoPorPagar?.total_estimado",
+      pedidoPorPagar?.total_estimado
+    );
+    if (Number(recibido) < totalAPagar) {
+      console.log("recibido", recibido);
+      console.log("totalAPagar", totalAPagar);
       toast.error("El dinero entregado no es suficiente.");
       return;
     }
@@ -149,22 +227,21 @@ export default function Cambio() {
         dv: division.dv === "" ? "0" : division.dv,
         nota: division.nota === "" ? "SIN NOTA" : division.nota,
       };
+
       const result = await generarPayloadPago({
-        pedidoId,
-        idx,
+        pedidoId: idPedido || "",
+        idDivision: idDivision,
         division: divisionFinal,
-        total: total - parsedPropina,
         esEfectivo: true,
         denominacionesEfectivo: declarar ? counts : undefined,
       });
 
       if (!result) {
         toast.error("No se encontró la información de pago.");
-        setIsSubmitting(false);
         return;
       }
 
-      const factura: FacturaEntity | null = await pagarPedido(result.payload);
+      const factura: FacturaEntity | null = await pagarPedido(result);
 
       if (!factura) {
         setIsSubmitting(false);
@@ -185,40 +262,37 @@ export default function Cambio() {
         handleClosePdfModal();
       }
 
-      const respaldoUnicoStr = localStorage.getItem(
-        `respaldo_unico_${pedidoId}`
-      );
-      const respaldoDivididoStr = localStorage.getItem(
-        `respaldo_dividido_${pedidoId}`
-      );
-      // const respaldoUnico = await window.electron.storeGet(`respaldo_unico_${pedidoId}`)
-      // const respaldoDividido = await window.electron.storeGet(`respaldo_dividido_${pedidoId}`)
+      // Obtener el respaldo
+      if (!idPedido) return;
+      const respaldoKey = `respaldo_${idPedido}`;
+      const respaldoStr = localStorage.getItem(respaldoKey);
+      if (!respaldoStr) {
+        console.error("No hay respaldo");
+        return;
+      }
+      const respaldo = JSON.parse(respaldoStr);
 
-      if (respaldoUnicoStr) {
-        const respaldoUnico = JSON.parse(respaldoUnicoStr);
-
-        respaldoUnico.pagada = true;
-
-        localStorage.setItem(
-          `respaldo_unico_${pedidoId}`,
-          JSON.stringify(respaldoUnico)
-        );
-        // await window.electron.storeSet(`respaldo_unico_${pedidoId}`, respaldoUnico)
-      } else if (respaldoDivididoStr) {
-        const respaldoDividido = JSON.parse(respaldoDivididoStr);
-
-        if (
-          Array.isArray(respaldoDividido.pagos) &&
-          respaldoDividido.pagos[idx]
-        ) {
-          respaldoDividido.pagos[idx].pagada = true;
-          localStorage.setItem(
-            `respaldo_dividido_${pedidoId}`,
-            JSON.stringify(respaldoDividido)
+      if (respaldo) {
+        if (respaldo.divisiones && respaldo.divisiones.length > 0) {
+          // Si hay divisiones, marcar la correspondiente como pagada
+          const divisionIdx = respaldo.divisiones.findIndex(
+            (d: any) => d.id === idDivision
           );
 
-          // await window.electron.storeSet(`respaldo_dividido_${pedidoId}`, respaldoDividido)
+          if (divisionIdx !== -1) {
+            respaldo.divisiones[divisionIdx].pagada = true;
+          } else {
+            console.warn("No se encontró la división a marcar como pagada.");
+          }
+        } else {
+          // Si no hay divisiones, marcar singleDivision como pagada
+          respaldo.singleDivision.pagada = true;
         }
+
+        // Guardar nuevamente en el store
+        localStorage.setItem(`respaldo_${idPedido}`, JSON.stringify(respaldo));
+      } else {
+        console.warn("No se encontró respaldo para este pedido.");
       }
     } catch (error) {
       console.error(error);
@@ -227,7 +301,6 @@ export default function Cambio() {
       setIsSubmitting(false);
     }
   };
-
   return (
     <div className="min-h-screen bg-gray-100 p-4 sm:p-8 font-sans">
       {/* HEADER */}
@@ -245,8 +318,7 @@ export default function Cambio() {
 
       {/* TOTAL */}
       <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-lg sm:text-xl font-semibold mb-4 sm:mb-6">
-        Total a Pagar:{" "}
-        <span className="text-orange-500">{total.toLocaleString()}</span>
+        Total a Pagar: <span className="text-orange-500">{totalAPagar}</span>
       </div>
 
       {/* CHECKBOX */}
@@ -359,7 +431,7 @@ export default function Cambio() {
             Total Recibido:{" "}
             <span
               className={
-                totalReceived >= total ? "text-green-600" : "text-red-600"
+                totalReceived >= totalAPagar ? "text-green-600" : "text-red-600"
               }
             >
               {totalReceived.toLocaleString()}

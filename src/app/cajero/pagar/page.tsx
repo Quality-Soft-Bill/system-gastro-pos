@@ -1,101 +1,100 @@
 "use client";
-
-import { useState, useEffect, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { PropinaSection } from "@/components/PropinaSection";
+import InputField from "@/components/ui/InputField";
 import {
   Division,
   DivisionCard,
   DivisionErrors,
-} from "../../../features/pagar/DivisionCards";
-import { Lock, Unlock } from "lucide-react";
-import { toast } from "sonner";
-import { FONDO, FONDO_COMPONENTES, ORANGE } from "../../../styles/colors";
-import { DivisionCommonInfo } from "@/components/DivisionCommonInfo";
-import { PropinaSection } from "@/components/PropinaSection";
-import { calculateTip } from "@/utils/propina";
-import { IPedidos } from "@/types/models";
-import { ListaItems } from "@/features/pagar/ListaDeItems";
-import { formatearNumero } from "@/features/pagar/ListaDeItems";
+} from "@/features/divisionCuentas/DivisionCards";
+import { DivisionCommonInfo } from "@/features/divisionCuentas/DivisionCommonInfo";
+import { ListaItems } from "@/features/divisionCuentas/ListaDeItems";
+import { formatearNumero } from "@/helpers/betterNumberFormat";
+import { calculateTip } from "@/helpers/CalculateTip";
+import { useCardStore } from "@/stores/CardsStore";
 import { usePedidosStore } from "@/stores/pedidosStore";
-import InputField from "@/components/ui/InputField";
+import { FONDO, FONDO_COMPONENTES, ORANGE } from "@/styles/colors";
 
-const formatearPedidoCompleto = (pedido: any): IPedidos => {
-  return {
-    id: pedido.id,
-    mesa_id: pedido.mesa?.id || "",
-    mesa_numero: pedido.mesa?.numero || "",
-    usuario_domiciliario_id: pedido.usuario_domiciliario_id || "",
-    estado: pedido.estado,
-    tipo_pedido: pedido.tipo_pedido,
-    cliente_nombre: pedido.cliente_nombre || "",
-    cliente_telefono: pedido.cliente_telefono || "",
-    cliente_direccion: pedido.cliente_direccion || "",
-    total_estimado: pedido.total_estimado,
-    descuentos_aplicados: pedido.descuentos_aplicados,
-    notas: pedido.notas || "",
-    pedidoItems: (pedido.pedidoItems || []).map((item: any) => ({
-      id: item.id,
-      nombre: item.producto?.nombre || "Producto Desconocido", // mejor si tomás del producto
-      cantidad: item.cantidad,
-      precio: parseFloat(item.precio_unitario_al_momento_venta || "0"),
-      notas: item.notas_item || "",
-    })),
-    created_at: new Date(pedido.created_at),
-    codigo_pedido: pedido.codigo_pedido,
-    numero_secuencial_diario: pedido.numero_secuencial_diario,
-  };
-};
+import { ArrowLeft, Lock, RefreshCcw, Unlock } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 
 export type DivisionMode = "PRODUCTS" | "MONEY" | undefined;
 
-const TOLERANCE_PESOS = 100;
-interface PedidoItem {
+const TOLERANCE_PESOS = 85;
+// EL BACK TIENE TOLERANCIA DE 100 PESOS, pero dentro de las sub cuentas de el pago electronico tiene tolerancia de un peso, por lo que
+// teoricamente el back no lanzaria ningun error si las subcuentas no son mas de 15 y todas al maximo de la tolerancia
+
+type IItemsPedidos = {
   id: string;
-  name: string;
+  nombre: string;
   cantidad: number;
   precio: number;
+  notas: string;
+  tipo?: "simple" | "configurable";
+  opcionesSeleccionadas?: "simple" | "configurable";
+};
+
+type IPedidos = {
+  id: string;
+  mesa_id: string;
+  mesa_numero: string;
+  usuario_domiciliario_id?: string;
+  estado: string;
+  tipo_pedido: string;
+  cliente_nombre?: string;
+  cliente_telefono?: string;
+  cliente_direccion?: string;
+  total_estimado: string;
+  descuentos_aplicados: string;
   notas?: string;
-}
+  pedidoItems: IItemsPedidos[];
+};
 
 export default function DivisionCuentas() {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { traerPedidoPorId, loading } = usePedidosStore();
+  const { guardarInfoPago } = useCardStore();
+  const searchParams = useSearchParams();
   const pedidoId = searchParams.get("pedidoId");
 
-  // const pedidoPorPagar: IPedidos | undefined = pedidos.find(
-  //   (p) => p.id === pedidoId
-  // );
   const [pedidoPorPagar, setPedidoPorPagar] = useState<IPedidos | null>(null);
 
   const [pedido, setPedido] = useState<IPedidos>();
   const [active, setActive] = useState<number>(0);
+  const [pedidoPagado, setPedidoPagado] = useState<boolean>(false);
+  const [isRestoring, setIsRestoring] = useState(false);
   const [moneyCount, setMoneyCount] = useState<number>(2);
   const [descuento, setDescuento] = useState<number>(0);
   const [divisiones, setDivisiones] = useState<Division[]>([]);
   const [errors, setErrors] = useState<DivisionErrors[]>([]);
   const [locked, setLocked] = useState(false);
+  const [BLOQUEADO, SETBLOQUEADO] = useState(false);
+  const mode: DivisionMode =
+    active === 1 ? "PRODUCTS" : active === 2 ? "MONEY" : undefined;
+  // single division state (solo para "Una Sola Cuenta")
   const [singleDivision, setSingleDivision] = useState<Division>({
+    id: crypto.randomUUID(), // <-- ID único
     name: "",
     cedula: "",
     docType: "",
     correo: "",
     electronica: false,
-    tipEnabled: false,
+    pagada: false,
+    tipEnabled: true,
     tipPercent: 10,
     items: [],
     mode: undefined,
   });
+  //Errores de la division simple o de una sola cuenta
   const [singleErrors, setSingleErrors] = useState<DivisionErrors>({
     name: false,
     docType: false,
     cedula: false,
     correo: false,
   });
-  const mode: DivisionMode =
-    active === 1 ? "PRODUCTS" : active === 2 ? "MONEY" : undefined;
 
+  // Total del pedido
   const totalPedido = useMemo(() => {
     return (
       pedido?.pedidoItems?.reduce(
@@ -105,56 +104,51 @@ export default function DivisionCuentas() {
     );
   }, [pedido]);
 
-  const subtotal = totalPedido;
+  const pintarDatosDelPedido = async () => {
+    if (!pedidoId) {
+      router.push("/cajero");
+      toast.error("No se recibio un id de pedido");
+      return;
+    }
+    const respuesta = await traerPedidoPorId(pedidoId);
+    if (!respuesta || !respuesta.pedidoItems) {
+      toast.error("No se recibió un pedido válido.");
+      router.push("/cajero");
+      return;
+    }
 
-  const traerPedidoParaPagar = async () => {
-    if (!pedidoId) return;
-    const pedido = await traerPedidoPorId(pedidoId);
-    if (!pedido) return;
-    const formateado = formatearPedidoCompleto(pedido);
-    setPedidoPorPagar(formateado);
-    setPedido(formateado);
+    // ✅ Usar los datos reales (id y precio) del pedido original
+    const itemsTransformados = respuesta.pedidoItems.map((item: any) => ({
+      id: item.id,
+      nombre: item.producto.nombre,
+      cantidad: item.cantidad,
+      precio: item.precio_unitario_al_momento_venta,
+      notas: item.notas ?? "",
+    }));
+
+    setPedidoPorPagar({
+      ...respuesta,
+      pedidoItems: itemsTransformados,
+    });
+
+    setPedido({
+      ...respuesta,
+      pedidoItems: itemsTransformados,
+    });
+    cargarRespaldo();
   };
-  useEffect(() => {
-    traerPedidoParaPagar();
-  }, []);
 
+  //Pintamos los datos del pedido
   useEffect(() => {
-    setErrors([]);
-    if (mode === "PRODUCTS") {
-      const init: Division[] = Array.from({ length: 2 }, () => ({
-        name: "",
-        correo: "",
-        docType: "",
-        tipEnabled: true,
-        tipPercent: 10,
-        cedula: "",
-        items: [],
-        mode: "PRODUCTS",
-      }));
-      setDivisiones(init);
-    } else {
-      setDivisiones([]);
-      setMoneyCount(2);
-    }
-  }, [mode]);
+    pintarDatosDelPedido();
+  }, [pedidoId]);
 
+  //Revisamos si hay reespaldo de la division de cuentas en disco y si es asi lo pintamos en el front:
   useEffect(() => {
-    if (mode === "MONEY") {
-      const count = Math.max(1, moneyCount);
-      const share = Math.ceil(totalPedido / count);
-      const newDivs: Division[] = Array.from({ length: count }, () => ({
-        name: "",
-        items: [],
-        tipEnabled: true,
-        tipPercent: 10,
-        mode: "MONEY",
-        customAmount: share,
-      }));
-      setDivisiones(newDivs);
-    }
-  }, [moneyCount, mode, totalPedido]);
+    cargarRespaldo();
+  }, [pedidoPorPagar]);
 
+  // Cada que cambie la cantidad de divisiones borramos los errores
   useEffect(() => {
     setErrors(
       divisiones.map(() => ({
@@ -166,8 +160,171 @@ export default function DivisionCuentas() {
     );
   }, [divisiones.length]);
 
+  const cambioDeModo = (i: number) => {
+    if (isRestoring) {
+      console.error("Esta restoring");
+      return;
+    }
+    if (locked) {
+      console.error("Esta locked");
+      return;
+    }
+    if (i === active) return;
+    setActive(i);
+    setErrors([]);
+    setDivisiones([]);
+    setMoneyCount(2);
+    const createDivision = (
+      mode: "MONEY" | "PRODUCTS" | undefined,
+      customAmount?: number
+    ): Division => ({
+      id: crypto.randomUUID(),
+      name: "",
+      correo: "",
+      docType: "",
+      cedula: "",
+      items: [],
+      pagada: false,
+      tipEnabled: true,
+      tipPercent: 10,
+      mode,
+      customAmount,
+    });
+
+    if (i === 2) {
+      const count = Math.max(1, moneyCount);
+      const share = Math.ceil(totalPedido / count);
+      setDivisiones(
+        Array.from({ length: count }, () => createDivision("MONEY", share))
+      );
+    } else if (i === 1) {
+      setDivisiones(
+        Array.from({ length: 2 }, () => createDivision("PRODUCTS"))
+      );
+    } else {
+      setDivisiones([]);
+      setMoneyCount(2);
+    }
+    // setLocked(true)
+  };
+
+  const moreDivisionsMoney = (e: any) => {
+    const newCount = Math.max(2, Math.min(400, Number(e.target.value)));
+    setMoneyCount(newCount);
+
+    // Actualizamos las divisiones inmediatamente
+    const share = Math.ceil(totalPedido / newCount);
+    const newDivs: Division[] = Array.from({ length: newCount }, () => ({
+      id: crypto.randomUUID(),
+      name: "",
+      items: [],
+      pagada: false,
+      tipEnabled: true,
+      tipPercent: 10,
+      mode: "MONEY",
+      customAmount: share,
+    }));
+    setDivisiones(newDivs);
+  };
+
+  const cargarRespaldo = async () => {
+    setIsRestoring(true);
+    if (!pedidoPorPagar?.id) {
+      setIsRestoring(false);
+      return; // No detenemos el restoring porque volveremos a intentarlo cuando cambie el estado de pedido por pagar
+    }
+    const respaldoKey = `respaldo_${pedidoPorPagar.id}`;
+    const respaldoStr = localStorage.getItem(respaldoKey);
+    if (!respaldoStr) {
+      setIsRestoring(false);
+      return;
+    }
+    const respaldo = JSON.parse(respaldoStr);
+
+    if (!respaldo) {
+      setIsRestoring(false);
+      return;
+    }
+    //SI ES QUE EL NO HAY DIVISION DE CUENTAS
+    if (respaldo.divisiones.length <= 0) {
+      if (respaldo.singleDivision.pagada === true) {
+        //Y EL PEDIDO YA FUE PAGADO
+        setPedidoPagado(true); //MOSTRAR MENSAJE
+        setTimeout(() => {
+          localStorage.removeItem(respaldoKey);
+          setPedidoPagado(false); //DEJAR DE MOSTRAR MENSAJE
+          router.push("/cajero");
+        }, 2000);
+        setIsRestoring(false);
+        return; //DETENER LA FUNCION
+      }
+      //SI EL PEDIDO AUN NO FUE PAGADO
+      localStorage.removeItem(respaldoKey);
+      SETBLOQUEADO(false);
+      setIsRestoring(false);
+      return; //DETENER LA FUNCION
+    }
+    if (respaldo) {
+      SETBLOQUEADO(true);
+      const divisionesNormalizadas = respaldo.divisiones.map((div: any) => ({
+        ...div,
+        items: div.items.map((it: any) => {
+          const pedidoOriginal = pedidoPorPagar.pedidoItems.find(
+            (p: any) => p.id === it.id
+          );
+          return {
+            ...it,
+            precio: it.precio ?? pedidoOriginal?.precio ?? 0,
+            nombre: it.nombre ?? pedidoOriginal?.nombre ?? "",
+          };
+        }),
+      }));
+
+      setDivisiones(divisionesNormalizadas);
+
+      setSingleDivision({
+        id: crypto.randomUUID(),
+        name: "",
+        cedula: "",
+        docType: "",
+        correo: "",
+        electronica: false,
+        tipEnabled: true,
+        tipPercent: 10,
+        items: [],
+        mode: undefined,
+        pagada: false,
+      });
+
+      setDescuento(respaldo.descuento ?? 0);
+      setPedido(respaldo.pedido);
+      setActive(respaldo.mode === "MONEY" ? 2 : 1);
+      setIsRestoring(false);
+
+      setTimeout(() => setIsRestoring(false), 0);
+    }
+
+    // ✅ Revisar si todas las divisiones y la cuenta simple están pagadas
+    const todasPagadas =
+      respaldo?.divisiones?.every((d: any) => d.pagada) ?? false;
+    if (todasPagadas) {
+      // Mostrar mensaje por 2 segundos
+      setPedidoPagado(true);
+      if (respaldo) {
+        localStorage.removeItem(respaldoKey);
+      }
+      setIsRestoring(false);
+      setTimeout(() => {
+        setPedidoPagado(false);
+        router.push("/cajero");
+      }, 2000);
+    }
+  };
+
+  // --- computeRemaining robusto: calcula cantidad disponible por producto para la división idx ---
   const computeRemaining = (idx: number) => {
     if (!pedidoPorPagar?.pedidoItems) return [];
+
     const used: Record<string, number> = {};
     divisiones.forEach((div, i) => {
       if (i === idx) return;
@@ -175,23 +332,27 @@ export default function DivisionCuentas() {
         used[it.id] = (used[it.id] || 0) + it.cantidad;
       });
     });
-    return pedidoPorPagar.pedidoItems.map((it) => ({
+    return pedidoPorPagar.pedidoItems.map((it: any) => ({
       ...it,
       cantidad: Math.max(it.cantidad - (used[it.id] || 0), 0),
       max: Math.max(it.cantidad - (used[it.id] || 0), 0),
     }));
   };
 
+  //El controlador para actualizar las divisionesw
   const handleUpdate = (idx: number, updated: Division) => {
+    // Limitar cantidades en items a max
     const maxItems = computeRemaining(idx);
     const correctedItems = updated.items.map((it) => {
-      const maxItem = maxItems.find((m) => m.id === it.id);
+      const maxItem = maxItems.find((m: any) => m.id === it.id);
       const maxAllowed = maxItem?.cantidad ?? 0;
       const safeQty = Math.min(Math.max(it.cantidad, 0), maxAllowed);
       return { ...it, cantidad: safeQty, max: maxAllowed };
     });
 
     const correctedDivision = { ...updated, items: correctedItems };
+
+    // Actualizar divisiones y errores
     setDivisiones((prev) =>
       prev.map((d, i) => (i === idx ? correctedDivision : d))
     );
@@ -199,7 +360,7 @@ export default function DivisionCuentas() {
       prev.map((e, i) =>
         i === idx
           ? {
-              name: !correctedDivision.name?.trim(),
+              name: !correctedDivision.name.trim(),
               docType: !correctedDivision.docType,
               cedula: !correctedDivision.cedula?.trim(),
               correo:
@@ -211,17 +372,18 @@ export default function DivisionCuentas() {
     );
   };
 
+  // --- Validar que la suma de todas las cantidades no exceda el pedido ---
   const validateItemDistribution = (): boolean => {
+    if (!pedidoPorPagar) return false;
+    // Acumular cantidades por producto
     const totalAssigned: Record<string, number> = {};
     divisiones.forEach((div) => {
       div.items.forEach((it) => {
         totalAssigned[it.id] = (totalAssigned[it.id] || 0) + it.cantidad;
       });
     });
-    if (!pedidoPorPagar || !pedidoPorPagar.pedidoItems) {
-      toast.error("Error: No se recibió un pedido válido.");
-      return false;
-    }
+
+    // Comparar contra pedido original
     for (const item of pedidoPorPagar.pedidoItems) {
       if ((totalAssigned[item.id] || 0) > item.cantidad) {
         toast.error(
@@ -235,27 +397,33 @@ export default function DivisionCuentas() {
     return true;
   };
 
+  // Funcion que verifica si es que se pueden añadir mas divisiones segun la cantidad de items
   const canAddDivision = () => {
     if (!pedidoPorPagar?.pedidoItems) return false;
+
     const totalAssigned: Record<string, number> = {};
     divisiones.forEach((div) => {
       div.items.forEach((it) => {
         totalAssigned[it.id] = (totalAssigned[it.id] || 0) + it.cantidad;
       });
     });
+
     return pedidoPorPagar.pedidoItems.some(
-      (item) => (totalAssigned[item.id] || 0) < item.cantidad
+      (item: any) => (totalAssigned[item.id] || 0) < item.cantidad
     );
   };
 
+  //Fuincion que añade divisiones nuevas
   const addDivision = () => {
     setDivisiones((prev) => [
       ...prev,
       {
+        id: crypto.randomUUID(), // <-- ID único
         name: `División ${prev.length + 1}`,
         items: [],
         mode: "PRODUCTS",
         tipAmount: 10,
+        pagada: false,
         tipEnabled: true,
         tipPercent: 10,
       },
@@ -271,11 +439,13 @@ export default function DivisionCuentas() {
       }, 0) * 100
     ) / 100;
 
+  //Verificacion de mail
   const isEmailValid = (email: string): boolean => {
     const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return regex.test(email);
   };
 
+  // Funcion que valida en caso de una cuenta simple
   const validateSingle = (): boolean => {
     const { name, docType, cedula, correo } = singleDivision;
     const newErr: DivisionErrors = {
@@ -293,6 +463,7 @@ export default function DivisionCuentas() {
     return valid;
   };
 
+  //Validaciones en caso de mas de una cuenta
   const validateAll = (): boolean => {
     if (!divisiones.length) {
       toast.error("No hay ítems en la cuenta.");
@@ -303,7 +474,14 @@ export default function DivisionCuentas() {
       const name = d.name?.trim();
       const correo = d.correo?.trim();
       const cedula = d.cedula?.trim();
-      if (name === "111" || name === "222") {
+
+      //En caso de que el nombre sea 111 No validar nada
+      if (name === "111") {
+        return { name: false, docType: false, cedula: false, correo: false };
+      }
+
+      //En caso de nombre 222 Solo validar que el correo exista y sea válido
+      if (name === "222") {
         const correoInvalido = !correo || !isEmailValid(correo);
         return {
           name: false,
@@ -312,6 +490,8 @@ export default function DivisionCuentas() {
           correo: correoInvalido,
         };
       }
+
+      // Validación general
       return {
         name: !name,
         docType: !d.docType,
@@ -326,92 +506,8 @@ export default function DivisionCuentas() {
       (e) => !e.name && !e.docType && !e.cedula && !e.correo
     );
   };
-  const handleProcess = async () => {
-    if (!pedidoPorPagar?.id) {
-      toast.error("No se encontró el ID del pedido.");
-      return;
-    }
-    if (active === 0) {
-      //?----------EN CASO DE SER UNA CUENTA SIMPLE--------------
-      if (!validateSingle()) return;
 
-      const data = {
-        pedido_id: pedidoPorPagar.id,
-        propina: tipAmount,
-        descuento,
-        monto_a_pagar: totalWithTip,
-        tipo_documento: singleDivision.docType,
-        numero_documento: singleDivision.cedula,
-        pagada: false,
-        nombre_completo: singleDivision.name,
-        correo_electronico: singleDivision.correo,
-      };
-
-      localStorage.setItem(
-        `respaldo_unico_${pedidoPorPagar.id}`,
-        JSON.stringify(data)
-      );
-
-      //   await window.electron.storeSet(`respaldo_unico_${pedidoPorPagar.id}`, data)
-    } else {
-      //?----------EN CASO DE SER UNA CUENTA DIVIDIDA--------------
-      //Validamos que las cuentas esten divididas correctamente
-      if (!validateAll()) return;
-      if (!validateItemDistribution()) return;
-
-      //Armamos el json de cada una de las cuentas
-      const pagos = divisiones.map((d) => {
-        const base =
-          d.mode === "MONEY" && d.customAmount != null
-            ? d.customAmount
-            : d.items.reduce((s, it) => s + it.cantidad * it.precio, 0);
-
-        const baseConDescuento = base * (1 - descuento / 100); //Total de la division con descuentos aplicados
-
-        const { tipAmount, totalWithTip } = calculateTip(
-          baseConDescuento,
-          d.tipPercent ?? 0,
-          d.tipEnabled ?? false
-        );
-
-        if (totalWithTip <= 0) {
-          alert(
-            "No puedes continuar, hay tarjetas sin monto a pagar asignado."
-          );
-          return;
-        }
-
-        return {
-          monto_a_pagar: totalWithTip,
-          tipo_documento: d.docType || "",
-          propina: tipAmount.toFixed(2),
-          pagada: false,
-          numero_documento: d.cedula || "",
-          nombre_completo: d.name || "",
-          correo_electronico: d.correo || "",
-        };
-      });
-
-      const data = {
-        pedido_id: pedidoPorPagar.id,
-        descuento, //El descuento es global para todas las cards
-        pagos,
-      };
-
-      localStorage.setItem(
-        `respaldo_dividido_${pedidoPorPagar.id}`,
-        JSON.stringify(data)
-      );
-
-      //   await window.electron.storeSet(`respaldo_dividido_${pedidoPorPagar.id}`, data)
-    }
-
-    // Navegar a siguiente vista
-    router.push(`/cajero/tarjetas?pedidoId=${pedidoPorPagar.id}`);
-
-    // navigate('/tarjetas-por-pagar', { state: { pedidoId: pedidoPorPagar.id } })
-  };
-
+  // ¿Dentro del umbral y cumple mínimo de divisiones?
   const diff = Math.abs(totalDivisiones - totalPedido);
   const ok =
     active === 0 ||
@@ -421,11 +517,79 @@ export default function DivisionCuentas() {
         diff <= TOLERANCE_PESOS
       : diff <= TOLERANCE_PESOS && totalDivisiones >= totalPedido);
 
+  const totaslSinPropina = useMemo(() => {
+    return divisiones.reduce((acc, d) => {
+      const baseAmount =
+        d.mode === "MONEY" && d.customAmount != null
+          ? d.customAmount
+          : d.items.reduce((sum, it) => sum + it.cantidad * it.precio, 0);
+
+      // const { totalWithTip } = calculateTip(baseAmount, d.tipPercent ?? 0, d.tipEnabled ?? false)
+
+      return acc + baseAmount * (1 - descuento / 100);
+    }, 0);
+  }, [divisiones, descuento]);
+
+  const subtotalConDescuento = totalPedido * (1 - descuento / 100);
+
+  //ACA ESTA EL MONTO POR PAGAR, Y LA PROPINA EN PESOS DE LA CUENTA SIMPLE
+  const { totalWithTip, tipAmount } = calculateTip(
+    subtotalConDescuento,
+    singleDivision.tipPercent ?? 0,
+    singleDivision.tipEnabled ?? false
+  );
+
+  const onPagar = async (id: string, electronica: boolean) => {
+    if (!pedidoPorPagar) return;
+
+    const destino = electronica ? "/cajero/electronico" : "/cajero/efectivo";
+
+    // const destino = electronica ? "/electronico" : "/cambio";
+    // 1️⃣ Validar que todas las divisiones tengan items o customAmount
+    if (active !== 0) {
+      const invalidDivision = divisiones.find(
+        (d) =>
+          (!d.items || d.items.length === 0) &&
+          (d.mode !== "MONEY" || d.customAmount == null)
+      );
+
+      if (invalidDivision) {
+        toast.error(
+          "No se puede pagar: hay divisiones sin items asignados o monto definido."
+        );
+        return; // Detener la función
+      }
+    }
+
+    // Estructura de respaldo
+    const data = {
+      pedido: pedidoPorPagar,
+      singleDivision,
+      divisiones,
+      descuento,
+      totalConPropina: totalWithTip,
+      mode,
+    };
+
+    // Validaciones
+    if (active === 0) {
+      if (!validateSingle()) return;
+    } else {
+      if (!validateAll()) return;
+      if (!validateItemDistribution()) return;
+    }
+
+    localStorage.setItem(`respaldo_${pedidoPorPagar.id}`, JSON.stringify(data));
+
+    guardarInfoPago(pedidoPorPagar.id, id);
+    router.push(destino);
+  };
   const buttonStyle = {
     backgroundColor: ORANGE,
     color: "#ffffff",
     height: 40,
     padding: "8px 16px",
+    minWidth: 160,
     fontWeight: 500,
     border: "none",
     borderRadius: 25,
@@ -434,30 +598,6 @@ export default function DivisionCuentas() {
     boxShadow: "0 4px 10px rgba(0, 0, 0, 0.1)",
     transition: "box-shadow 0.3s ease",
   };
-
-  const totalConPropina = useMemo(() => {
-    return divisiones.reduce((acc, d) => {
-      const baseAmount =
-        d.mode === "MONEY" && d.customAmount != null
-          ? d.customAmount
-          : d.items.reduce((sum, it) => sum + it.cantidad * it.precio, 0);
-
-      const { totalWithTip } = calculateTip(
-        baseAmount,
-        d.tipPercent ?? 0,
-        d.tipEnabled ?? false
-      );
-
-      return acc + totalWithTip * (1 - descuento / 100);
-    }, 0);
-  }, [divisiones, descuento]);
-
-  const subtotalConDescuento = subtotal * (1 - descuento / 100);
-  const { totalWithTip, tipAmount } = calculateTip(
-    subtotalConDescuento,
-    singleDivision.tipPercent ?? 0,
-    singleDivision.tipEnabled ?? false
-  );
 
   return (
     <div
@@ -469,6 +609,32 @@ export default function DivisionCuentas() {
         boxSizing: "border-box",
       }}
     >
+      {pedidoPagado && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            width: "100vw",
+            height: "100vh",
+            backgroundColor: "rgba(0,0,0,0.7)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "#fff",
+            zIndex: 9999,
+            fontSize: "1.5rem",
+            textAlign: "center",
+            padding: "20px",
+            backdropFilter: "blur(5px)",
+          }}
+        >
+          <h1>✅ Pedido pagado completamente</h1>
+          <p>Gracias por su compra, redirigiendo a la lista de pedidos...</p>
+        </div>
+      )}
+
       <div style={{ maxWidth: 1124, margin: "0 auto" }}>
         <div
           style={{
@@ -493,127 +659,157 @@ export default function DivisionCuentas() {
         <div
           style={{
             backgroundColor: FONDO_COMPONENTES,
+            borderRadius: 24,
+            padding: 24,
+            boxShadow: "0 10px 40px rgba(0, 0, 0, 0.05)",
+            marginBottom: 32,
           }}
         >
-          <ListaItems items={pedidoPorPagar?.pedidoItems || []} />
+          <ListaItems items={pedido?.pedidoItems} />
         </div>
-        <div className="flex items-center gap-4 mb-8">
-          <div className="relative flex flex-1 p-1 rounded-xl bg-black">
+
+        {/* Triple switch */}
+        {!BLOQUEADO && (
+          <>
+            {/* Selector de modos */}
             <div
-              className="absolute inset-0 z-0 transition-transform duration-300 ease-out rounded-lg"
               style={{
-                width: `${
-                  100 /
-                  [
-                    "Una Sola Cuenta",
-                    "Dividir por Productos",
-                    "Dividir por Dinero",
-                  ].length
-                }%`,
-                transform: `translateX(${active * 100}%)`,
-                backgroundColor: ORANGE,
-                boxShadow: "0 2px 5px rgba(0, 0, 0, 0.1)",
+                display: "flex",
+                alignItems: "center",
+                gap: 12,
+                marginBottom: 30,
               }}
-            />
-            {[
-              "Una Sola Cuenta",
-              "Dividir por Productos",
-              "Dividir por Dinero",
-            ].map((opt, i) => (
-              <button
-                key={opt}
-                onClick={() => {
-                  if (!locked) {
-                    setActive(i);
-                    setLocked(true);
-                  }
+            >
+              <div
+                style={{
+                  position: "relative",
+                  display: "flex",
+                  flex: 1,
+                  backgroundColor: "#000000",
+                  borderRadius: 9999,
+                  padding: 4,
                 }}
-                className={`
-                    relative flex-1 py-3 px-2 text-sm font-medium z-10 transition-colors duration-300 rounded-lg whitespace-nowrap overflow-hidden text-ellipsis
-                    ${active === i ? "text-grey-400" : "text-white"} 
-                    ${
-                      locked
-                        ? "cursor-not-allowed opacity-60"
-                        : "cursor-pointer"
-                    }
-                `}
-                disabled={locked}
               >
-                {opt}
+                <div
+                  style={{
+                    position: "absolute",
+                    top: 4,
+                    bottom: 4,
+                    left: `calc(${(100 / 3) * active}% + 4px)`,
+                    width: `calc(${100 / 3}% - 8px)`,
+                    backgroundColor: ORANGE,
+                    borderRadius: 9999,
+                    transition: "left 0.3s",
+                  }}
+                />
+                {[
+                  "Una Sola Cuenta",
+                  "Dividir Productos",
+                  "Dividir por dinero",
+                ].map((opt, i) => (
+                  <button
+                    key={opt}
+                    onClick={() => {
+                      cambioDeModo(i);
+                    }}
+                    style={{
+                      flex: 1,
+                      zIndex: 2,
+                      border: "none",
+                      background: "transparent",
+                      color: active === i ? "#FFFFFF" : "#CCCCCC",
+                      fontWeight: 600,
+                      padding: "10px 0",
+                      cursor: locked ? "not-allowed" : "pointer",
+                      opacity: locked ? 0.6 : 1,
+                    }}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => setLocked((prev) => !prev)}
+                style={{
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                }}
+              >
+                {locked ? (
+                  <Lock size={24} color={ORANGE} />
+                ) : (
+                  <Unlock size={24} color={ORANGE} />
+                )}
               </button>
-            ))}
-          </div>
-          <button
-            onClick={() => setLocked((prev) => !prev)}
-            className="p-2 transition-transform duration-200 hover:scale-110"
-          >
-            {locked ? (
-              <Lock size={24} color={ORANGE} strokeWidth={2.5} />
-            ) : (
-              <Unlock size={24} color={ORANGE} />
+            </div>
+
+            {/* Modo MONEY */}
+            {mode === "MONEY" && (
+              <div style={{ marginBottom: 30 }}>
+                <label style={{ fontSize: 16, fontWeight: 600, color: "#333" }}>
+                  Dividir cuenta en:
+                </label>
+                <input
+                  type="number"
+                  min={1} //!No cambiar el minimo o se buguea
+                  max={250}
+                  style={{
+                    marginLeft: 12,
+                    padding: 8,
+                    color: "#333",
+                    borderRadius: 12,
+                    border: "1px solid #D1D5DB",
+                    fontSize: 14,
+                    width: 80,
+                  }}
+                  value={moneyCount}
+                  onChange={
+                    (e) => moreDivisionsMoney(e)
+                    // setMoneyCount(Math.max(0, Math.min(400, Number(e.target.value))))
+                  } //!No cambiar el minimo o se buguea
+                />
+              </div>
             )}
-          </button>
-        </div>
-        {mode === "MONEY" && (
-          <div style={{ marginBottom: 30 }}>
-            <label style={{ fontSize: 16, fontWeight: 600, color: "#333" }}>
-              Dividir cuenta en:
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={250}
-              style={{
-                marginLeft: 12,
-                padding: 8,
-                borderRadius: 12,
-                border: "1px solid #D1D5DB",
-                fontSize: 14,
-                width: 80,
-              }}
-              value={moneyCount}
-              onChange={(e) =>
-                setMoneyCount(
-                  Math.max(0, Math.min(400, Number(e.target.value)))
-                )
-              }
-            />
-          </div>
+
+            {/* Modo PRODUCTS */}
+            {mode === "PRODUCTS" && (
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  marginBottom: 20,
+                }}
+              >
+                <h2
+                  style={{
+                    margin: 0,
+                    fontSize: 18,
+                    fontWeight: 600,
+                    color: "#333",
+                  }}
+                >
+                  Cantidad de divisiones: {divisiones.length}
+                </h2>
+                <button
+                  style={buttonStyle}
+                  onClick={addDivision}
+                  disabled={!canAddDivision()}
+                  title={
+                    !canAddDivision()
+                      ? "No quedan productos para asignar"
+                      : undefined
+                  }
+                >
+                  Agregar División
+                </button>
+              </div>
+            )}
+          </>
         )}
 
-        {mode === "PRODUCTS" && (
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 20,
-            }}
-          >
-            <h2
-              style={{
-                margin: 0,
-                fontSize: 18,
-                fontWeight: 600,
-                color: "#333",
-              }}
-            >
-              Cantidad de divisiones: {divisiones.length}
-            </h2>
-            <button
-              style={buttonStyle}
-              onClick={addDivision}
-              disabled={!canAddDivision()}
-              title={
-                !canAddDivision()
-                  ? "No quedan productos para asignar"
-                  : undefined
-              }
-            >
-              Agregar División
-            </button>
-          </div>
-        )}
+        {/* EN CASO DE CUENTA DIVIDIDA POR DINERO O PRODUCTOS */}
         {active !== 0 && mode && (
           <div
             style={{
@@ -631,17 +827,22 @@ export default function DivisionCuentas() {
                 division={div}
                 errors={errors[idx]}
                 allItems={computeRemaining(idx)}
-                onUpdate={(upd) => handleUpdate(idx, upd)}
+                onUpdate={(upd: any) => handleUpdate(idx, upd)}
                 onDelete={() => {
                   if (divisiones.length > 2) {
                     setDivisiones((prev) => prev.filter((_, i) => i !== idx));
                     setErrors((prev) => prev.filter((_, i) => i !== idx));
                   }
                 }}
+                onPagar={onPagar}
+                bloqueado={BLOQUEADO}
+                ok={ok}
               />
             ))}
           </div>
         )}
+
+        {/* FORM EN CASO DE UNA CUENTA SIMPLE */}
         {active === 0 && (
           <div
             style={{
@@ -655,13 +856,15 @@ export default function DivisionCuentas() {
             <DivisionCommonInfo
               division={singleDivision}
               errors={singleErrors}
+              disabled={BLOQUEADO}
               onUpdate={(upd) => setSingleDivision((d) => ({ ...d, ...upd }))}
             />
             <PropinaSection
               tipEnabled={singleDivision.tipEnabled ?? true}
               tipPercent={singleDivision.tipPercent ?? 10}
-              subtotal={subtotal}
+              subtotal={totalPedido}
               tipAmount={tipAmount ?? 0}
+              disabled={BLOQUEADO}
               onToggleTip={() =>
                 setSingleDivision((d) => ({ ...d, tipEnabled: !d.tipEnabled }))
               }
@@ -672,6 +875,8 @@ export default function DivisionCuentas() {
             <div
               style={{
                 marginTop: 12,
+                color: "#333",
+
                 borderTop: "1px solid #eee",
                 paddingTop: 12,
               }}
@@ -684,26 +889,76 @@ export default function DivisionCuentas() {
                   display: "flex",
                   justifyContent: "space-between",
                   fontWeight: 600,
-                  color: "#333",
                 }}
               >
                 <span>Total a pagar:</span>
                 <span>${formatearNumero(totalWithTip)}</span>
               </div>
             </div>
+
+            {ok && (
+              <div
+                style={{
+                  marginTop: 12,
+                  borderTop: "1px solid #eee",
+                  paddingTop: 12,
+                  display: "flex",
+                  justifyContent: "flex-end", // los coloca a la derecha
+                  gap: 8, // separación entre los botones
+                }}
+              >
+                <button
+                  onClick={() => onPagar(singleDivision.id, false)}
+                  style={buttonStyle}
+                >
+                  Efectivo
+                </button>
+                <button
+                  onClick={() => onPagar(singleDivision.id, true)}
+                  style={buttonStyle}
+                >
+                  Electrónico/Mixto
+                </button>
+              </div>
+            )}
           </div>
         )}
-        <div className="flex">
-          <div className="w-[80%]">
-            <InputField
-              label="Descuento %"
-              onChange={(e) =>
-                setDescuento(Math.min(100, Math.max(0, Number(e.target.value))))
-              }
-              value={descuento}
-            />
-          </div>
-          <div className="mt-8 ml-auto">
+
+        {/* barra final */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 24, // Espacio entre input y el bloque de abajo
+            backgroundColor: FONDO_COMPONENTES,
+            padding: 24,
+            borderRadius: 24,
+            boxShadow: "0 10px 40px rgba(0, 0, 0, 0.05)",
+          }}
+        >
+          {/* Input arriba */}
+          <InputField
+            label="Porcentaje de Descuento"
+            type="number"
+            disabled={BLOQUEADO}
+            min={"0"}
+            max={"100"}
+            onChange={(e) =>
+              setDescuento(Math.min(100, Math.max(0, Number(e.target.value))))
+            }
+            value={descuento || ""}
+          />
+
+          {/* Parte inferior */}
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexDirection: "row", // fila para que número quede a la izquierda y botón a la derecha
+              width: "100%",
+            }}
+          >
             {active !== 0 && mode && (
               <div
                 style={{
@@ -721,7 +976,7 @@ export default function DivisionCuentas() {
                 >
                   {active === 0
                     ? totalPedido.toFixed(0)
-                    : `${formatearNumero(totalConPropina)} / ${formatearNumero(
+                    : `${formatearNumero(totaslSinPropina)} / ${formatearNumero(
                         subtotalConDescuento
                       )}`}
                 </span>
@@ -730,18 +985,6 @@ export default function DivisionCuentas() {
                 </small>
               </div>
             )}
-            <button
-              disabled={!ok}
-              style={{
-                ...buttonStyle,
-                backgroundColor: ok ? "#38A169" : "#A0AEC0",
-                cursor: ok ? "pointer" : "not-allowed",
-                marginLeft: 16,
-              }}
-              onClick={handleProcess}
-            >
-              Procesar Pago
-            </button>
           </div>
         </div>
       </div>

@@ -3,9 +3,11 @@ import { create } from "zustand";
 import toast from "react-hot-toast";
 import { IFormCuentas } from "@/features/cuentas/FormCuentas";
 import { useAuthStore } from "./authStore";
+import { ISelectCategorias } from "./categoriasStore";
 
 type CuentasState = {
   loading: boolean;
+  cuentasConEfectivo: ISelectCategorias[];
   cuentas: IFormCuentas[];
   traerCuentas: () => Promise<void>;
   eliminarCuenta: (id: string) => Promise<void>;
@@ -16,6 +18,7 @@ type CuentasState = {
 export const useCuentasStore = create<CuentasState>((set, get) => ({
   loading: false,
   cuentas: [],
+  cuentasConEfectivo: [],
 
   traerCuentas: async () => {
     set({ loading: true });
@@ -31,11 +34,25 @@ export const useCuentasStore = create<CuentasState>((set, get) => ({
       });
 
       const responseData = await res.json();
-      if (!res.ok) {
-        throw new Error(responseData.message);
-      }
+      // if (!res.ok) {
+      //   throw new Error(responseData.message);
+      // }
+
+      const cuentasTransformadas = responseData.data.map((cuenta: any) => ({
+        id: cuenta.id,
+        nombre: cuenta.nombre_banco,
+      }));
+
+      // 🔹 Agregar Efectivo al inicio de la lista
+      const cuentasConEfectivo = [
+        { id: "EFECTIVO", nombre: "Efectivo" },
+        ...cuentasTransformadas,
+      ];
+      console.log(cuentasConEfectivo);
+
       set({
         cuentas: responseData.data,
+        cuentasConEfectivo,
         loading: false,
       });
     } catch (error: any) {

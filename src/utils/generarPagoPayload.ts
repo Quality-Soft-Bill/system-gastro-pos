@@ -1,4 +1,5 @@
-// src/utils/generarPayloadPago.ts
+import { calculateTip } from "@/helpers/CalculateTip";
+import { IItemsPedidos } from "@/types/models";
 
 interface DatosPagoOpcional {
   direccion: string;
@@ -9,92 +10,127 @@ interface DatosPagoOpcional {
 
 interface Params {
   pedidoId: string;
-  idx: number;
+  idDivision: string;
   division: DatosPagoOpcional;
-  total: number;
   esEfectivo: boolean;
   cuentaId?: string;
   denominacionesEfectivo?: Record<number, number>;
 }
 
+export const calcularTotalDivision = (
+  items: IItemsPedidos[],
+  tipPercent = 0,
+  tipEnabled = true,
+  descuento = 0
+) => {
+  const subtotal = items.reduce((sum, it) => sum + it.precio * it.cantidad, 0);
+  const subtotalConDescuento = subtotal * (1 - descuento / 100);
+  const { totalWithTip, tipAmount } = calculateTip(
+    subtotalConDescuento,
+    tipPercent,
+    tipEnabled
+  );
+  return { subtotal, subtotalConDescuento, tipAmount, totalWithTip };
+};
+
 export const generarPayloadPago = async ({
   pedidoId,
-  idx,
+  idDivision,
   division,
-  total,
   esEfectivo,
   cuentaId,
   denominacionesEfectivo,
 }: Params): Promise<any | null> => {
-  // Sacamos la data que se haya guardado en el disco de forma segura
-  let respaldoUnico = null;
-  let respaldoDividido = null;
+  const respaldoKey = `respaldo_${pedidoId}`;
+  const respaldoStr = localStorage.getItem(respaldoKey);
+  if (!respaldoStr) return;
+  const respaldo = JSON.parse(respaldoStr);
+  // const respaldo = await window.electron.storeGet(`respaldo_${pedidoId}`);
+  if (!respaldo) return;
+  if (Array.isArray(respaldo.divisiones) && respaldo.divisiones.length > 0) {
+    //-------------------EN CASO DE CUENTAS DIVIDIDAS-------------------
+    const data = respaldo.divisiones.find((p: any) => p.id === idDivision);
+    if (!data) return null;
 
-  // --- Refactorización: Usar localStorage en lugar de la API de Electron ---
-  if (typeof window !== "undefined" && window.localStorage) {
-    try {
-      const respaldoUnicoStr = window.localStorage.getItem(
-        `respaldo_unico_${pedidoId}`
+    const baseAmount =
+      data.customAmount ??
+      data.items.reduce(
+        (sum: number, it: any) => sum + it.precio * it.cantidad,
+        0
       );
-      if (respaldoUnicoStr) {
-        respaldoUnico = JSON.parse(respaldoUnicoStr);
-      }
 
-      const respaldoDivididoStr = window.localStorage.getItem(
-        `respaldo_dividido_${pedidoId}`
-      );
-      if (respaldoDivididoStr) {
-        respaldoDividido = JSON.parse(respaldoDivididoStr);
-      }
-    } catch (error) {
-      console.error("Error al recuperar datos de localStorage:", error);
-      return null; // En caso de error, no continuar.
+    const subtotalConDescuento =
+      baseAmount * (1 - (respaldo.descuento ?? 0) / 100);
+    const { tipAmount } = calculateTip(
+      subtotalConDescuento,
+      data.tipPercent ?? 0,
+      data.tipEnabled ?? true
+    );
+
+    const payload: any = {
+      pedido_id: pedidoId,
+      numero_documento: data.cedula || "",
+      nombre_completo: data.name || "",
+      correo_electronico: data.correo || "",
+      tipo_documento: data.docType || "",
+      direccion: division.direccion || "",
+      telefono: division.telefono || "",
+      DV: division.dv || "",
+      descuentos: respaldo?.descuento,
+      propina: tipAmount,
+      notas: division.nota || "",
+      monto_pagado: subtotalConDescuento, // ✅ ahora considera customAmount
+      es_efectivo: esEfectivo,
+    };
+
+    if (esEfectivo) {
+      payload.denominaciones_efectivo = denominacionesEfectivo || {};
+    } else {
+      payload.cuenta_id = cuentaId || "";
     }
-  } else {
-    // En un entorno de servidor de Next.js, localStorage no está disponible.
-    console.error("localStorage no está disponible en este entorno.");
-    return null;
+
+    return payload;
+  } else if (
+    respaldo.singleDivision &&
+    respaldo.singleDivision.id === idDivision
+  ) {
+    //-------------------EN CASO DE DIVISION SIMPLEEEE-------------------
+    const data = respaldo.singleDivision;
+
+    const items = respaldo.pedido.pedidoItems || [];
+    const subtotal = items.reduce(
+      (sum: any, it: any) => sum + it.precio * it.cantidad,
+      0
+    );
+    const subtotalConDescuento =
+      subtotal * (1 - (respaldo.descuento || 0) / 100);
+
+    const { tipAmount } = calculateTip(
+      subtotalConDescuento,
+      data.tipPercent,
+      data.tipEnabled
+    );
+
+    const payload: any = {
+      pedido_id: pedidoId,
+      numero_documento: data.cedula || "",
+      nombre_completo: data.nombre_completo || "",
+      correo_electronico: data.correo || "",
+      tipo_documento: data.docType || "",
+      direccion: division.direccion || "",
+      telefono: division.telefono || "",
+      DV: division.dv || "",
+      descuentos: respaldo?.descuento,
+      propina: tipAmount,
+      notas: division.nota || "",
+      monto_pagado: subtotalConDescuento,
+      es_efectivo: esEfectivo,
+    };
+    if (esEfectivo) {
+      payload.denominaciones_efectivo = denominacionesEfectivo || {};
+    } else {
+      payload.cuenta_id = cuentaId || "";
+    }
+    return payload;
   }
-  // -------------------------------------------------------------------------
-
-  let data;
-  if (respaldoUnico) {
-    data = respaldoUnico;
-  } else if (respaldoDividido) {
-    data = respaldoDividido.pagos?.[idx];
-  }
-
-  if (!data) return null;
-
-  // Armamos el payload
-  const payload: any = {
-    pedido_id: respaldoUnico?.pedido_id || respaldoDividido?.pedido_id,
-    numero_documento: data.numero_documento || "",
-    nombre_completo: data.nombre_completo || "",
-    correo_electronico: data.correo_electronico || "",
-    tipo_documento: data.tipo_documento || "",
-    direccion: division.direccion || "",
-    telefono: division.telefono || "",
-    DV: division.dv || "",
-    descuentos: respaldoUnico?.descuento || respaldoDividido?.descuento || 0,
-    propina: Number(data.propina) || 0,
-    notas: division.nota || "",
-    monto_pagado: total,
-    es_efectivo: esEfectivo,
-  };
-
-  if (esEfectivo) {
-    payload.denominaciones_efectivo = denominacionesEfectivo || {};
-  } else {
-    payload.cuenta_id = cuentaId || "";
-  }
-
-  return {
-    payload,
-    respaldoKey: respaldoUnico
-      ? `respaldo_unico_${pedidoId}`
-      : `respaldo_dividido_${pedidoId}`,
-    respaldoObj: respaldoUnico || respaldoDividido,
-    idx,
-  };
 };

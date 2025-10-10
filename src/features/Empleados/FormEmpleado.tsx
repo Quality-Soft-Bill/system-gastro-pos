@@ -191,6 +191,17 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
   };
 
   const handleCancel = () => {
+    resetFormData();
+    resetErrors();
+    onClose();
+  };
+
+  const softClose = () => {
+    resetErrors();
+    onClose();
+  };
+
+  const resetFormData = () => {
     setFormData({
       id: "",
       establecimiento_id: "",
@@ -203,7 +214,9 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
       created_at: "",
       updated_at: "",
     });
+  };
 
+  const resetErrors = () => {
     setErrors({
       rol_id: false,
       nombre: false,
@@ -211,8 +224,6 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
       password: false,
       username: false,
     });
-
-    onClose();
   };
 
   if (!isOpen) return null;
@@ -221,7 +232,7 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
     <div
       className="fixed inset-0 backdrop-blur-md bg-white/30 dark:bg-black/20 flex items-center justify-center z-[201] transition-all"
       onClick={(e) => {
-        if (e.target === e.currentTarget) handleCancel(); // 👈 solo cerrar si clic en el fondo, no por cualquier burbuja
+        if (e.target === e.currentTarget) softClose();
       }}
     >
       <div
@@ -229,7 +240,7 @@ const FormEmpleadoRestaurante: React.FC<ModalFormProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-center justify-between mb-6">
-          <button onClick={handleCancel}>
+          <button onClick={softClose}>
             <ArrowLeft className="w-6 h-6 text-gray-600" />
           </button>
           <h2 className="text-xl font-semibold text-gray-700">

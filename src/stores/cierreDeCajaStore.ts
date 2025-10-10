@@ -252,6 +252,7 @@ export const useCajaStore = create<CajaState>((set) => ({
     }
   },
 
+  //ESTO NO ES PARA DEVOLVER EL CIERRE DE CAJA
   generarTicketZ: async (idCaja: string) => {
     set({ loading: true });
     try {
@@ -267,7 +268,6 @@ export const useCajaStore = create<CajaState>((set) => ({
       );
 
       if (!res.ok) throw new Error("Error al generar el PDF");
-
       // Obtener el blob (PDF)
       const blob = await res.blob();
       const url = window.URL.createObjectURL(blob);

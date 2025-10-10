@@ -14,6 +14,11 @@ import { Eye, EyeClosed, EyeOff } from "lucide-react";
 import icon from "../assets/icon.png";
 import Image from "next/image";
 import Checkbox from "@/components/ui/CheckBox";
+import { motion } from "framer-motion";
+
+//TODO MENSAJE DE MANTENIMIENTO
+const MOSTRAR_MENSAJE_DE_SISTEMA_EN_MANTENIMIENTO = false;
+const CONFIRMAR_MENSAJE_MANTENIMIENTO = false;
 
 export default function Home() {
   const router = useRouter();
@@ -52,6 +57,65 @@ export default function Home() {
       setLoading(false);
     }
   };
+
+  // Si ambas variables están activadas, mostrar mensaje de mantenimiento
+  if (
+    MOSTRAR_MENSAJE_DE_SISTEMA_EN_MANTENIMIENTO &&
+    CONFIRMAR_MENSAJE_MANTENIMIENTO
+  ) {
+    return (
+      <div
+        className="flex flex-col items-center justify-center min-h-screen text-center p-6"
+        style={{ backgroundColor: FONDO }}
+      >
+        <motion.div
+          initial={{ opacity: 0, y: -20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1 }}
+          className="bg-white/10 backdrop-blur-md p-10 rounded-2xl shadow-lg max-w-md"
+        >
+          <Image
+            src={icon}
+            alt="Logo"
+            width={60}
+            height={60}
+            className="mx-auto mb-4"
+          />
+          <h1 className="text-3xl font-semibold text-orange-500 mb-3">
+            🚧 Estamos en mantenimiento 🚧
+          </h1>
+          <p className="text-gray-700 text-base mb-6 ">
+            Estamos realizando mejoras en el sistema para brindarte una mejor
+            experiencia.
+            <br />
+            Gracias por tu comprensión 💛
+            <br />
+            Esto podría tardar varios minutos...
+          </p>
+
+          {/* Animación de carga */}
+          <div className="flex items-center justify-center gap-2">
+            {[0, 1, 2, 3].map((i) => (
+              <motion.div
+                key={i}
+                className="w-3 h-3 rounded-full bg-orange-500"
+                animate={{
+                  y: [0, -10, 0],
+                  opacity: [1, 0.6, 1],
+                }}
+                transition={{
+                  repeat: Infinity,
+                  duration: 1.2,
+                  delay: i * 0.2,
+                  ease: "easeInOut",
+                }}
+              />
+            ))}
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
 
   return (
     <>

@@ -17,6 +17,13 @@ export default function TopBar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isUpdateImageOpen, setIsUpdateImageOpen] = useState(false);
 
+  const [notificaciones, setNotificaciones] = useState<string[]>([
+    "Factura pendiente de revisión",
+  ]);
+
+  const [notificacionesOpen, setNotificacionesOpen] = useState(false); // 🔹 NUEVO
+  const notificacionesRef = useRef<HTMLDivElement>(null); // 🔹 NUEVO
+
   const profileRef = useRef<HTMLDivElement>(null);
   const logout = useAuthStore((state) => state.logout);
   const [isVisible, setIsVisible] = useState(true);
@@ -27,13 +34,12 @@ export default function TopBar() {
     const handleResize = () => {
       setIsVisible(window.innerWidth >= 1100);
     };
-
-    handleResize(); // verificar en el primer render
+    handleResize();
     window.addEventListener("resize", handleResize);
-
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
+  // Cierra el dropdown al hacer click fuera
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (
@@ -41,6 +47,13 @@ export default function TopBar() {
         !profileRef.current.contains(e.target as Node)
       ) {
         setMenuOpen(false);
+      }
+
+      if (
+        notificacionesRef.current &&
+        !notificacionesRef.current.contains(e.target as Node)
+      ) {
+        setNotificacionesOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -52,9 +65,7 @@ export default function TopBar() {
   }, [path]);
 
   useEffect(() => {
-    if (user) {
-      traerEstablecimientoPorId(user.establecimiento_id);
-    }
+    if (user) traerEstablecimientoPorId(user.establecimiento_id);
   }, [user]);
 
   if (path === "/" || path === "/terminos" || path === "/terminosWeb")
@@ -68,56 +79,133 @@ export default function TopBar() {
         color: "#fff",
       }}
     >
-      {/* Contenedor izquierdo: limitado a ml-16 y con truncado */}
+      {/* Izquierda */}
       <h1 className="ml-16 md:ml-20 flex-1 min-w-0 text-base md:text-2xl leading-6 md:leading-8 font-bold font-montserrat text-white hidden md:flex flex-row items-center">
-        {/* Bloque izquierdo: Quality Soft + Eslogan */}
         <div className="flex flex-col leading-tight truncate">
           <span className="truncate">Quality Soft Service</span>
           <span className="text-[10px] font-normal mt-0.5 truncate">
             Construya con liquidez. Facture con Quality
           </span>
         </div>
-
-        {/* Separador */}
         <span className="mx-4 text-xl flex-shrink-0">|</span>
-
-        {/* Nombre del usuario */}
         <span className="text-base font-montserrat font-normal text-white truncate">
           {user?.nombre_establecimiento}
         </span>
       </h1>
 
-      {/* Contenedor derecho: SIEMPRE pegado al borde derecho */}
+      {/* Derecha */}
       <div className="flex items-center space-x-4 flex-shrink-0">
-        {/* Información de usuario solo visible en md+ */}
         <span className="hidden md:flex text-sm font-medium items-center gap-2 truncate max-w-xs">
           <span className="truncate">{user?.username}</span>
           <span>|</span>
           <span className="truncate">{user?.rol}</span>
         </span>
 
-        {/* Iconos */}
-        {[
-          { title: "Buscar", Icon: Search },
-          { title: "Notificaciones", Icon: Bell },
-        ].map(({ title, Icon }, idx) => (
-          <Tooltip.Root key={idx} delayDuration={0}>
+        {/* Icono de búsqueda */}
+        <Tooltip.Root delayDuration={0}>
+          <Tooltip.Trigger asChild>
+            <button className="p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 hover:scale-110 text-white hover:text-orange-500">
+              <Search size={20} />
+            </button>
+          </Tooltip.Trigger>
+          <Tooltip.Content
+            className="bg-black text-white text-sm px-2 py-1 rounded shadow-lg"
+            sideOffset={5}
+          >
+            Buscar
+            <Tooltip.Arrow className="fill-black" />
+          </Tooltip.Content>
+        </Tooltip.Root>
+
+        {/* 🔔 Notificaciones */}
+        <div className="relative" ref={notificacionesRef}>
+          <Tooltip.Root delayDuration={0}>
             <Tooltip.Trigger asChild>
-              <button className="p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 hover:scale-110 text-white hover:text-orange-500">
-                <Icon size={20} />
+              <button
+                onClick={() => setNotificacionesOpen((prev) => !prev)}
+                className="relative p-2 rounded hover:bg-white hover:bg-opacity-10 transform transition-transform duration-200 hover:scale-110 text-white hover:text-orange-500"
+              >
+                <Bell size={20} />
+                {/* 🔴 Badge rojo si hay notificaciones */}
+                {notificaciones.length > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 rounded-full text-xs">
+                    {notificaciones.length}{" "}
+                  </span>
+                )}
               </button>
             </Tooltip.Trigger>
             <Tooltip.Content
               className="bg-black text-white text-sm px-2 py-1 rounded shadow-lg"
               sideOffset={5}
             >
-              {title}
+              Notificaciones
               <Tooltip.Arrow className="fill-black" />
             </Tooltip.Content>
           </Tooltip.Root>
-        ))}
 
-        {/* Foto de perfil y dropdown */}
+          {/* Panel de notificaciones */}
+          {notificacionesOpen && (
+            <div className="absolute right-0 mt-2 min-w-[600px] bg-white rounded-xl shadow-xl overflow-hidden z-50 animate-fadeIn">
+              <div className="px-4 py-3 border-b border-gray-100 font-semibold text-gray-800 text-lg">
+                Notificaciones
+              </div>
+
+              <div className="flex flex-col md:flex-row">
+                {/* Texto */}
+                <div className="p-6 md:w-1/2 space-y-4">
+                  <h2 className="text-xl font-bold text-gray-800">
+                    🚀 ¡Atiende a tus clientes como nunca antes!
+                  </h2>
+
+                  <p className="text-gray-600 leading-relaxed">
+                    Con nuestro{" "}
+                    <strong>sistema inalámbrico de llamada para mesas</strong>{" "}
+                    🍽️ tus clientes podrán:
+                  </p>
+
+                  <ul className="list-disc list-inside text-gray-600 space-y-1">
+                    <li>✅ Pedir atención</li>
+                    <li>✅ Solicitar la cuenta</li>
+                    <li>✅ Hacer su pedido</li>
+                  </ul>
+
+                  <p className="text-gray-700 font-medium">
+                    ✨ ¡Todo con solo presionar un botón!
+                  </p>
+                </div>
+
+                {/* Imagen */}
+                <div className="md:w-1/2 flex justify-center items-center bg-white">
+                  <img
+                    src="/noti.jpeg"
+                    alt="Sistema de notificación"
+                    className="w-full h-auto object-cover"
+                  />
+                </div>
+              </div>
+
+              {/* Segunda parte */}
+              <div className="p-6 bg-white text-gray-700 space-y-3">
+                <p>
+                  Mejora la <strong>eficiencia</strong>, evita{" "}
+                  <strong>esperas innecesarias</strong> y ofrece un servicio más
+                  ágil y moderno.
+                </p>
+                <p>
+                  Ideal para <strong>restaurantes, cafés y bares</strong> que
+                  buscan destacar por su atención y tecnología. 📲
+                </p>
+                <div className="pt-2">
+                  <button className="bg-blue-600 text-white px-5 py-2 rounded-full hover:bg-blue-700 transition">
+                    🌟 ¡Moderniza tu servicio hoy!
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Perfil */}
         <div className="relative w-10 h-10" ref={profileRef}>
           <button
             onClick={() => setMenuOpen((prev) => !prev)}
@@ -133,6 +221,7 @@ export default function TopBar() {
               <User size={18} />
             )}
           </button>
+
           {/* Botón editar logo */}
           {user?.rol === "ADMIN" && (
             <button
@@ -143,7 +232,7 @@ export default function TopBar() {
             </button>
           )}
 
-          {/* Dropdown con info del usuario */}
+          {/* Dropdown usuario */}
           {menuOpen && (
             <div className="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-lg overflow-hidden z-50 animate-fadeIn">
               <div className="px-4 py-3 border-b border-gray-100">

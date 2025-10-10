@@ -1,3 +1,5 @@
+import { IMesa } from "@/stores/mesasStore";
+
 export interface Establecimiento {
   id: string;
   nombre: string;
@@ -257,9 +259,11 @@ export type IPedidos = {
   codigo_pedido: string;
   mesa_id: string;
   mesa_numero: string;
+  mesa: IMesa;
   usuario_domiciliario_id?: string;
   estado: string;
   tipo_pedido: string;
+  idOrdenExterna: string;
   cliente_nombre?: string;
   cliente_telefono?: string;
   cliente_direccion?: string;
