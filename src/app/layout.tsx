@@ -22,18 +22,18 @@ export default function RootLayout({
 }) {
   const pathname = usePathname();
   const [loading, setLoading] = useState(false);
-  const [prevPath, setPrevPath] = useState(pathname);
+  // const [prevPath, setPrevPath] = useState(pathname);
 
-  useEffect(() => {
-    if (pathname !== prevPath) {
-      setLoading(true);
-      const timeout = setTimeout(() => {
-        setLoading(false);
-        setPrevPath(pathname);
-      }, 300); // ajusta según la animación que quieras
-      return () => clearTimeout(timeout);
-    }
-  }, [pathname, prevPath]);
+  // useEffect(() => {
+  //   if (pathname !== prevPath) {
+  //     setLoading(true);
+  //     const timeout = setTimeout(() => {
+  //       setLoading(false);
+  //       setPrevPath(pathname);
+  //     }, 300); // ajusta según la animación que quieras
+  //     return () => clearTimeout(timeout);
+  //   }
+  // }, [pathname, prevPath]);
 
   return (
     <html lang="en">
@@ -41,7 +41,7 @@ export default function RootLayout({
         <Tooltip.Provider delayDuration={0}>
           <ConfirmProvider>
             {/* Header */}
-            {loading && <Spinner />}
+            {/* {loading && <Spinner />} */}
             <TopBar />
             <Sidebar />
             <ScrollToTopOnRouteChange />
