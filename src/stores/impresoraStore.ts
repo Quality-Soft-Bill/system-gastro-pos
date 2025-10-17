@@ -26,9 +26,7 @@ type ImpresoraState = {
 
 const callPlugin = async (method: string, endpoint: string, body?: any) => {
     const url = `${PLUGIN_URL}${endpoint}`;
-    if (body) {
-    }
-    
+    
     const res = await fetch(url, {
         method: method,
         headers: {
@@ -45,7 +43,7 @@ const callPlugin = async (method: string, endpoint: string, body?: any) => {
         } catch {
             errorMsg = `El Plugin respondió con estado ${res.status}. ${res.statusText}.`;
         }
-        console.error(`[Plugin] ❌ Falló la respuesta. Status: ${res.status}. URL: ${url}`);
+        console.error(`[Plugin] Falló la respuesta. Status: ${res.status}. URL: ${url}`);
         throw new Error(errorMsg);
     }    
     return await res.json();
@@ -86,7 +84,7 @@ export const useImpresoraStore = create<ImpresoraState>((set, get) => ({
   traerImpresorasDisponibles: async () => {
     set({ loading: true });
     
-    try {        
+    try {        
       const responseData = await callPlugin("GET", "/impresoras");
       set({
         impresorasDisponibles: responseData, 
@@ -102,27 +100,24 @@ export const useImpresoraStore = create<ImpresoraState>((set, get) => ({
       set({ loading: false });
     }
   },
+
   crearImpresora: async (nueva, configPlugin) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
-    
     const pluginPayload = {
-        nombre: configPlugin.nombre,
+        nombre: nueva.nombre, 
         tipo: configPlugin.tipo,
         ruta: configPlugin.ruta,
     };
-    
-    
+    
     try {
       await callPlugin("POST", "/impresoras", pluginPayload);
       const dbPayload = {
           ...nueva,
-          descripcion: configPlugin.ruta, 
-          nombre_tecnico: configPlugin.nombre, 
-          tipo_conexion_tecnico: configPlugin.tipo,
+          tipo_conexion_tecnico: configPlugin.tipo, 
       };
 
-      try {            
+      try {            
           const res = await fetch(`${RUTA}/impresoras`, {
             method: "POST",
             headers: {
@@ -141,13 +136,12 @@ export const useImpresoraStore = create<ImpresoraState>((set, get) => ({
           toast.success("Impresora creada y sincronizada correctamente");
           await get().traerImpresoras(); 
       } catch (dbError: any) {
-            console.error("[Store:Crear]  FALLO DB. Iniciando Rollback:", dbError);
-          
+            console.error("[Store:Crear]  FALLO DB. Iniciando Rollback:", dbError);
           try {
-              const rollbackPayload = { nombre: configPlugin.nombre };
-               
+              const rollbackPayload = { nombre: nueva.nombre };
+               
               await callPlugin("DELETE", "/impresoras", rollbackPayload);
-              toast.error(`Error al guardar en la Nube. Se realizó Rollback local para ${configPlugin.nombre}.`);
+              toast.error(`Error al guardar en la Nube. Se realizó Rollback local para ${nueva.nombre}.`);
           } catch (rollbackError: any) {
               console.error("¡ALERTA DE SINCRONIZACIÓN! Falló el Rollback:", rollbackError);
               toast.error(`Error de sincronización: Falló al guardar en la Nube y al deshacer el registro local. Contactar soporte.`);
@@ -156,7 +150,7 @@ export const useImpresoraStore = create<ImpresoraState>((set, get) => ({
           throw dbError;
       }
     } catch (pluginError: any) {
-      console.error("[Store:Crear]  FALLO PLUGIN (Paso 1):", pluginError);
+      console.error("[Store:Crear]  FALLO PLUGIN (Paso 1):", pluginError);
       if (pluginError.message.includes(PLUGIN_URL)) {
           toast.error("Error LOCAL: El Plugin de impresión no está activo o rechazó la configuración.");
       } else {
@@ -199,9 +193,9 @@ export const useImpresoraStore = create<ImpresoraState>((set, get) => ({
   eliminarImpresora: async (id, nombrePlugin) => {
     set({ loading: true });
     const token = useAuthStore.getState().token;
-    try {
+    try {
       const pluginPayload = { nombre: nombrePlugin }; 
-      await callPlugin("DELETE", "/impresoras", pluginPayload);
+      await callPlugin("DELETE", "/impresoras", pluginPayload);
       const res = await fetch(`${RUTA}/impresoras/${id}`, {
         method: "DELETE",
         headers: {
@@ -209,7 +203,7 @@ export const useImpresoraStore = create<ImpresoraState>((set, get) => ({
           Authorization: `Bearer ${token}`,
         },
       });
-   await handleApiResponse({
+   await handleApiResponse({
         backResponse: res,
         mensajeDeFallo: "No se pudo eliminar la impresora de la DB",
       });
