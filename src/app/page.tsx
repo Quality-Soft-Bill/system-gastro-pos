@@ -19,7 +19,7 @@ import { motion } from "framer-motion";
 //TODO MENSAJE DE MANTENIMIENTO
 const MOSTRAR_MENSAJE_DE_SISTEMA_EN_MANTENIMIENTO = false;
 const CONFIRMAR_MENSAJE_MANTENIMIENTO = false;
-
+//Debes poner ambos en true si es que quieres mostrar el mensaje de en mantenimiento
 export default function Home() {
   const router = useRouter();
   const { loginAsync } = useAuthStore();
