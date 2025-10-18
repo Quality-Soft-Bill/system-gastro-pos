@@ -446,7 +446,7 @@ export default function MeseroDashboard() {
 
                     {/* Botones */}
                     <div className="flex flex-wrap  items-center gap-2 mt-3 justify-center">
-                      {pedido.estado === "LISTO_PARA_ENTREGAR" ? (
+                      {pedido.estado === "LISTO_PARA_ENTREGAR" && (
                         <button
                           className="px-4 py-2 rounded-2xl bg-gradient-to-r from-orange-400 to-orange-500 text-white text-sm font-semibold shadow-lg hover:from-orange-500 hover:to-orange-600 active:scale-95 transition-all duration-150"
                           onClick={(e) => {
@@ -456,17 +456,16 @@ export default function MeseroDashboard() {
                         >
                           Marcar como entregado
                         </button>
-                      ) : (
-                        <button
-                          className="px-3 py-1 rounded-full bg-orange-100 text-orange-600 text-sm font-medium hover:bg-orange-200 transition-colors w-40"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            router.push(`/cajero/editar/${pedido.id}`);
-                          }}
-                        >
-                          Editar
-                        </button>
                       )}
+                      <button
+                        className="px-3 py-1 rounded-full bg-orange-100 text-orange-600 text-sm font-medium hover:bg-orange-200 transition-colors w-40"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          router.push(`/cajero/editar/${pedido.id}`);
+                        }}
+                      >
+                        Editar
+                      </button>
                     </div>
                   </div>
                 ))}

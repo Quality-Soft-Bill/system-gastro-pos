@@ -36,6 +36,7 @@ type PedidosState = {
     estado?: string
   ) => Promise<void>;
   actualizarEstadoPedido: (id: string, estado: string) => Promise<void>;
+  agregarItemsAPedidoEntregado: (idPedido: string, data: any) => Promise<any>;
 };
 
 const transformarPedido = (dataOriginal: IFormPedidos) => {
@@ -519,6 +520,34 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
       const mensajeDev = "Error al cambiar el estado del  pedido";
       console.error(mensajeDev, error);
       set({ loading: false });
+    }
+  },
+
+  agregarItemsAPedidoEntregado: async (idPedido, data: any) => {
+    set({ loading: true });
+    const token = useAuthStore.getState().token;
+    console.warn(data);
+    try {
+      const res = await fetch(`${RUTA}/pedidos/${idPedido}/items/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(data),
+      });
+      const responseData = await res.json();
+      console.log(responseData);
+      if (!res.ok) throw new Error(responseData.message);
+      toast.success(responseData.message || "Ítem actualizado exitosamente.");
+      await get().traerPedidos();
+      set({ loading: false });
+      return true;
+    } catch (error: any) {
+      console.error("Error al actualizar el ítem:", error);
+      toast.error(error.message || "No se pudo actualizar el ítem.");
+      set({ loading: false });
+      return false;
     }
   },
 }));
