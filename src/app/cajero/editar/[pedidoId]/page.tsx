@@ -407,9 +407,7 @@ export default function EditarPedido({
             (orig) => orig.id === item.id
           );
 
-          const cantidadAAgregar = itemOriginal
-            ? item.cantidad - itemOriginal.cantidad
-            : item.cantidad;
+          const cantidadAAgregar = item.cantidad;
 
           if (cantidadAAgregar <= 0) continue;
 
@@ -433,7 +431,7 @@ export default function EditarPedido({
             .agregarItemsAPedidoEntregado(pedidoId, payload);
         }
 
-        // volver();
+        volver();
       } catch (err) {
         console.error(err);
         toast.error("Error al agregar nuevos productos");

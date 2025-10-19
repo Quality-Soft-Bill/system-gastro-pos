@@ -361,7 +361,7 @@ export default function MeseroDashboard() {
             </div>
           ) : (
             <div className="grid gap-6 grid-cols-[repeat(auto-fit,_minmax(260px,_1fr))] p-3">
-              {pedidosSinEntregados
+              {pedidos
                 .filter((pedido) => pedido.tipo_pedido === "PARA_LLEVAR")
                 .map((pedido) => (
                   <div
