@@ -6,10 +6,19 @@ import BotonRestaurante from "@/components/ui/Boton";
 import FormIngredientes from "@/features/ingredientes/FormIngredientes";
 import { useConfirm } from "@/components/feedback/confirmModal";
 import { useIngredientesStore } from "@/stores/ingredientesStore";
-import { Edit, Table, Trash2 } from "lucide-react";
+import {
+  Edit,
+  Table,
+  Trash2,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+} from "lucide-react"; // 🟢 NUEVO
 import Spinner from "@/components/feedback/Spinner";
 import ExcelUploaderModal from "@/components/modals/ExcelUploaderModal";
 import { useDatosExtraStore } from "@/stores/datosExtraStore";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
 
 interface Ingrediente {
   id: string;
@@ -22,14 +31,10 @@ interface Ingrediente {
 
 // utils/numberFormatter.ts
 const formatNumber = (value: any): string => {
-  if (value === null || value === undefined || value === "") return "-"; // opcional, placeholder
-
+  if (value === null || value === undefined || value === "") return "-";
   const num = Number(value);
-  if (isNaN(num)) return String(value); // si no es número, devuelvo tal cual
-
-  if (Number.isInteger(num)) {
-    return num.toString();
-  }
+  if (isNaN(num)) return String(value);
+  if (Number.isInteger(num)) return num.toString();
   return num.toFixed(2).replace(/\.?0+$/, "");
 };
 
@@ -50,8 +55,9 @@ export default function Ingredientes() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState<string>("");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 10; // 🔹 Cantidad de ingredientes por página
-  // Estado para trackear la celda editable
+  const itemsPerPage = 10;
+
+  // Editable
   const [editingCell, setEditingCell] = useState<{
     id: string;
     field:
@@ -61,10 +67,25 @@ export default function Ingredientes() {
       | "nombre"
       | "unidad_medida";
   } | null>(null);
-
   const [editingValue, setEditingValue] = useState<string>("");
 
-  // Función para guardar el cambio
+  // 🟢 NUEVO: Estado de ordenamiento
+  const [sortConfig, setSortConfig] = useState<{
+    key: keyof Ingrediente;
+    direction: "asc" | "desc" | null;
+  }>({ key: "nombre", direction: null });
+
+  // 🟢 NUEVO: Alternar orden
+  const handleSort = (key: keyof Ingrediente) => {
+    setSortConfig((prev) => {
+      if (prev.key === key) {
+        if (prev.direction === "asc") return { key, direction: "desc" };
+        if (prev.direction === "desc") return { key, direction: null };
+      }
+      return { key, direction: "asc" };
+    });
+  };
+
   const handleSaveCell = (id: string, field: string) => {
     const ingrediente = ingredientes.find((i) => i.id === id);
     if (!ingrediente) return;
@@ -88,18 +109,62 @@ export default function Ingredientes() {
     fetchUnidadesDeMedida();
   }, []);
 
+  const exportExcel = () => {
+    // Tomamos todos los ingredientes filtrados (sin paginar)
+    const data = ingredientesFiltrados.map((ingr) => ({
+      Nombre: ingr.nombre,
+      Unidad: ingr.unidad_medida,
+      "Stock Actual": ingr.stock_actual,
+      "Stock Mínimo": ingr.stock_minimo,
+      "Costo Unitario": ingr.costo_unitario,
+    }));
+
+    // Crear hoja de cálculo
+    const worksheet = XLSX.utils.json_to_sheet(data);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Ingredientes");
+
+    // Convertir a binario y descargar
+    const excelBuffer = XLSX.write(workbook, {
+      bookType: "xlsx",
+      type: "array",
+    });
+    const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+    saveAs(blob, "ingredientes.xlsx");
+  };
+
+  // 🟢 Modificado: filtrado + ordenamiento
   const ingredientesFiltrados = useMemo(() => {
     if (!ingredientes) return [];
-    return ingredientes.filter((ingr: Ingrediente) => {
-      const full = `${ingr.nombre}`.toLowerCase();
+    let filtrados = ingredientes.filter((ingr: Ingrediente) => {
       const query = search.toLowerCase();
       return (
-        full.includes(query) ||
         ingr.nombre.toLowerCase().includes(query) ||
         ingr.unidad_medida.toLowerCase().includes(query)
       );
     });
-  }, [ingredientes, search]);
+
+    // Aplicar orden si hay configuración
+    if (sortConfig.direction) {
+      filtrados = [...filtrados].sort((a, b) => {
+        const aValue = a[sortConfig.key];
+        const bValue = b[sortConfig.key];
+
+        if (typeof aValue === "number" && typeof bValue === "number") {
+          return sortConfig.direction === "asc"
+            ? aValue - bValue
+            : bValue - aValue;
+        }
+
+        return sortConfig.direction === "asc"
+          ? String(aValue).localeCompare(String(bValue))
+          : String(bValue).localeCompare(String(aValue));
+      });
+    }
+
+    return filtrados;
+  }, [ingredientes, search, sortConfig]);
+
   const totalPages = Math.ceil(ingredientesFiltrados.length / itemsPerPage);
   const startIndex = (currentPage - 1) * itemsPerPage;
   const ingredientesPaginados = ingredientesFiltrados.slice(
@@ -107,9 +172,7 @@ export default function Ingredientes() {
     startIndex + itemsPerPage
   );
 
-  const handleCloseForm = () => {
-    setModalVisible(false);
-  };
+  const handleCloseForm = () => setModalVisible(false);
 
   const handleDeleteIngrediente = async (ingredienteID: string) => {
     const confirmado = await confirm({
@@ -118,15 +181,10 @@ export default function Ingredientes() {
       confirmText: "Eliminar",
       cancelText: "Cancelar",
     });
-
-    if (confirmado) {
-      eliminarIngrediente(ingredienteID);
-    }
+    if (confirmado) eliminarIngrediente(ingredienteID);
   };
 
-  const handleUploadExcel = async (file: File) => {
-    return subirExcel(file);
-  };
+  const handleUploadExcel = async (file: File) => subirExcel(file);
 
   const selectedIngrediente = selectedId
     ? ingredientes.find((ingr) => ingr.id === selectedId)
@@ -171,6 +229,11 @@ export default function Ingredientes() {
             label="Nuevo Ingrediente"
             className="w-full sm:w-auto"
           />
+          <BotonRestaurante
+            onClick={exportExcel}
+            label="Exportar Excel"
+            className="w-full sm:w-auto"
+          />
         </div>
       </div>
 
@@ -198,56 +261,67 @@ export default function Ingredientes() {
                 style={{ backgroundColor: FONDO_COMPONENTES }}
               >
                 <tr>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase ">
-                    Nombre
-                  </th>
+                  {[
+                    { key: "nombre", label: "Nombre" },
+                    { key: "unidad_medida", label: "Unidad" },
+                    { key: "stock_actual", label: "Stock Actual" },
+                    { key: "stock_minimo", label: "Stock Mínimo" },
+                    { key: "costo_unitario", label: "Costo Unitario" },
+                  ].map((col) => (
+                    <th
+                      key={col.key}
+                      onClick={() => handleSort(col.key as keyof Ingrediente)}
+                      className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase cursor-pointer select-none hover:bg-gray-100"
+                    >
+                      <div className="flex items-center justify-center gap-1">
+                        {col.label}
+                        {sortConfig.key === col.key ? (
+                          sortConfig.direction === "asc" ? (
+                            <ArrowUp size={14} />
+                          ) : sortConfig.direction === "desc" ? (
+                            <ArrowDown size={14} />
+                          ) : (
+                            <ArrowUpDown size={14} />
+                          )
+                        ) : (
+                          <ArrowUpDown size={14} />
+                        )}
+                      </div>
+                    </th>
+                  ))}
                   <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
-                    Unidad
-                  </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
-                    Stock Actual
-                  </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
-                    Stock Mínimo
-                  </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">
-                    Costo Unitario
-                  </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase items-end">
                     Acciones
                   </th>
                 </tr>
               </thead>
+
               <tbody className="bg-white">
                 {ingredientesPaginados.map((ingr: Ingrediente) => (
                   <tr
                     key={ingr.id}
                     className="hover:bg-gray-50 transition-colors border-b border-gray-200"
                   >
-                    {/* Nombre editable */}
-                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-center  border-gray-200 w-[35%]">
+                    {/* NOMBRE */}
+                    <td className="px-6 py-4 text-sm font-medium text-gray-900 text-center border-gray-200 w-[35%]">
                       {editingCell?.id === ingr.id &&
                       editingCell?.field === "nombre" ? (
-                        <>
-                          <input
-                            type="text"
-                            value={editingValue}
-                            onChange={(e) => setEditingValue(e.target.value)}
-                            onBlur={() => {
-                              if (editingValue !== ingr.nombre)
-                                handleSaveCell(ingr.id, "nombre");
-                              setEditingCell(null);
-                              setEditingValue("");
-                            }}
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter")
-                                handleSaveCell(ingr.id, "nombre");
-                              if (e.key === "Escape") setEditingCell(null);
-                            }}
-                            className="w-full text-center border rounded px-2 py-1"
-                            autoFocus
-                          />
-                        </>
+                        <input
+                          type="text"
+                          value={editingValue}
+                          onChange={(e) => setEditingValue(e.target.value)}
+                          onBlur={() => {
+                            if (editingValue !== ingr.nombre)
+                              handleSaveCell(ingr.id, "nombre");
+                            setEditingCell(null);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter")
+                              handleSaveCell(ingr.id, "nombre");
+                            if (e.key === "Escape") setEditingCell(null);
+                          }}
+                          className="w-full text-center border rounded px-2 py-1"
+                          autoFocus
+                        />
                       ) : (
                         <span
                           onClick={() => {
@@ -261,31 +335,28 @@ export default function Ingredientes() {
                       )}
                     </td>
 
-                    {/* Unidad de medida editable */}
-                    <td className="px-6 py-4 text-sm text-gray-600 text-center  border-gray-200">
+                    {/* UNIDAD */}
+                    <td className="px-6 py-4 text-sm text-gray-600 text-center border-gray-200">
                       {editingCell?.id === ingr.id &&
                       editingCell?.field === "unidad_medida" ? (
-                        <>
-                          <select
-                            value={editingValue}
-                            onChange={(e) => setEditingValue(e.target.value)}
-                            onBlur={() => {
-                              if (editingValue !== ingr.unidad_medida)
-                                handleSaveCell(ingr.id, "unidad_medida");
-                              setEditingCell(null);
-                              setEditingValue("");
-                            }}
-                            autoFocus
-                            className="w-full text-center border rounded px-2 py-1"
-                          >
-                            <option value="">Selecciona...</option>
-                            {unidadesDeMedida.map((unidad) => (
-                              <option key={unidad.id} value={unidad.id}>
-                                {unidad.nombre}
-                              </option>
-                            ))}
-                          </select>
-                        </>
+                        <select
+                          value={editingValue}
+                          onChange={(e) => setEditingValue(e.target.value)}
+                          onBlur={() => {
+                            if (editingValue !== ingr.unidad_medida)
+                              handleSaveCell(ingr.id, "unidad_medida");
+                            setEditingCell(null);
+                          }}
+                          autoFocus
+                          className="w-full text-center border rounded px-2 py-1"
+                        >
+                          <option value="">Selecciona...</option>
+                          {unidadesDeMedida.map((unidad) => (
+                            <option key={unidad.id} value={unidad.id}>
+                              {unidad.nombre}
+                            </option>
+                          ))}
+                        </select>
                       ) : (
                         <span
                           onClick={() => {
@@ -302,20 +373,15 @@ export default function Ingredientes() {
                       )}
                     </td>
 
-                    {/* Stock actual editable */}
-                    <td className="py-4 text-sm text-gray-600 text-right  border-gray-200 w-60">
+                    {/* STOCK ACTUAL */}
+                    <td className="py-4 text-sm text-gray-600 text-right border-gray-200 w-60">
                       {editingCell?.id === ingr.id &&
                       editingCell?.field === "stock_actual" ? (
                         <input
                           type="number"
-                          value={formatNumber(editingValue)}
+                          value={editingValue}
                           onChange={(e) => setEditingValue(e.target.value)}
-                          onBlur={() => {
-                            if (editingValue !== String(ingr.stock_actual))
-                              handleSaveCell(ingr.id, "stock_actual");
-                            setEditingCell(null);
-                            setEditingValue("");
-                          }}
+                          onBlur={() => handleSaveCell(ingr.id, "stock_actual")}
                           onKeyDown={(e) => {
                             if (e.key === "Enter")
                               handleSaveCell(ingr.id, "stock_actual");
@@ -340,20 +406,15 @@ export default function Ingredientes() {
                       )}
                     </td>
 
-                    {/* Stock mínimo editable */}
-                    <td className="px-6 py-4 text-sm text-gray-600 text-right  border-gray-200 w-60">
+                    {/* STOCK MINIMO */}
+                    <td className="px-6 py-4 text-sm text-gray-600 text-right border-gray-200 w-60">
                       {editingCell?.id === ingr.id &&
                       editingCell?.field === "stock_minimo" ? (
                         <input
                           type="number"
-                          value={formatNumber(editingValue)}
+                          value={editingValue}
                           onChange={(e) => setEditingValue(e.target.value)}
-                          onBlur={() => {
-                            if (editingValue !== String(ingr.stock_minimo))
-                              handleSaveCell(ingr.id, "stock_minimo");
-                            setEditingCell(null);
-                            setEditingValue("");
-                          }}
+                          onBlur={() => handleSaveCell(ingr.id, "stock_minimo")}
                           onKeyDown={(e) => {
                             if (e.key === "Enter")
                               handleSaveCell(ingr.id, "stock_minimo");
@@ -378,20 +439,17 @@ export default function Ingredientes() {
                       )}
                     </td>
 
-                    {/* Costo unitario editable */}
-                    <td className="px-6 py-4 text-sm text-gray-600 text-right  border-gray-200 w-60">
+                    {/* COSTO UNITARIO */}
+                    <td className="px-6 py-4 text-sm text-gray-600 text-right border-gray-200 w-60">
                       {editingCell?.id === ingr.id &&
                       editingCell?.field === "costo_unitario" ? (
                         <input
                           type="number"
-                          value={formatNumber(editingValue)}
+                          value={editingValue}
                           onChange={(e) => setEditingValue(e.target.value)}
-                          onBlur={() => {
-                            if (editingValue !== String(ingr.costo_unitario))
-                              handleSaveCell(ingr.id, "costo_unitario");
-                            setEditingCell(null);
-                            setEditingValue("");
-                          }}
+                          onBlur={() =>
+                            handleSaveCell(ingr.id, "costo_unitario")
+                          }
                           onKeyDown={(e) => {
                             if (e.key === "Enter")
                               handleSaveCell(ingr.id, "costo_unitario");
@@ -416,7 +474,7 @@ export default function Ingredientes() {
                       )}
                     </td>
 
-                    {/* Botones de acción */}
+                    {/* ACCIONES */}
                     <td className="px-6 py-4 text-sm text-right space-x-2 w-60">
                       <button
                         onClick={() => {
@@ -446,63 +504,7 @@ export default function Ingredientes() {
             </table>
           </div>
 
-          {/* CARDS (móvil) */}
-          <div className="grid grid-cols-1 gap-4 md:hidden">
-            {ingredientesPaginados.map((ingr: Ingrediente) => (
-              <div
-                key={ingr.id}
-                className="bg-white rounded-2xl shadow p-4 flex flex-col gap-3 border"
-              >
-                <h3 className="text-lg font-semibold text-gray-900">
-                  {ingr.nombre}
-                </h3>
-                <div className="text-sm text-gray-600 space-y-1">
-                  <p>
-                    <span className="font-medium">Unidad:</span>{" "}
-                    {ingr.unidad_medida}
-                  </p>
-                  <p>
-                    <span className="font-medium">Stock actual:</span>{" "}
-                    {ingr.stock_actual}
-                  </p>
-                  <p>
-                    <span className="font-medium">Stock mínimo:</span>{" "}
-                    {ingr.stock_minimo}
-                  </p>
-                  <p>
-                    <span className="font-medium">Costo unitario:</span>{" "}
-                    {ingr.costo_unitario}
-                  </p>
-                </div>
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    onClick={() => {
-                      setSelectedId(ingr.id);
-                      setModalVisible(true);
-                    }}
-                    className="px-3 py-2 rounded-lg text-sm font-medium border flex items-center gap-1"
-                    style={{
-                      backgroundColor: FONDO,
-                      color: ORANGE,
-                      borderColor: ORANGE,
-                    }}
-                  >
-                    <Edit size={16} /> Editar
-                  </button>
-
-                  <button
-                    onClick={() => handleDeleteIngrediente(ingr.id)}
-                    className="px-3 py-2 rounded-lg text-sm font-medium text-white flex items-center gap-1"
-                    style={{ backgroundColor: ORANGE }}
-                  >
-                    <Trash2 size={16} /> Eliminar
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Controles de paginación */}
+          {/* PAGINACIÓN */}
           {totalPages > 1 && (
             <div className="flex justify-center items-center gap-2 mt-6">
               <BotonRestaurante
@@ -510,7 +512,6 @@ export default function Ingredientes() {
                 onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                 disabled={currentPage === 1}
               />
-
               <span className="text-sm">
                 Página {currentPage} de {totalPages}
               </span>
