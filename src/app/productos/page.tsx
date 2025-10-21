@@ -10,6 +10,8 @@ import ExcelUploaderModal from "@/components/modals/ExcelUploaderModal";
 import { useCategoriasStore } from "@/stores/categoriasStore";
 import SimpleSelect from "@/components/ui/SimpleSelect";
 import SelectConSearch from "@/components/ui/SelectConSearch";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
 
 export default function Menu() {
   const confirm = useConfirm();
@@ -22,7 +24,9 @@ export default function Menu() {
     loading,
   } = useProductosStore();
   const { categoriasNames, fetchCategoriasNames } = useCategoriasStore();
-
+  const [progreso, setProgreso] = useState(0);
+  const [tiempoRestante, setTiempoRestante] = useState<number | null>(null);
+  const [exportando, setExportando] = useState(false);
   const [search, setSearch] = useState<string>("");
   const [categoriaSeleccionada, setCategoriaSeleccionada] =
     useState<string>("Todas");
@@ -75,6 +79,83 @@ export default function Menu() {
     setIsFormOpen(true);
   };
 
+  const exportExcel = async () => {
+    setExportando(true);
+    const dataFinal: any[] = [];
+    const cantidadTotal = productos.length;
+    const tiempoEstimadoPorProducto = 1.2; // segundos promedio por producto (ajústalo)
+    const tiempoTotalEstimado = cantidadTotal * tiempoEstimadoPorProducto;
+
+    for (let i = 0; i < cantidadTotal; i++) {
+      // for (let i = 0; i < 1; i++) {
+      const prod = productos[i];
+
+      const startTime = performance.now();
+
+      const dataCompleta = await traerProductoPorID(prod.id, prod.tipo, false);
+      let costoTotalReceta = 0;
+      const ingredientes: string[] = [];
+
+      if (dataCompleta?.receta && dataCompleta.receta.length > 0) {
+        dataCompleta.receta.forEach((r: any) => {
+          const ingr = r.ingrediente;
+          const costoIngr = parseFloat(String(ingr.costo_unitario ?? "0"));
+          const cantidad = parseFloat(String(r.cantidad_necesaria ?? "0"));
+          const costoTotalIngr = costoIngr * cantidad;
+          costoTotalReceta += costoTotalIngr;
+          ingredientes.push(ingr.nombre);
+        });
+      }
+
+      const precioVenta = parseFloat(String(dataCompleta?.precio ?? "0"));
+      const ganancia = precioVenta - costoTotalReceta;
+
+      const fila: any = {
+        Nombre: dataCompleta?.nombre,
+        Categoría: dataCompleta?.categoria?.nombre
+          ? dataCompleta?.categoria?.nombre
+          : "",
+        "Precio de Venta": precioVenta,
+        "Costo Total Receta": costoTotalReceta,
+        "Ganancia por Producto": ganancia,
+      };
+
+      ingredientes.forEach((nombre, idx) => {
+        fila[`Ingrediente ${idx + 1}`] = nombre;
+      });
+
+      dataFinal.push(fila);
+
+      // Actualizar progreso y tiempo restante
+      const progresoActual = ((i + 1) / cantidadTotal) * 100;
+      const tiempoTranscurrido = (i + 1) * tiempoEstimadoPorProducto;
+      const tiempoRest = tiempoTotalEstimado - tiempoTranscurrido;
+
+      setProgreso(progresoActual);
+      setTiempoRestante(Math.max(tiempoRest, 0));
+
+      // Simulación realista de carga (puedes eliminar si tu función ya es lenta)
+      const elapsed = performance.now() - startTime;
+      const delay = Math.max(0, 1000 - elapsed);
+      await new Promise((r) => setTimeout(r, delay));
+    }
+    // Generar Excel
+    const worksheet = XLSX.utils.json_to_sheet(dataFinal);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Productos");
+
+    const excelBuffer = XLSX.write(workbook, {
+      bookType: "xlsx",
+      type: "array",
+    });
+    const blob = new Blob([excelBuffer], { type: "application/octet-stream" });
+    saveAs(blob, "productos.xlsx");
+    toast.success("Exel generado correctamente");
+    setExportando(false);
+    setProgreso(100);
+    setTiempoRestante(0);
+  };
+
   const handleDeleteProducto = async (productoId: string | undefined) => {
     if (!productoId) {
       toast.error("No hay id");
@@ -93,6 +174,7 @@ export default function Menu() {
 
   const openProductByID = async (prod: Producto) => {
     const productoCompleto = await traerProductoPorID(prod.id, prod.tipo);
+
     if (productoCompleto) {
       setProducto(productoCompleto);
       setIsFormOpen(true);
@@ -143,6 +225,11 @@ export default function Menu() {
           <BotonRestaurante
             label="Nuevo Producto"
             onClick={handleOpenNuevoProducto}
+            className="w-full sm:w-auto"
+          />
+          <BotonRestaurante
+            onClick={() => exportExcel()}
+            label="Exportar Excel"
             className="w-full sm:w-auto"
           />
         </div>
@@ -235,6 +322,28 @@ export default function Menu() {
       )}
 
       {loading && <Spinner />}
+      {exportando && (
+        <div className="fixed inset-0 backdrop-blur-md bg-white/30 dark:bg-black/20 flex items-center justify-center z-[201] transition-all">
+          <div className="w-11/12 max-w-2xl bg-white rounded-2xl p-6 shadow-xl">
+            <h2 className="text-lg font-semibold text-center mb-4 text-gray-800">
+              Generando Excel...
+            </h2>
+
+            <div className="w-full bg-gray-200 rounded-full h-5 overflow-hidden">
+              <div
+                className="bg-green-600 h-5 rounded-full transition-all duration-300"
+                style={{ width: `${progreso}%` }}
+              />
+            </div>
+
+            <p className="text-center text-gray-600 mt-3 text-sm">
+              {progreso.toFixed(0)}% completado
+              {tiempoRestante !== null &&
+                ` — Tiempo restante estimado: ${tiempoRestante.toFixed(1)}s`}
+            </p>
+          </div>
+        </div>
+      )}
 
       <FormProducto
         isOpen={isFormOpen}
