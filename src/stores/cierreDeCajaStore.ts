@@ -233,6 +233,7 @@ export const useCajaStore = create<CajaState>((set) => ({
       });
 
       const responseData = await res.json();
+      console.log(responseData);
       if (!res.ok) {
         if (res.status === 404) {
           toast.error(responseData.message || "Cierre de caja no encontrado.");

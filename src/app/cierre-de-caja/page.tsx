@@ -20,6 +20,7 @@ export default function CierreDeCaja() {
     cierresDeCaja,
     traerCajaActiva,
     cajaActiva,
+    traerCierrePorId,
     loading: loadingCajas,
   } = useCajaStore();
 
@@ -136,6 +137,7 @@ export default function CierreDeCaja() {
   };
 
   const onClickPrint = (item: any) => {
+    traerCierrePorId(item.id);
     handlePrint(item); // item es el objeto CajaData que mostraste
   };
 

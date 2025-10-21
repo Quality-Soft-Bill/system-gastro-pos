@@ -73,15 +73,16 @@ export default function DivisionCuentas() {
   const mode: DivisionMode =
     active === 1 ? "PRODUCTS" : active === 2 ? "MONEY" : undefined;
   // single division state (solo para "Una Sola Cuenta")
+
   const [singleDivision, setSingleDivision] = useState<Division>({
     id: crypto.randomUUID(), // <-- ID único
-    name: "",
-    cedula: "",
-    docType: "",
-    correo: "",
+    name: "Cliente Genérico",
+    cedula: "111111111111",
+    docType: "Cédula de ciudadanía",
+    correo: "pruebas@ejemplo.com",
     electronica: false,
     pagada: false,
-    tipEnabled: true,
+    tipEnabled: false,
     tipPercent: 10,
     items: [],
     mode: undefined,
@@ -179,13 +180,13 @@ export default function DivisionCuentas() {
       customAmount?: number
     ): Division => ({
       id: crypto.randomUUID(),
-      name: "",
-      correo: "",
-      docType: "",
-      cedula: "",
+      cedula: "111111111111",
+      docType: "Cédula de ciudadanía",
+      name: "Cliente Genérico",
+      correo: "pruebas@ejemplo.com",
       items: [],
       pagada: false,
-      tipEnabled: true,
+      tipEnabled: false,
       tipPercent: 10,
       mode,
       customAmount,
@@ -216,10 +217,16 @@ export default function DivisionCuentas() {
     const share = Math.ceil(totalPedido / newCount);
     const newDivs: Division[] = Array.from({ length: newCount }, () => ({
       id: crypto.randomUUID(),
-      name: "",
+      name: "Cliente Genérico",
+
+      cedula: "111111111111",
+      docType: "Cédula de ciudadanía",
+
+      correo: "pruebas@ejemplo.com",
+
       items: [],
       pagada: false,
-      tipEnabled: true,
+      tipEnabled: false,
       tipPercent: 10,
       mode: "MONEY",
       customAmount: share,
@@ -289,7 +296,7 @@ export default function DivisionCuentas() {
         docType: "",
         correo: "",
         electronica: false,
-        tipEnabled: true,
+        tipEnabled: false,
         tipPercent: 10,
         items: [],
         mode: undefined,
@@ -424,7 +431,7 @@ export default function DivisionCuentas() {
         mode: "PRODUCTS",
         tipAmount: 10,
         pagada: false,
-        tipEnabled: true,
+        tipEnabled: false,
         tipPercent: 10,
       },
     ]);
