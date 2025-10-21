@@ -169,9 +169,9 @@ export default function Pedidos() {
           hour: "2-digit",
           minute: "2-digit",
         }),
-        "Nombre del Cliente": pedid.cliente_nombre,
-        "Código del Pedido": pedid.codigo_pedido,
-        ID: pedid.id,
+        "Nombre del Cliente": pedid.cliente_nombre || "N/A",
+        "Código del Pedido": pedid.codigo_pedido || "N/A",
+        ID: pedid.id || "N/A",
       }));
 
       const worksheet = XLSX.utils.json_to_sheet(data);
