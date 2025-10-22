@@ -1,6 +1,7 @@
 import { io, Socket } from "socket.io-client";
 import { RUTA } from "./rutas";
 import { useAuthStore } from "@/stores/authStore";
+import { useCajaStore } from "@/stores/cierreDeCajaStore";
 
 let socket: Socket | undefined; 
 let pluginSocket: Socket | undefined; 
@@ -52,6 +53,10 @@ export const conectarSocket = async (
     });
     socket.on('mesaUpdated', (data: any) => {
     });
+    socket.on('cajaStatusUpdate', (cajaActiva: boolean) => {
+        console.log('[WS - CLOUD] Evento cajaStatusUpdate recibido:', cajaActiva);
+        useCajaStore.getState().handleCajaStatusUpdate(cajaActiva);
+    });
     socket.on("connect_error", (err) => {
       console.error("[WS - CLOUD] Error de conexión:", err);
     });
