@@ -19,6 +19,8 @@ import {
 } from "lucide-react";
 import * as Tooltip from "@radix-ui/react-tooltip";
 import toast from "react-hot-toast";
+import * as XLSX from "xlsx";
+import { saveAs } from "file-saver";
 
 export default function Pedidos() {
   const { loading, pedidos, pedidosTotal, traerPedidosPaginados } =
@@ -137,6 +139,61 @@ export default function Pedidos() {
       <ArrowUp className="ml-2 w-4 h-4" />
     );
   };
+  const exportExcel = async () => {
+    try {
+      toast.loading("Generando Excel...");
+
+      // 👇 Esperamos a que se traigan todos los pedidos
+      const pedidosData = await traerPedidosPaginados(
+        1,
+        5000, // o el número que quieras traer
+        search,
+        fechaInicio,
+        fechaFin,
+        estadoFiltro
+      );
+
+      if (!pedidosData?.length) {
+        toast.error("No se encontraron pedidos para exportar.");
+        return;
+      }
+
+      // 🔥 Ya podés generar tu Excel con pedidosData
+      const data = pedidosData.map((pedid) => ({
+        Mesa: pedid?.mesa_numero || "N/A",
+        Tipo: pedid?.tipo_pedido || "N/A",
+        Estado: pedid.estado || "N/A",
+        Total: pedid.total_estimado || "N/A",
+        Fecha: new Date(pedid.created_at).toLocaleDateString("es-ES"),
+        Hora: new Date(pedid.created_at).toLocaleTimeString("es-ES", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        "Nombre del Cliente": pedid.cliente_nombre || "N/A",
+        "Código del Pedido": pedid.codigo_pedido || "N/A",
+        ID: pedid.id || "N/A",
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet(data);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Pedidos");
+      const excelBuffer = XLSX.write(workbook, {
+        bookType: "xlsx",
+        type: "array",
+      });
+      const blob = new Blob([excelBuffer], {
+        type: "application/octet-stream",
+      });
+      saveAs(blob, "pedidos.xlsx");
+
+      toast.dismiss();
+      toast.success("Excel generado correctamente.");
+    } catch (error) {
+      console.error(error);
+      toast.dismiss();
+      toast.error("Error al generar el Excel.");
+    }
+  };
 
   return (
     <div className="p-6 bg-gray-50 min-h-[calc(100vh-4rem)] text-gray-800">
@@ -173,7 +230,7 @@ export default function Pedidos() {
           <div className="flex flex-col">
             <label
               htmlFor="fechaInicio"
-              className="text-sm font-medium text-gray-700"
+              className="text-sm font-medium text-gray-700 mb-2"
             >
               Fecha de Inicio
             </label>
@@ -188,7 +245,7 @@ export default function Pedidos() {
           <div className="flex flex-col">
             <label
               htmlFor="fechaFin"
-              className="text-sm font-medium text-gray-700"
+              className="text-sm font-medium text-gray-700 mb-2"
             >
               Fecha de Fin
             </label>
@@ -200,6 +257,13 @@ export default function Pedidos() {
               }}
             />
           </div>
+          <div className="mt-7">
+            <BotonRestaurante
+              onClick={exportExcel}
+              label="Exportar Excel"
+              className="w-full sm:w-auto"
+            />
+          </div>
         </div>
       </div>
       {loading && <Spinner />}
@@ -209,7 +273,7 @@ export default function Pedidos() {
             <PedidoDetalles pedido={selectedPedido} />
           ) : (
             <>
-              <div className="mb-4 flex items-center gap-2">
+              <div className="mb-2 flex items-center gap-2">
                 <label
                   htmlFor="estadoFiltro"
                   className="text-sm font-medium text-gray-700"

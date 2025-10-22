@@ -34,7 +34,7 @@ type PedidosState = {
     fechaInicio?: string,
     fechaFin?: string,
     estado?: string
-  ) => Promise<void>;
+  ) => Promise<IPedidos[] | null>;
   actualizarEstadoPedido: (id: string, estado: string) => Promise<void>;
   agregarItemsAPedidoEntregado: (idPedido: string, data: any) => Promise<any>;
 };
@@ -176,9 +176,13 @@ export const usePedidosStore = create<PedidosState>((set, get) => ({
         pedidosTotal: total,
         loading: false,
       });
+      return pedidosFormateados;
     } catch (error: any) {
       console.error("No se pudo traer los pedidos paginados", error);
       toast.error(error.message || "No se pudo traer los pedidos");
+      set({ loading: false });
+      return null;
+    } finally {
       set({ loading: false });
     }
   },

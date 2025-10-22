@@ -18,6 +18,17 @@ export interface IProductoConfigurableCompleto {
   tipo: "configurable";
 }
 
+// export interface ICategoria {
+//   id: string;
+//   establecimiento_id: string;
+//   nombre: string;
+//   descripcion: string;
+//   imagen_url: string;
+//   es_bebida: boolean;
+//   created_at: string;
+//   updated_at: string;
+// }
+
 export interface Producto {
   id: string;
   establecimiento_id: string;
@@ -31,7 +42,7 @@ export interface Producto {
   inc: boolean;
   created_at: string;
   updated_at: string;
-  categoria: string;
+  categoria: any;
   tipo: "simple" | "configurable";
   precio?: number | null;
   precio_base?: number | null;
@@ -70,7 +81,8 @@ type ProductosState = {
   eliminarProducto: (id: string) => Promise<void>;
   traerProductoPorID: (
     id: string,
-    tipo: "simple" | "configurable"
+    tipo: "simple" | "configurable",
+    load?: boolean
   ) => Promise<Producto | null>;
   subirExcel: (file: File) => Promise<{ success: boolean; errors?: string[] }>;
   traerProductoConfigurable: (
@@ -202,8 +214,10 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
     }
   },
 
-  traerProductoPorID: async (id, tipo) => {
-    set({ loading: true });
+  traerProductoPorID: async (id, tipo, load) => {
+    if (load === true || load === undefined) {
+      set({ loading: true });
+    }
     const token = useAuthStore.getState().token;
 
     const url =

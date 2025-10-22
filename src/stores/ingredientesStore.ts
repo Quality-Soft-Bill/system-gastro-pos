@@ -89,7 +89,7 @@ export const useIngredientesStore = create<IngredientesState>((set, get) => ({
     } catch (error: any) {
       const mensajeDelDev = "No se pudo traer los ingredientes";
       console.error(mensajeDelDev, error);
-      toast.error(error.message || mensajeDelDev);
+      // toast.error(error.message || mensajeDelDev);
       set({ loading: false });
     }
   },

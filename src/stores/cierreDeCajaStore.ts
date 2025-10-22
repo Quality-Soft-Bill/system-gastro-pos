@@ -281,25 +281,26 @@ export const useCajaStore = create<CajaState>((set) => ({ // Se usa 'set'
         },
       });
 
-      const responseData = await res.json();
-      if (!res.ok) {
-        if (res.status === 404) {
-          toast.error(responseData.message || "Cierre de caja no encontrado.");
-          set({ loading: false });
-          return null;
-        }
-        throw new Error(
-          responseData.message || "Error al obtener detalles del cierre."
-        );
-      }
-      set({ loading: false });
-      return responseData.data;
-    } catch (error: any) {
-      toast.error(error.message);
-      set({ loading: false });
-      return null;
-    }
-  },
+      const responseData = await res.json();
+      console.log(responseData);
+      if (!res.ok) {
+        if (res.status === 404) {
+          toast.error(responseData.message || "Cierre de caja no encontrado.");
+          set({ loading: false });
+          return null;
+        }
+        throw new Error(
+          responseData.message || "Error al obtener detalles del cierre."
+        );
+      }
+      set({ loading: false });
+      return responseData.data;
+    } catch (error: any) {
+      toast.error(error.message);
+      set({ loading: false });
+      return null;
+    }
+  },
 
   //ESTO NO ES PARA DEVOLVER EL CIERRE DE CAJA
   generarTicketZ: async (idCaja: string) => {

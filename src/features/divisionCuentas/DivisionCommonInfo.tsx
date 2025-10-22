@@ -21,7 +21,7 @@ export const DivisionCommonInfo: React.FC<DivisionCommonInfoProps> = ({
   onUpdate,
 }) => {
   const { traerTiposDeDocumento, tiposDocumentos } = useClienteStore();
-  const [clienteGenericoChecked, setClienteGenericoChecked] = useState(false);
+  const [clienteGenericoChecked, setClienteGenericoChecked] = useState(true);
   const [consumidorFinalChecked, setConsumidorFinalChecked] = useState(false);
 
   useEffect(() => {

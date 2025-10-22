@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { RUTA } from "@/helpers/rutas";
 import toast from "react-hot-toast";
 import { useAuthStore } from "@/stores/authStore";
+import { LucideMonitorSmartphone } from "lucide-react";
 
 export interface ResumenFinanciero {
   totalVentas: number;
@@ -155,6 +156,13 @@ export const useReportesDashboardStore = create<ReportesDashboardState>(
       offset,
       isComparison = false
     ) => {
+      console.warn("fecha fin", fechaFin);
+      console.warn("fechaInicio", fechaInicio);
+      console.warn("usuarioCajeroId", usuarioCajeroId);
+      console.warn("limit", limit);
+      console.warn("offset", offset);
+      console.warn("isComparison", isComparison);
+
       set((state) => ({
         loading: { ...state.loading, ventas: true },
         error: { ...state.error, ventas: null },
@@ -187,7 +195,7 @@ export const useReportesDashboardStore = create<ReportesDashboardState>(
       }
 
       const url = `${RUTA}/reportes/ventas?${params.toString()}`;
-
+      console.log(url);
       try {
         const res = await fetch(url, {
           method: "GET",
@@ -197,6 +205,7 @@ export const useReportesDashboardStore = create<ReportesDashboardState>(
           },
         });
         const responseData = await res.json();
+        console.log("reporte de ventas", responseData);
         if (!res.ok) {
           throw new Error(
             responseData.message || "Error al generar el reporte de ventas."

@@ -8,14 +8,20 @@ import BotonRestaurante from "@/components/ui/Boton";
 import { useAuthStore } from "@/stores/authStore";
 import { Printer } from "lucide-react";
 import { handlePrint } from "@/helpers/PrintCierreDeCaja";
+import { useReportesDashboardStore } from "@/stores/reportesStore";
 
 export default function CierreDeCaja() {
   const { user } = useAuthStore();
+
+  const { reporteVentas, loading, generarReporteVentas } =
+    useReportesDashboardStore();
   const {
     traerCierresDeCaja,
     cierresDeCaja,
     traerCajaActiva,
     cajaActiva,
+    traerCierrePorId,
+    generarTicketZ,
     loading: loadingCajas,
   } = useCajaStore();
 
@@ -31,11 +37,38 @@ export default function CierreDeCaja() {
     traerCierresDeCaja();
   }, [traerCajaActiva, traerCierresDeCaja]);
 
-  const toggleDetalles = (id: string) => {
+  useEffect(() => {
+    console.log("reporteVentas", reporteVentas);
+  }, [reporteVentas]);
+
+  const toggleDetalles = (id: string, item?: CajaData) => {
     setExpandedItems((prev) => {
       const newSet = new Set(prev);
-      if (newSet.has(id)) newSet.delete(id);
-      else newSet.add(id);
+      const isExpanded = newSet.has(id);
+
+      if (isExpanded) {
+        newSet.delete(id);
+      } else {
+        newSet.add(id);
+        // 👉 Si se está abriendo, generamos el reporte de ventas
+        if (item) {
+          const fechaItem = new Date(item.created_at);
+          // Sumamos un día
+          fechaItem.setDate(fechaItem.getDate() + 1);
+
+          // Formateamos ambas fechas como YYYY-MM-DD
+          const fechaInicio = item.created_at.split("T")[0];
+          const unDiaDespues = fechaItem.toISOString().split("T")[0];
+
+          generarReporteVentas(
+            fechaInicio,
+            unDiaDespues,
+            item.usuario_cajero_id,
+            10,
+            0
+          );
+        }
+      }
       return newSet;
     });
   };
@@ -101,7 +134,10 @@ export default function CierreDeCaja() {
   };
 
   const onClickPrint = (item: any) => {
-    handlePrint(item); // item es el objeto CajaData que mostraste
+    //?Ruta Cami
+    generarTicketZ(item.id);
+    //?El que hizo Luke
+    // handlePrint(item);
   };
 
   return (
@@ -253,7 +289,7 @@ export default function CierreDeCaja() {
                             </button>
                             <BotonRestaurante
                               label={isExpanded ? "Ocultar" : "Ver"}
-                              onClick={() => toggleDetalles(item.id)}
+                              onClick={() => toggleDetalles(item.id, item)}
                             />
                           </td>
                         </tr>
@@ -470,6 +506,54 @@ export default function CierreDeCaja() {
                             {new Date(item.updated_at).toLocaleString()}
                           </p>
                         </div>
+                        {/* Productos Vendidos del Día */}
+                        {reporteVentas &&
+                          reporteVentas.topProductosVendidos &&
+                          reporteVentas.topProductosVendidos.length > 0 && (
+                            <div className="bg-gray-50 dark:bg-gray-800 rounded-xl shadow-sm p-6 border border-gray-200 dark:border-gray-700 md:col-span-2 lg:col-span-3">
+                              <h4 className="font-semibold text-gray-900 dark:text-gray-100 mb-3 text-lg">
+                                Productos Vendidos durante la apertura de caja
+                              </h4>
+                              <div className="overflow-x-auto">
+                                <table className="min-w-full border border-gray-300 dark:border-gray-700 rounded-lg">
+                                  <thead className="bg-gray-100 dark:bg-gray-700">
+                                    <tr>
+                                      <th className="px-4 py-2 text-left">
+                                        Producto
+                                      </th>
+                                      <th className="px-4 py-2 text-center">
+                                        Cantidad
+                                      </th>
+                                      <th className="px-4 py-2 text-right">
+                                        Total
+                                      </th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {reporteVentas.topProductosVendidos.map(
+                                      (producto, index) => (
+                                        <tr
+                                          key={index}
+                                          className="border-t border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800"
+                                        >
+                                          <td className="px-4 py-2">
+                                            {producto.nombre}
+                                          </td>
+                                          <td className="px-4 py-2 text-center">
+                                            {producto.cantidad}
+                                          </td>
+                                          <td className="px-4 py-2 text-right">
+                                            ${formatNumber(producto.total)}
+                                          </td>
+                                        </tr>
+                                      )
+                                    )}
+                                  </tbody>
+                                </table>
+                              </div>
+                            </div>
+                          )}
+
                         <BotonRestaurante
                           label="Cerrar"
                           onClick={() => toggleDetalles(item.id)}

@@ -17,6 +17,9 @@ import {
 import { useReportesDashboardStore } from "@/stores/reportesStore";
 import { motion } from "framer-motion";
 import { FONDO } from "@/styles/colors";
+import html2canvas from "html2canvas";
+import jsPDF from "jspdf";
+import { useRef } from "react";
 
 const ErrorMessage = ({ message }: { message: string }) => (
   <div className="p-6 bg-red-50 text-red-700 rounded-xl shadow text-center">
@@ -80,7 +83,7 @@ const ReporteVentasView = () => {
     }
     return end;
   };
-  
+
   const [periodo, setPeriodo] = useState("day");
   const [fechaInicio, setFechaInicio] = useState(todayString);
   const [fechaFin, setFechaFin] = useState(
@@ -92,6 +95,7 @@ const ReporteVentasView = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [cajeroId, setCajeroId] = useState("");
+  const reporteRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     traerEmpleados();
@@ -108,8 +112,8 @@ const ReporteVentasView = () => {
         newStartDate = todayString;
         break;
       case "week":
-        const startOfWeek = new Date(today); 
-        const day = today.getDay(); 
+        const startOfWeek = new Date(today);
+        const day = today.getDay();
         const diff = day === 0 ? 6 : day - 1;
         startOfWeek.setDate(today.getDate() - diff);
         newStartDate = startOfWeek.toISOString().split("T")[0];
@@ -130,14 +134,14 @@ const ReporteVentasView = () => {
         newStartDate = todayString;
     }
     setFechaInicio(newStartDate);
-    setFechaFin(fechaFin); 
+    setFechaFin(fechaFin);
   };
 
   useEffect(() => {
     if (fechaInicio && fechaFin) {
       const offset = (currentPage - 1) * rowsPerPage;
       const adjustedFin = getAdjustedEndDate(fechaInicio, fechaFin, periodo);
-      
+
       generarReporteVentas(
         fechaInicio,
         adjustedFin,
@@ -179,6 +183,80 @@ const ReporteVentasView = () => {
         undefined,
         undefined,
         true
+      );
+    }
+  };
+
+  const handleDownloadPDF = async () => {
+    if (!reporteRef.current) return;
+
+    const input = reporteRef.current;
+
+    try {
+      const canvas = await html2canvas(input, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: "#ffffff",
+        onclone: (clonedDoc) => {
+          clonedDoc.querySelectorAll("*").forEach((el) => {
+            const style = window.getComputedStyle(el);
+            const target = el as HTMLElement;
+
+            const fixColor = (value: string | null, fallback: string) => {
+              if (!value) return fallback;
+              if (
+                value.includes("lab") ||
+                value.includes("lch") ||
+                value.includes("oklch")
+              ) {
+                return fallback;
+              }
+              return value;
+            };
+
+            target.style.color = fixColor(style.color, "rgb(0,0,0)");
+            target.style.backgroundColor = fixColor(
+              style.backgroundColor,
+              "rgb(255,255,255)"
+            );
+            target.style.borderColor = fixColor(
+              style.borderColor,
+              "rgb(200,200,200)"
+            );
+          });
+        },
+      });
+
+      const imgData = canvas.toDataURL("image/png");
+
+      const pdf = new jsPDF("p", "mm", "a4");
+      const pageWidth = pdf.internal.pageSize.getWidth();
+      const pageHeight = pdf.internal.pageSize.getHeight();
+
+      const imgProps = pdf.getImageProperties(imgData);
+      const pdfWidth = pageWidth;
+      const pdfHeight = (imgProps.height * pdfWidth) / imgProps.width;
+
+      let heightLeft = pdfHeight;
+      let position = 0;
+
+      // Dibujar primera página
+      pdf.addImage(imgData, "PNG", 0, position, pdfWidth, pdfHeight);
+      heightLeft -= pageHeight;
+
+      // Dibujar páginas siguientes recortando con "y-offset"
+      while (heightLeft > 0) {
+        position = heightLeft - pdfHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, "PNG", 0, position, pdfWidth, pdfHeight);
+        heightLeft -= pageHeight;
+      }
+
+      pdf.save(`reporte_ventas_${new Date().toISOString().split("T")[0]}.pdf`);
+    } catch (error) {
+      console.error("Error generando PDF:", error);
+      alert(
+        "Ocurrió un error al generar el PDF. Ver consola para más detalles."
       );
     }
   };
@@ -246,629 +324,213 @@ const ReporteVentasView = () => {
               className="w-full transition-all duration-200 ease-in-out hover:scale-105"
             />
           </div>
+          <Boton
+            label="Descargar Informe"
+            onClick={handleDownloadPDF}
+            className="w-full bg-indigo-600 hover:bg-indigo-700 text-white transition-all duration-200 ease-in-out hover:scale-105"
+          />
         </div>
       </ReportHeader>
+      <div ref={reporteRef}>
+        {reporteVentas ? (
+          <>
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4 }}
+              className="mt-8"
+            >
+              <h2 className="text-xl font-bold text-gray-700 mb-4">
+                Análisis Comparativo
+              </h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl shadow-inner">
+                <InputField
+                  label="Fecha de Inicio (Comparación)"
+                  type="date"
+                  value={fechaInicioComparacion}
+                  onChange={(e) => setFechaInicioComparacion(e.target.value)}
+                  max={todayString}
+                />
+                <InputField
+                  label="Fecha de Fin (Comparación)"
+                  type="date"
+                  value={fechaFinComparacion}
+                  onChange={(e) => setFechaFinComparacion(e.target.value)}
+                  min={fechaInicioComparacion}
+                  max={todayString}
+                />
+                <div className="col-span-full">
+                  <Boton
+                    label="Generar Comparación"
+                    onClick={handleGenerateComparison}
+                    className="w-full"
+                  />
+                </div>
+              </div>
+            </motion.div>
 
-      {reporteVentas ? (
-        <>
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="mt-8"
-          >
-            <h2 className="text-xl font-bold text-gray-700 mb-4">
-              Análisis Comparativo
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl shadow-inner">
-              <InputField
-                label="Fecha de Inicio (Comparación)"
-                type="date"
-                value={fechaInicioComparacion}
-                onChange={(e) => setFechaInicioComparacion(e.target.value)}
-                max={todayString}
-              />
-              <InputField
-                label="Fecha de Fin (Comparación)"
-                type="date"
-                value={fechaFinComparacion}
-                onChange={(e) => setFechaFinComparacion(e.target.value)}
-                min={fechaInicioComparacion}
-                max={todayString}
-              />
-              <div className="col-span-full">
-                <Boton
-                  label="Generar Comparación"
-                  onClick={handleGenerateComparison}
-                  className="w-full"
+            {reporteVentasComparacion && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
+                <StatCard
+                  title="Total Ventas (Comp.)"
+                  value={`$${reporteVentasComparacion.resumenFinanciero.totalVentas.toLocaleString()}`}
+                  bg-blue-50
+                  border-blue-100
+                />
+                <StatCard
+                  title="Ventas Netas (Comp.)"
+                  value={`$${reporteVentasComparacion.resumenFinanciero.totalNeto.toLocaleString()}`}
+                  bg-green-50
+                  border-green-100
+                />
+                <StatCard
+                  title="Total Impuestos (Comp.)"
+                  value={`$${reporteVentasComparacion.resumenFinanciero.totalImpuestos.toLocaleString()}`}
+                  bg-yellow-50
+                  border-yellow-100
+                />
+                <StatCard
+                  title="Total Descuentos (Comp.)"
+                  value={`$${reporteVentasComparacion.resumenFinanciero.totalDescuentos.toLocaleString()}`}
+                  bg-red-50
+                  border-red-100
                 />
               </div>
-            </div>
-          </motion.div>
+            )}
 
-          {reporteVentasComparacion && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
+            <div className="border-t border-gray-200 my-6" />
+
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4 }}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
+            >
               <StatCard
-                title="Total Ventas (Comp.)"
-                value={`$${reporteVentasComparacion.resumenFinanciero.totalVentas.toLocaleString()}`}
+                title="Total Ventas"
+                value={`$${reporteVentas.resumenFinanciero.totalVentas.toLocaleString()}`}
                 bg-blue-50
                 border-blue-100
               />
               <StatCard
-                title="Ventas Netas (Comp.)"
-                value={`$${reporteVentasComparacion.resumenFinanciero.totalNeto.toLocaleString()}`}
+                title="Ventas Netas"
+                value={`$${reporteVentas.resumenFinanciero.totalNeto.toLocaleString()}`}
                 bg-green-50
                 border-green-100
               />
               <StatCard
-                title="Total Impuestos (Comp.)"
-                value={`$${reporteVentasComparacion.resumenFinanciero.totalImpuestos.toLocaleString()}`}
+                title="Total Impuestos"
+                value={`$${reporteVentas.resumenFinanciero.totalImpuestos.toLocaleString()}`}
                 bg-yellow-50
                 border-yellow-100
               />
               <StatCard
-                title="Total Descuentos (Comp.)"
-                value={`$${reporteVentasComparacion.resumenFinanciero.totalDescuentos.toLocaleString()}`}
+                title="Total Descuentos"
+                value={`$${reporteVentas.resumenFinanciero.totalDescuentos.toLocaleString()}`}
                 bg-red-50
                 border-red-100
               />
+            </motion.div>
+
+            <div className="border-t border-gray-200 my-6" />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <LineChartCard
+                title="Ventas Diarias"
+                data={reporteVentas.ventasPorDia}
+                dataKey="total"
+                xLabel="fecha"
+                yLabel="Total ($)"
+              />
+              <PieChartCard
+                title="Ventas por Medio de Pago"
+                data={reporteVentas.ventasPorMedioPago}
+                nameKey="medio"
+                valueKey="total"
+              />
             </div>
-          )}
+            <div className="border-t border-gray-200 my-6" />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+              <BarChartCard
+                title="Ventas por Categoría"
+                data={reporteVentas.ventasPorCategoria}
+                dataKey="total"
+                xLabel="categoria"
+                yLabel="Total ($)"
+              />
+              <BarChartCard
+                title="Top Productos Vendidos"
+                data={reporteVentas.topProductosVendidos}
+                dataKey="cantidad"
+                xLabel="nombre"
+                yLabel="Cantidad"
+              />
+            </div>
 
-          <div className="border-t border-gray-200 my-6" />
+            <div className="border-t border-gray-200 my-6" />
 
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
-          >
-            <StatCard
-              title="Total Ventas"
-              value={`$${reporteVentas.resumenFinanciero.totalVentas.toLocaleString()}`}
-              bg-blue-50
-              border-blue-100
-            />
-            <StatCard
-              title="Ventas Netas"
-              value={`$${reporteVentas.resumenFinanciero.totalNeto.toLocaleString()}`}
-              bg-green-50
-              border-green-100
-            />
-            <StatCard
-              title="Total Impuestos"
-              value={`$${reporteVentas.resumenFinanciero.totalImpuestos.toLocaleString()}`}
-              bg-yellow-50
-              border-yellow-100
-            />
-            <StatCard
-              title="Total Descuentos"
-              value={`$${reporteVentas.resumenFinanciero.totalDescuentos.toLocaleString()}`}
-              bg-red-50
-              border-red-100
-            />
-          </motion.div>
-
-          <div className="border-t border-gray-200 my-6" />
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <LineChartCard
-              title="Ventas Diarias"
-              data={reporteVentas.ventasPorDia}
-              dataKey="total"
-              xLabel="fecha"
-              yLabel="Total ($)"
-            />
-            <PieChartCard
-              title="Ventas por Medio de Pago"
-              data={reporteVentas.ventasPorMedioPago}
-              nameKey="medio"
-              valueKey="total"
-            />
+            <div className="bg-white p-6 rounded-xl shadow border border-gray-100">
+              <h3 className="text-lg font-semibold mb-4 text-gray-800">
+                Detalle de Facturas
+              </h3>
+              <TableWithPagination
+                data={detalleFacturas}
+                columns={[
+                  {
+                    key: "id",
+                    header: "ID Factura",
+                    render: (item) => (
+                      <span className="truncate">
+                        {item.id.substring(0, 8)}...
+                      </span>
+                    ),
+                  },
+                  { key: "fecha_hora_factura", header: "Fecha y Hora" },
+                  {
+                    key: "total_factura",
+                    header: "Total ($)",
+                    render: (item) => (
+                      <span className="font-semibold text-green-600">
+                        ${item.total_factura.toLocaleString()}
+                      </span>
+                    ),
+                  },
+                  { key: "usuarioCajero", header: "Cajero" },
+                ]}
+                totalItems={totalDetalles}
+                itemsPerPage={rowsPerPage}
+                currentPage={currentPage}
+                onPageChange={handlePageChange}
+                onRowsPerPageChange={handleRowsPerPageChange}
+              />
+            </div>
+          </>
+        ) : (
+          <div className="text-center p-8 bg-gray-50 rounded-xl shadow-inner border border-dashed border-gray-200 text-gray-400">
+            <svg
+              className="mx-auto h-12 w-12 text-gray-300"
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M9 17v2h6v-2m-6-4h6m2 6a2 2 0 002-2V7a2 2 0 00-2-2h-3.586a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 009.586 2H6a2 2 0 00-2 2v12a2 2 0 002 2h12z"
+              />
+            </svg>
+            <p className="mt-2 text-lg font-medium">
+              No hay datos para mostrar
+            </p>
+            <p className="text-sm text-gray-500">
+              Selecciona un rango de fechas y actualiza el reporte.
+            </p>
           </div>
-          <div className="border-t border-gray-200 my-6" />
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <BarChartCard
-              title="Ventas por Categoría"
-              data={reporteVentas.ventasPorCategoria}
-              dataKey="total"
-              xLabel="categoria"
-              yLabel="Total ($)"
-            />
-            <BarChartCard
-              title="Top Productos Vendidos"
-              data={reporteVentas.topProductosVendidos}
-              dataKey="cantidad"
-              xLabel="nombre"
-              yLabel="Cantidad"
-            />
-          </div>
-
-          <div className="border-t border-gray-200 my-6" />
-
-          <div className="bg-white p-6 rounded-xl shadow border border-gray-100">
-            <h3 className="text-lg font-semibold mb-4 text-gray-800">
-              Detalle de Facturas
-            </h3>
-            <TableWithPagination
-              data={detalleFacturas}
-              columns={[
-                {
-                  key: "id",
-                  header: "ID Factura",
-                  render: (item) => (
-                    <span className="truncate">
-                      {item.id.substring(0, 8)}...
-                    </span>
-                  ),
-                },
-                { key: "fecha_hora_factura", header: "Fecha y Hora" },
-                {
-                  key: "total_factura",
-                  header: "Total ($)",
-                  render: (item) => (
-                    <span className="font-semibold text-green-600">
-                      ${item.total_factura.toLocaleString()}
-                    </span>
-                  ),
-                },
-                { key: "usuarioCajero", header: "Cajero" },
-              ]}
-              totalItems={totalDetalles}
-              itemsPerPage={rowsPerPage}
-              currentPage={currentPage}
-              onPageChange={handlePageChange}
-              onRowsPerPageChange={handleRowsPerPageChange}
-            />
-          </div>
-        </>
-      ) : (
-        <div className="text-center p-8 bg-gray-50 rounded-xl shadow-inner border border-dashed border-gray-200 text-gray-400">
-          <svg
-            className="mx-auto h-12 w-12 text-gray-300"
-            xmlns="http://www.w3.org/2000/svg"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M9 17v2h6v-2m-6-4h6m2 6a2 2 0 002-2V7a2 2 0 00-2-2h-3.586a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 009.586 2H6a2 2 0 00-2 2v12a2 2 0 002 2h12z"
-            />
-          </svg>
-          <p className="mt-2 text-lg font-medium">No hay datos para mostrar</p>
-          <p className="text-sm text-gray-500">
-            Selecciona un rango de fechas y actualiza el reporte.
-          </p>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };
 
 export default ReporteVentasView;
-
-// "use client";
-
-// import { useEmpleadosStore } from "@/stores/empleadosStore";
-// import { useState, useEffect } from "react";
-// import Spinner from "@/components/feedback/Spinner";
-// import InputField from "@/components/ui/InputField";
-// import Boton from "@/components/ui/Boton";
-// import SimpleSelect from "@/components/ui/SimpleSelect";
-// import {
-//   StatCard,
-//   ReportHeader,
-//   BarChartCard,
-//   PieChartCard,
-//   TableWithPagination,
-//   LineChartCard,
-// } from "@/components/reports/components";
-// import { useReportesDashboardStore } from "@/stores/reportesStore";
-// import { motion } from "framer-motion";
-// import { FONDO } from "@/styles/colors";
-
-// const ErrorMessage = ({ message }: { message: string }) => (
-//   <div className="p-6 bg-red-50 text-red-700 rounded-xl shadow text-center">
-//     <p className="font-semibold text-lg">Error al cargar los datos</p>
-//     <p className="text-sm mt-2">{message}</p>
-//     <p className="text-xs text-gray-500 mt-1">
-//       Por favor, inténtalo de nuevo más tarde.
-//     </p>
-//   </div>
-// );
-
-// const PERIOD_OPTIONS = [
-//   { value: "day", label: "Diario" },
-//   { value: "week", label: "Semanal" },
-//   { value: "month", label: "Mensual" },
-//   { value: "year", label: "Anual" },
-// ];
-
-// const ReporteVentasView = () => {
-//   const {
-//     reporteVentas,
-//     reporteVentasComparacion,
-//     loading,
-//     error,
-//     generarReporteVentas,
-//   } = useReportesDashboardStore();
-//   const {
-//     empleados,
-//     loading: cajerosLoading,
-//     traerEmpleados,
-//   } = useEmpleadosStore();
-//   const getNextDayString = (dateString: string) => {
-//     if (!dateString) return "";
-//     const date = new Date(dateString);
-//     date.setDate(date.getDate() + 1);
-//     return date.toISOString().split("T")[0];
-//   };
- 
-//   const todayString = new Date().toISOString().split("T")[0];
-//  const getAdjustedEndDate = (start: string, end: string, period: string): string => {
-//     if (period === "day" && start === end) {
-//       return getNextDayString(end);
-//     }
-//     return end;
-//   };
-//   const [periodo, setPeriodo] = useState("day");
-//   const [fechaInicio, setFechaInicio] = useState(todayString);
-//   const [fechaFin, setFechaFin] = useState(getAdjustedEndDate(todayString, todayString, periodo));
-//   const [isComparison, setIsComparison] = useState(false);
-//   const [fechaInicioComparacion, setFechaInicioComparacion] = useState("");
-//   const [fechaFinComparacion, setFechaFinComparacion] = useState("");
-//   const [currentPage, setCurrentPage] = useState(1);
-//   const [rowsPerPage, setRowsPerPage] = useState(10);
-//   const [cajeroId, setCajeroId] = useState("");
-//   useEffect(() => {
-//     traerEmpleados();
-//   }, [traerEmpleados]);
-
-//   const handlePeriodoChange = (newPeriodo: string) => {
-//     setPeriodo(newPeriodo);
-//     const today = new Date();
-//     let newStartDate = "";
-//     const todayString = new Date().toISOString().split("T")[0];
-
-//     switch (newPeriodo) {
-//       case "day":
-//         newStartDate = todayString;
-//         break;
-//       case "week":
-//         const startOfWeek = new Date(today); 
-//         const day = today.getDay(); 
-//         const diff = day === 0 ? 6 : day - 1; 
-//         startOfWeek.setDate(today.getDate() - diff);
-//         newStartDate = startOfWeek.toISOString().split("T")[0];
-//         break;
-//       case "month":
-//         const firstDayOfMonth = new Date(
-//           today.getFullYear(),
-//           today.getMonth(),
-//           1
-//         );
-//         newStartDate = firstDayOfMonth.toISOString().split("T")[0];
-//         break;
-//       case "year":
-//         const firstDayOfYear = new Date(today.getFullYear(), 0, 1);
-//         newStartDate = firstDayOfYear.toISOString().split("T")[0];
-//         break;
-//       default:
-//         newStartDate = todayString;
-//     }
-//     setFechaInicio(newStartDate);
-//     setFechaFin(getAdjustedEndDate(newStartDate, todayString, newPeriodo)); 
-//   };
-
-//   useEffect(() => {
-//     if (fechaInicio && fechaFin) {
-//       const offset = (currentPage - 1) * rowsPerPage;
-//       const adjustedFin = getAdjustedEndDate(fechaInicio, fechaFin, periodo);
-//       generarReporteVentas(
-//         fechaInicio,
-//         adjustedFin,
-//         cajeroId,
-//         rowsPerPage,
-//         offset
-//       );
-//     }
-//   }, [
-//     generarReporteVentas,
-//     fechaInicio,
-//     fechaFin,
-//     cajeroId,
-//     currentPage,
-//     rowsPerPage,
-//     periodo,
-//   ]);
-
-//   const handlePageChange = (page: number) => setCurrentPage(page);
-//   const handleRowsPerPageChange = (limit: number) => {
-//     setRowsPerPage(limit);
-//     setCurrentPage(1);
-//   };
-
-//   const cajerosOptions = [
-//     { value: "", label: "Todos los cajeros" },
-//     ...empleados.map((empleado) => ({
-//       value: empleado.id,
-//       label: `${empleado.nombre} ${empleado.apellido}`,
-//     })),
-//   ];
-
-//   const handleGenerateComparison = () => {
-//     if (fechaInicioComparacion && fechaFinComparacion) {
-//       generarReporteVentas(
-//         fechaInicioComparacion,
-//         fechaFinComparacion,
-//         cajeroId,
-//         undefined,
-//         undefined,
-//         true
-//       );
-//     }
-//   };
-
-//   if (loading.ventas || cajerosLoading) return <Spinner />;
-//   if (error.ventas) return <ErrorMessage message={error.ventas} />;
-
-//   const detalleFacturas = reporteVentas?.detalleFacturas.data || [];
-//   const totalDetalles = reporteVentas?.detalleFacturas.total || 0;
-
-//   return (
-//     <div
-//       className="min-h-screen p-6 sm:p-10 font-sans"
-//       style={{ background: FONDO }}
-//     >
-//       <ReportHeader title="Reporte de Ventas">
-//         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 bg-gray-50 p-4 rounded-xl shadow-inner">
-//           <SimpleSelect
-//             label="Periodo"
-//             value={periodo}
-//             options={PERIOD_OPTIONS}
-//             onChange={handlePeriodoChange}
-//           />
-//           <InputField
-//             label="Fecha de Inicio"
-//             type="date"
-//             value={fechaInicio}
-//             onChange={(e) => setFechaInicio(e.target.value)}
-//             max={todayString}
-//           />
-//           <InputField
-//             label="Fecha de Fin"
-//             type="date"
-//             value={fechaFin}
-//             onChange={(e) => setFechaFin(e.target.value)}
-//             max={todayString}
-//             min={fechaInicio}
-//           />
-//           <SimpleSelect
-//             label="Filtrar por Cajero"
-//             value={cajeroId}
-//             options={cajerosOptions}
-//             onChange={setCajeroId}
-//           />
-//           <div className="flex items-end col-span-1 sm:col-span-2 lg:col-span-1">
-//             <Boton
-//               label="Actualizar Reporte"
-//               onClick={() => {
-//                 setCurrentPage(1);
-//                 const offset = (currentPage - 1) * rowsPerPage;
-//                 const adjustedFin = getAdjustedEndDate(fechaInicio, fechaFin, periodo);
-
-//                 generarReporteVentas(
-//                   fechaInicio,
-//                   adjustedFin,
-//                   cajeroId,
-//                   rowsPerPage,
-//                   offset
-//                 );
-//               }}
-//               className="w-full transition-all duration-200 ease-in-out hover:scale-105"
-//             />
-//           </div>
-//         </div>
-//       </ReportHeader>
-
-//       {reporteVentas ? (
-//         <>
-//           <motion.div
-//             initial={{ opacity: 0, y: 20 }}
-//             animate={{ opacity: 1, y: 0 }}
-//             transition={{ duration: 0.4 }}
-//             className="mt-8"
-//           >
-//             <h2 className="text-xl font-bold text-gray-700 mb-4">
-//               Análisis Comparativo
-//             </h2>
-//             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl shadow-inner">
-//               <InputField
-//                 label="Fecha de Inicio (Comparación)"
-//                 type="date"
-//                 value={fechaInicioComparacion}
-//                 onChange={(e) => setFechaInicioComparacion(e.target.value)}
-//                 max={todayString}
-//               />
-//               <InputField
-//                 label="Fecha de Fin (Comparación)"
-//                 type="date"
-//                 value={fechaFinComparacion}
-//                 onChange={(e) => setFechaFinComparacion(e.target.value)}
-//                 min={fechaInicioComparacion}
-//                 max={todayString}
-//               />
-//               <div className="col-span-full">
-//                 <Boton
-//                   label="Generar Comparación"
-//                   onClick={handleGenerateComparison}
-//                   className="w-full"
-//                 />
-//               </div>
-//             </div>
-//           </motion.div>
-
-//           {reporteVentasComparacion && (
-//             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-6">
-//               <StatCard
-//                 title="Total Ventas (Comp.)"
-//                 value={`$${reporteVentasComparacion.resumenFinanciero.totalVentas.toLocaleString()}`}
-//                 bg-blue-50
-//                 border-blue-100
-//               />
-//               <StatCard
-//                 title="Ventas Netas (Comp.)"
-//                 value={`$${reporteVentasComparacion.resumenFinanciero.totalNeto.toLocaleString()}`}
-//                 bg-green-50
-//                 border-green-100
-//               />
-//               <StatCard
-//                 title="Total Impuestos (Comp.)"
-//                 value={`$${reporteVentasComparacion.resumenFinanciero.totalImpuestos.toLocaleString()}`}
-//                 bg-yellow-50
-//                 border-yellow-100
-//               />
-//               <StatCard
-//                 title="Total Descuentos (Comp.)"
-//                 value={`$${reporteVentasComparacion.resumenFinanciero.totalDescuentos.toLocaleString()}`}
-//                 bg-red-50
-//                 border-red-100
-//               />
-//             </div>
-//           )}
-
-//           <div className="border-t border-gray-200 my-6" />
-
-//           <motion.div
-//             initial={{ opacity: 0, y: 20 }}
-//             animate={{ opacity: 1, y: 0 }}
-//             transition={{ duration: 0.4 }}
-//             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
-//           >
-//             <StatCard
-//               title="Total Ventas"
-//               value={`$${reporteVentas.resumenFinanciero.totalVentas.toLocaleString()}`}
-//               bg-blue-50
-//               border-blue-100
-//             />
-//             <StatCard
-//               title="Ventas Netas"
-//               value={`$${reporteVentas.resumenFinanciero.totalNeto.toLocaleString()}`}
-//               bg-green-50
-//               border-green-100
-//             />
-//             <StatCard
-//               title="Total Impuestos"
-//               value={`$${reporteVentas.resumenFinanciero.totalImpuestos.toLocaleString()}`}
-//               bg-yellow-50
-//               border-yellow-100
-//             />
-//             <StatCard
-//               title="Total Descuentos"
-//               value={`$${reporteVentas.resumenFinanciero.totalDescuentos.toLocaleString()}`}
-//               bg-red-50
-//               border-red-100
-//             />
-//           </motion.div>
-
-//           <div className="border-t border-gray-200 my-6" />
-//           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-//             <LineChartCard
-//               title="Ventas Diarias"
-//               data={reporteVentas.ventasPorDia}
-//               dataKey="total"
-//               xLabel="fecha"
-//               yLabel="Total ($)"
-//             />
-//             <PieChartCard
-//               title="Ventas por Medio de Pago"
-//               data={reporteVentas.ventasPorMedioPago}
-//               nameKey="medio"
-//               valueKey="total"
-//             />
-//           </div>
-//           <div className="border-t border-gray-200 my-6" />
-//           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-//             <BarChartCard
-//               title="Ventas por Categoría"
-//               data={reporteVentas.ventasPorCategoria}
-//               dataKey="total"
-//               xLabel="categoria"
-//               yLabel="Total ($)"
-//             />
-//             <BarChartCard
-//               title="Top Productos Vendidos"
-//               data={reporteVentas.topProductosVendidos}
-//               dataKey="cantidad"
-//               xLabel="nombre"
-//               yLabel="Cantidad"
-//             />
-//           </div>
-
-//           <div className="border-t border-gray-200 my-6" />
-
-//           <div className="bg-white p-6 rounded-xl shadow border border-gray-100">
-//             <h3 className="text-lg font-semibold mb-4 text-gray-800">
-//               Detalle de Facturas
-//             </h3>
-//             <TableWithPagination
-//               data={detalleFacturas}
-//               columns={[
-//                 {
-//                   key: "id",
-//                   header: "ID Factura",
-//                   render: (item) => (
-//                     <span className="truncate">
-//                       {item.id.substring(0, 8)}...
-//                     </span>
-//                   ),
-//                 },
-//                 { key: "fecha_hora_factura", header: "Fecha y Hora" },
-//                 {
-//                   key: "total_factura",
-//                   header: "Total ($)",
-//                   render: (item) => (
-//                     <span className="font-semibold text-green-600">
-//                       ${item.total_factura.toLocaleString()}
-//                     </span>
-//                   ),
-//                 },
-//                 { key: "usuarioCajero", header: "Cajero" },
-//               ]}
-//               totalItems={totalDetalles}
-//               itemsPerPage={rowsPerPage}
-//               currentPage={currentPage}
-//               onPageChange={handlePageChange}
-//               onRowsPerPageChange={handleRowsPerPageChange}
-//             />
-//           </div>
-//         </>
-//       ) : (
-//         <div className="text-center p-8 bg-gray-50 rounded-xl shadow-inner border border-dashed border-gray-200 text-gray-400">
-//           <svg
-//             className="mx-auto h-12 w-12 text-gray-300"
-//             xmlns="http://www.w3.org/2000/svg"
-//             fill="none"
-//             viewBox="0 0 24 24"
-//             stroke="currentColor"
-//           >
-//             <path
-//               strokeLinecap="round"
-//               strokeLinejoin="round"
-//               strokeWidth={2}
-//               d="M9 17v2h6v-2m-6-4h6m2 6a2 2 0 002-2V7a2 2 0 00-2-2h-3.586a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 009.586 2H6a2 2 0 00-2 2v12a2 2 0 002 2h12z"
-//             />
-//           </svg>
-//           <p className="mt-2 text-lg font-medium">No hay datos para mostrar</p>
-//           <p className="text-sm text-gray-500">
-//             Selecciona un rango de fechas y actualiza el reporte.
-//           </p>
-//         </div>
-//       )}
-//     </div>
-//   );
-// };
-
-// export default ReporteVentasView;

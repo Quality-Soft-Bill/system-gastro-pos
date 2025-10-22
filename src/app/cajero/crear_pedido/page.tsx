@@ -28,6 +28,7 @@ import ModalConfigurable from "@/components/modals/ModalConfigurable";
 import { ResumenPedido } from "@/features/crearPedido/resumenPedido";
 import { useAuthStore } from "@/stores/authStore";
 import Image from "next/image";
+import FormProducto from "@/features/Menu/FormProducto";
 
 export interface CrearPedidoItem {
   id: string;
@@ -108,6 +109,9 @@ export default function CreacionDePedidos() {
     imprimirComanda,
     loadingComanda,
   } = usePedidosStore();
+  const [isFormOpen, setIsFormOpen] = useState<boolean>(false);
+  const [producto, setProducto] = useState<Producto | null>(null);
+
   const { traerMesasLibres, mesasLibres } = useMesasStore();
   const [pedidoItems, setPedidoItems] = useState<CrearPedidoItem[]>([]);
   const [total, setTotal] = useState(0);
@@ -375,6 +379,16 @@ export default function CreacionDePedidos() {
   if (loading || loadingPedidos || loadingInitialData) {
     return <Spinner />;
   }
+  const handleCloseForm = () => {
+    setIsFormOpen(false);
+    setProducto(null);
+  };
+
+  const handleOpenNuevoProducto = () => {
+    setProducto(null);
+    setIsFormOpen(true);
+  };
+
   return (
     <div
       className="min-h-screen p-6 font-lato flex flex-col lg:flex-row gap-8"
@@ -558,6 +572,11 @@ export default function CreacionDePedidos() {
                     className="w-full focus:outline-none bg-white text-gray-700"
                   />
                 </div>
+                <BotonRestaurante
+                  label="Nuevo Producto"
+                  onClick={handleOpenNuevoProducto}
+                  className="w-full sm:w-auto"
+                />
                 <div className="relative w-full mb-4">
                   <Search
                     className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
@@ -702,6 +721,12 @@ export default function CreacionDePedidos() {
         total={total}
         handleCantidad={handleCantidad}
         handleNotaChange={handleNotaChange}
+      />
+
+      <FormProducto
+        isOpen={isFormOpen}
+        onClose={handleCloseForm}
+        producto={producto}
       />
       {(loading || loadingPedidos) && <Spinner />}
       {showConfigurableModal && (
