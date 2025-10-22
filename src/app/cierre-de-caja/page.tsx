@@ -139,9 +139,9 @@ export default function CierreDeCaja() {
 
   const onClickPrint = (item: any) => {
     //?Ruta Cami
-    // generarTicketZ(item.id);
+    generarTicketZ(item.id);
     //?El que hizo Luke
-    handlePrint(item);
+    // handlePrint(item);
   };
 
   return (
