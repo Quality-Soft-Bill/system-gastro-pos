@@ -324,9 +324,9 @@ export default function Cambio() {
       </div>
 
       {/* CONTENIDO PRINCIPAL */}
-      <div className="flex flex-col md:flex-row md:items-start gap-6 sm:gap-8">
+      <div className="flex flex-col">
         {/* COLUMNA IZQUIERDA */}
-        <div className="w-full md:w-1/2">
+        <div className="w-full ">
           {declarar && (
             <>
               {/* BILLETES */}
@@ -383,7 +383,7 @@ export default function Cambio() {
                 {COIN_DENOMINATIONS.map(({ value, img }) => (
                   <div
                     key={value}
-                    className="bg-white text-black rounded-lg p-3 sm:p-4 shadow-md flex flex-col items-center justify-center min-w-[90px] sm:min-w-[110px] snap-center"
+                    className="bg-white text-black rounded-lg p-3 sm:p-4 shadow-md flex flex-col items-center justify-center min-w-[130px] sm:min-w-[150px]  snap-center"
                   >
                     <img
                       src={img}
@@ -425,7 +425,7 @@ export default function Cambio() {
         </div>
 
         {/* COLUMNA DERECHA */}
-        <div className="w-full md:w-1/2 space-y-3 sm:space-y-4">
+        <div className="w-full  space-y-3 sm:space-y-4">
           <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-base sm:text-lg md:text-xl font-semibold">
             Total Recibido:{" "}
             <span
