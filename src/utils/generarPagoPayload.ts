@@ -45,7 +45,7 @@ export const generarPayloadPago = async ({
   const respaldoStr = localStorage.getItem(respaldoKey);
   if (!respaldoStr) return;
   const respaldo = JSON.parse(respaldoStr);
-  // const respaldo = await window.electron.storeGet(`respaldo_${pedidoId}`);
+  console.log(respaldo);
   if (!respaldo) return;
   if (Array.isArray(respaldo.divisiones) && respaldo.divisiones.length > 0) {
     //-------------------EN CASO DE CUENTAS DIVIDIDAS-------------------
@@ -114,7 +114,7 @@ export const generarPayloadPago = async ({
     const payload: any = {
       pedido_id: pedidoId,
       numero_documento: data.cedula || "",
-      nombre_completo: data.nombre_completo || "",
+      nombre_completo: data.name || "",
       correo_electronico: data.correo || "",
       tipo_documento: data.docType || "",
       direccion: division.direccion || "",

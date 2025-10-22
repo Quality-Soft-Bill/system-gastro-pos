@@ -302,20 +302,22 @@ export const useCajaStore = create<CajaState>((set) => ({ // Se usa 'set'
     }
   },
 
-  //ESTO NO ES PARA DEVOLVER EL CIERRE DE CAJA
-  generarTicketZ: async (idCaja: string) => {
-    set({ loading: true });
-    try {
-      const token = getTokenFromStore();
-      const res = await fetch(
-        `${RUTA}/reportes/pdf/ticket-z?idCaja=${idCaja}`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+  //ESTO NO ES PARA DEVOLVER EL CIERRE DE CAJA
+  generarTicketZ: async (idCaja: string) => {
+    set({ loading: true });
+    console.warn("idCaja", idCaja);
+    try {
+      const token = getTokenFromStore();
+      console.log(token);
+      const res = await fetch(
+        `${RUTA}/reportes/pdf/ticket-z?idCaja=${idCaja}`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       if (!res.ok) throw new Error("Error al generar el PDF");
       // Obtener el blob (PDF)
