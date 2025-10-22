@@ -18,6 +18,7 @@ import { ArrowLeft, Lock, RefreshCcw, Unlock } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
+import { useClienteStore } from "@/stores/clienteStore";
 
 export type DivisionMode = "PRODUCTS" | "MONEY" | undefined;
 
@@ -57,6 +58,7 @@ export default function DivisionCuentas() {
   const { guardarInfoPago } = useCardStore();
   const searchParams = useSearchParams();
   const pedidoId = searchParams.get("pedidoId");
+  const { fetchExternalClientInfo } = useClienteStore();
 
   const [pedidoPorPagar, setPedidoPorPagar] = useState<IPedidos | null>(null);
 
@@ -138,6 +140,15 @@ export default function DivisionCuentas() {
     });
     cargarRespaldo();
   };
+
+  // useEffect(() => {
+  //   if (!singleDivision.docType || !singleDivision.cedula) return;
+  //   console.log(singleDivision.docType);
+  //   console.log(singleDivision.cedula);
+  //   if (singleDivision.docType === "3") {
+  //     fetchExternalClientInfo(singleDivision.docType, singleDivision.cedula);
+  //   }
+  // }, [singleDivision.docType]);
 
   //Pintamos los datos del pedido
   useEffect(() => {
@@ -586,7 +597,6 @@ export default function DivisionCuentas() {
       if (!validateItemDistribution()) return;
     }
 
-    console.log(data);
     localStorage.setItem(`respaldo_${pedidoPorPagar.id}`, JSON.stringify(data));
     guardarInfoPago(pedidoPorPagar.id, id);
     router.push(destino);

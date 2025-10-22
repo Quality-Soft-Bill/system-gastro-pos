@@ -75,6 +75,7 @@ export const DivisionCommonInfo: React.FC<DivisionCommonInfoProps> = ({
       });
     }
   };
+
   return (
     <>
       <div
@@ -116,6 +117,7 @@ export const DivisionCommonInfo: React.FC<DivisionCommonInfoProps> = ({
         placeholder="Ingrese la cédula"
         error={errors.cedula}
       />
+
       <SimpleSelect
         label="Tipo De Documento"
         options={tiposDocumentos}
