@@ -293,22 +293,24 @@ export default function Cambio() {
     }
   };
   return (
-    <div className="min-h-screen bg-gray-100 p-4 sm:p-8 font-sans">
-      {/* HEADER */}
+    <div className="min-h-screen bg-gray-100 p-3 sm:p-6 md:p-8 font-sans overflow-x-hidden">
+      {/* LOADING SPINNER */}
       {loading && <Spinner />}
+
+      {/* HEADER */}
       <div className="flex items-center gap-2 sm:gap-3 mb-6 sm:mb-8">
         <ArrowLeft
           size={24}
           onClick={cancelar}
           className="cursor-pointer text-orange-500 shrink-0"
         />
-        <h1 className="text-xl sm:text-3xl font-bold text-gray-800 m-0">
+        <h1 className="text-lg sm:text-2xl md:text-3xl font-bold text-gray-800 m-0">
           Recibir y Devolver Cambio
         </h1>
       </div>
 
       {/* TOTAL */}
-      <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-lg sm:text-xl font-semibold mb-4 sm:mb-6">
+      <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-base sm:text-lg md:text-xl font-semibold mb-4 sm:mb-6">
         Total a Pagar: <span className="text-orange-500">{totalAPagar}</span>
       </div>
 
@@ -321,19 +323,21 @@ export default function Cambio() {
         />
       </div>
 
-      <div className="flex flex-col md:flex-row gap-6 sm:gap-8">
-        <div className="flex-1">
+      {/* CONTENIDO PRINCIPAL */}
+      <div className="flex flex-col md:flex-row md:items-start gap-6 sm:gap-8">
+        {/* COLUMNA IZQUIERDA */}
+        <div className="w-full md:w-1/2">
           {declarar && (
             <>
               {/* BILLETES */}
-              <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-3 sm:mb-4">
+              <h2 className="text-base sm:text-lg md:text-xl font-bold text-gray-800 mb-3 sm:mb-4">
                 Billetes
               </h2>
-              <div className="flex overflow-x-auto gap-3 pb-3 sm:pb-4 snap-x">
+              <div className="flex overflow-x-auto gap-3 pb-3 sm:pb-4 snap-x scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
                 {BILL_DENOMINATIONS.map(({ value, img }) => (
                   <div
                     key={value}
-                    className="bg-white text-black rounded-lg p-3 sm:p-4 shadow-md flex flex-col items-center justify-center min-w-[140px] snap-center"
+                    className="bg-white text-black rounded-lg p-3 sm:p-4 shadow-md flex flex-col items-center justify-center min-w-[130px] sm:min-w-[150px] snap-center"
                   >
                     <img
                       src={img}
@@ -351,7 +355,7 @@ export default function Cambio() {
                       <input
                         type="number"
                         min={0}
-                        className="w-14 sm:w-16 p-1 sm:p-2 text-center border border-gray-300 rounded-md text-sm sm:text-base"
+                        className="w-16 sm:w-20 p-2 text-center border border-gray-300 rounded-md text-sm sm:text-base"
                         value={counts[value] || 0}
                         onChange={(e) =>
                           handleCountChange(value, e.target.value)
@@ -372,37 +376,41 @@ export default function Cambio() {
               </div>
 
               {/* MONEDAS */}
-              <h2 className="text-lg sm:text-xl font-bold text-gray-800 mb-3 sm:mb-4">
+              <h2 className="text-base sm:text-lg md:text-xl font-bold text-gray-800 mb-3 sm:mb-4">
                 Monedas
               </h2>
-              <div className="flex overflow-x-auto gap-3 pb-3 sm:pb-4 snap-x">
+              <div className="flex overflow-x-auto gap-3 pb-3 sm:pb-4 snap-x scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-transparent">
                 {COIN_DENOMINATIONS.map(({ value, img }) => (
                   <div
                     key={value}
-                    className="bg-white text-black rounded-lg p-3 shadow-md flex flex-col items-center min-w-[100px] snap-center"
+                    className="bg-white text-black rounded-lg p-3 sm:p-4 shadow-md flex flex-col items-center justify-center min-w-[90px] sm:min-w-[110px] snap-center"
                   >
                     <img
                       src={img}
                       alt={`Moneda de ${value.toLocaleString()}`}
-                      className="w-12 h-12 object-contain cursor-pointer mb-1"
+                      className="w-10 sm:w-12 h-10 sm:h-12 object-contain cursor-pointer mb-1"
                       onClick={() => handleBillClick(value, "sum")}
                     />
                     <div className="flex items-center space-x-1">
                       <button
                         onClick={() => handleBillClick(value, "subtract")}
+                        className="text-gray-500 hover:text-red-500"
                       >
                         <MinusCircle size={16} />
                       </button>
                       <input
                         type="number"
                         min={0}
-                        className="w-10 sm:w-12 p-1 text-center border border-gray-300 rounded-md text-xs sm:text-sm"
+                        className="w-12 sm:w-14 p-1 text-center border border-gray-300 rounded-md text-xs sm:text-sm"
                         value={counts[value] || 0}
                         onChange={(e) =>
                           handleCountChange(value, e.target.value)
                         }
                       />
-                      <button onClick={() => handleBillClick(value, "sum")}>
+                      <button
+                        onClick={() => handleBillClick(value, "sum")}
+                        className="text-gray-500 hover:text-green-500"
+                      >
                         <PlusCircle size={16} />
                       </button>
                     </div>
@@ -416,9 +424,9 @@ export default function Cambio() {
           )}
         </div>
 
-        {/* INFO TOTAL */}
-        <div className="flex-1 space-y-3 sm:space-y-4">
-          <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-lg sm:text-xl font-semibold">
+        {/* COLUMNA DERECHA */}
+        <div className="w-full md:w-1/2 space-y-3 sm:space-y-4">
+          <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-base sm:text-lg md:text-xl font-semibold">
             Total Recibido:{" "}
             <span
               className={
@@ -429,13 +437,13 @@ export default function Cambio() {
             </span>
           </div>
 
-          <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-lg sm:text-xl font-semibold">
+          <div className="bg-white text-black rounded-lg p-4 sm:p-5 shadow-md text-base sm:text-lg md:text-xl font-semibold">
             Cambio:{" "}
             <span className="text-orange-600">{change.toLocaleString()}</span>
           </div>
 
           {change > 0 && (
-            <div className="bg-white rounded-lg p-4 sm:p-5 shadow-md text-base sm:text-lg font-medium">
+            <div className="bg-white rounded-lg p-4 sm:p-5 shadow-md text-sm sm:text-base md:text-lg font-medium">
               <div className="text-gray-800 mb-2">
                 Desglose del cambio a devolver:
               </div>
@@ -447,17 +455,7 @@ export default function Cambio() {
             </div>
           )}
 
-          <div
-            style={{
-              textAlign: "center",
-              marginTop: 24,
-              marginBottom: 12,
-              fontSize: 18,
-              fontWeight: 600,
-              fontFamily: "Lato, sans-serif",
-              color: "#555",
-            }}
-          >
+          <div className="text-center mt-6 mb-3 text-base sm:text-lg font-semibold text-gray-600">
             <span>Datos opcionales</span>
           </div>
           <DatosOpcionales
@@ -468,7 +466,7 @@ export default function Cambio() {
       </div>
 
       {/* FOOTER */}
-      <footer className="fixed bottom-0 left-0 right-0 bg-white border-t p-3 sm:static sm:mt-8 flex justify-between items-center gap-3 shadow-md sm:shadow-none">
+      <footer className="fixed bottom-0 left-0 right-0 bg-white border-t p-3 sm:static sm:mt-8 flex flex-col sm:flex-row justify-between items-center gap-3 shadow-md sm:shadow-none">
         <BotonRestaurante
           label="Cancelar"
           variacion="claro"
@@ -482,9 +480,10 @@ export default function Cambio() {
         />
       </footer>
 
+      {/* MODAL PDF */}
       {showPdfModal && pdfUrl && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg w-11/12 md:w-3/4 lg:w-1/2 h-5/6 flex flex-col overflow-hidden shadow-2xl">
+          <div className="bg-white rounded-lg w-[95%] sm:w-4/5 md:w-3/4 lg:w-1/2 h-[80vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="p-2 text-right">
               <button
                 className="bg-transparent border-none text-xl cursor-pointer"
