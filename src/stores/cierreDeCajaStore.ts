@@ -256,8 +256,10 @@ export const useCajaStore = create<CajaState>((set) => ({
   //ESTO NO ES PARA DEVOLVER EL CIERRE DE CAJA
   generarTicketZ: async (idCaja: string) => {
     set({ loading: true });
+    console.warn("idCaja", idCaja);
     try {
       const token = getTokenFromStore();
+      console.log(token);
       const res = await fetch(
         `${RUTA}/reportes/pdf/ticket-z?idCaja=${idCaja}`,
         {

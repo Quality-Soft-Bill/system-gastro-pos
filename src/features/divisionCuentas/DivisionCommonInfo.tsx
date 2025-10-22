@@ -98,6 +98,12 @@ export const DivisionCommonInfo: React.FC<DivisionCommonInfoProps> = ({
           checked={consumidorFinalChecked}
           onChange={handleConsumidorFinalChange}
         />
+        <Checkbox
+          label="Factura Personalizada"
+          disabled={disabled}
+          checked={electronica}
+          onChange={(checked) => onUpdate({ electronica: checked })}
+        />
       </div>
 
       <InputField
@@ -139,13 +145,6 @@ export const DivisionCommonInfo: React.FC<DivisionCommonInfoProps> = ({
         onChange={(e) => onUpdate({ correo: e.target.value })}
         placeholder="Ingrese el correo"
         error={errors.correo}
-      />
-
-      <Checkbox
-        label="Factura Electrónica"
-        disabled={disabled}
-        checked={electronica}
-        onChange={(checked) => onUpdate({ electronica: checked })}
       />
     </>
   );

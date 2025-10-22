@@ -586,8 +586,8 @@ export default function DivisionCuentas() {
       if (!validateItemDistribution()) return;
     }
 
+    console.log(data);
     localStorage.setItem(`respaldo_${pedidoPorPagar.id}`, JSON.stringify(data));
-
     guardarInfoPago(pedidoPorPagar.id, id);
     router.push(destino);
   };

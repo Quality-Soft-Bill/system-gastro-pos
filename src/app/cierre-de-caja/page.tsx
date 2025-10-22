@@ -138,6 +138,8 @@ export default function CierreDeCaja() {
   };
 
   const onClickPrint = (item: any) => {
+    console.log(item);
+    console.log(item.id);
     //?Ruta Cami
     generarTicketZ(item.id);
     //?El que hizo Luke

@@ -126,11 +126,9 @@ export default function Cambio() {
       return;
     }
     const respaldo = JSON.parse(respaldoStr);
-    console.log(respaldo.divisiones);
     const miDivision = respaldo.divisiones.find(
       (e: any) => e.id === idDivision
     );
-    console.log(miDivision);
   }, [idPedido]);
 
   useEffect(() => {
@@ -205,15 +203,8 @@ export default function Cambio() {
     if (!pedidoPorPagar) return;
     if (isSubmitting) return;
     const recibido = declarar ? totalReceived : pedidoPorPagar?.total_estimado;
-    console.log("declarar", declarar);
-    console.log("declaratotalReceived", totalReceived);
-    console.log(
-      "pedidoPorPagar?.total_estimado",
-      pedidoPorPagar?.total_estimado
-    );
+
     if (Number(recibido) < totalAPagar) {
-      console.log("recibido", recibido);
-      console.log("totalAPagar", totalAPagar);
       toast.error("El dinero entregado no es suficiente.");
       return;
     }
@@ -235,7 +226,7 @@ export default function Cambio() {
         esEfectivo: true,
         denominacionesEfectivo: declarar ? counts : undefined,
       });
-
+      console.log("result", result);
       if (!result) {
         toast.error("No se encontró la información de pago.");
         return;
