@@ -21,6 +21,7 @@ export default function CierreDeCaja() {
     traerCajaActiva,
     cajaActiva,
     traerCierrePorId,
+    generarTicketZ,
     loading: loadingCajas,
   } = useCajaStore();
 
@@ -137,8 +138,10 @@ export default function CierreDeCaja() {
   };
 
   const onClickPrint = (item: any) => {
-    traerCierrePorId(item.id);
-    handlePrint(item); // item es el objeto CajaData que mostraste
+    //?Ruta Cami
+    // generarTicketZ(item.id);
+    //?El que hizo Luke
+    handlePrint(item);
   };
 
   return (
