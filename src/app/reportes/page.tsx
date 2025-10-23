@@ -20,6 +20,7 @@ import { FONDO } from "@/styles/colors";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import { useRef } from "react";
+import Checkbox from "@/components/ui/CheckBox";
 
 const ErrorMessage = ({ message }: { message: string }) => (
   <div className="p-6 bg-red-50 text-red-700 rounded-xl shadow text-center">
@@ -60,24 +61,11 @@ const ReporteVentasView = () => {
   };
 
   const todayString = new Date().toISOString().split("T")[0];
-
-  /**
-   * Corrige la fecha de fin para incluir el día completo actual.
-   * Si la fecha de inicio y la de fin son IGUALES, la fecha final se ajusta a mañana.
-   * Esto garantiza que los reportes de un solo día (diario o manual) funcionen,
-   * pero no afecta a los rangos como 'semanal', 'mensual' o 'anual' si hoy NO es el inicio.
-   *
-   * @param start Fecha de inicio (YYYY-MM-DD)
-   * @param end Fecha de fin (YYYY-MM-DD)
-   * @param period Periodo seleccionado (no se usa aquí)
-   */
   const getAdjustedEndDate = (
     start: string,
     end: string,
-    period: string // El periodo no es estrictamente necesario, pero lo mantenemos
+    period: string 
   ): string => {
-    // ⭐️ Corrección: Solo verifica si las fechas de inicio y fin son la misma,
-    // que es lo que sucede cuando se selecciona un periodo que termina HOY.
     if (start === end) {
       return getNextDayString(end);
     }
@@ -95,18 +83,31 @@ const ReporteVentasView = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [cajeroId, setCajeroId] = useState("");
+  const [diasSeleccionados, setDiasSeleccionados] = useState<Record<string, boolean>>({
+    Lun: true,
+    Mar: true,
+    Mie: true,
+    Jue: true,
+    Vie: true,
+    Sab: true,
+    Dom: true,
+  });
   const reporteRef = useRef<HTMLDivElement>(null);
-
+  useEffect(() => {
+    if (reporteVentas) {
+      console.log("[DEBUG] reporteVentas:", reporteVentas);
+      console.log("[DEBUG] ventasPorDia:", reporteVentas.ventasPorDia);
+      console.log("[DEBUG] ventasPorDiaHora:", reporteVentas.ventasPorDiaHora);
+    }
+  }, [reporteVentas]);
   useEffect(() => {
     traerEmpleados();
   }, [traerEmpleados]);
-
   const handlePeriodoChange = (newPeriodo: string) => {
     setPeriodo(newPeriodo);
     const today = new Date();
     let newStartDate = "";
     const todayString = new Date().toISOString().split("T")[0];
-
     switch (newPeriodo) {
       case "day":
         newStartDate = todayString;
@@ -136,12 +137,10 @@ const ReporteVentasView = () => {
     setFechaInicio(newStartDate);
     setFechaFin(fechaFin);
   };
-
   useEffect(() => {
     if (fechaInicio && fechaFin) {
       const offset = (currentPage - 1) * rowsPerPage;
       const adjustedFin = getAdjustedEndDate(fechaInicio, fechaFin, periodo);
-
       generarReporteVentas(
         fechaInicio,
         adjustedFin,
@@ -433,14 +432,220 @@ const ReporteVentasView = () => {
             </motion.div>
 
             <div className="border-t border-gray-200 my-6" />
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-              <LineChartCard
-                title="Ventas Diarias"
-                data={reporteVentas.ventasPorDia}
-                dataKey="total"
-                xLabel="fecha"
-                yLabel="Total ($)"
-              />
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              {(() => {
+                const rawDaily = reporteVentas.ventasPorDia || [];
+
+                // Mapear a la forma que espera el LineChartCard: { fecha, total }
+                const mappedDaily = rawDaily.map((it: any) => ({
+                  fecha: it.fecha ?? it.fechaReporte ?? it.label ?? it.date ?? String(it?.dia ?? ''),
+                  total: Number(it.total ?? it.totalVentas ?? it.totalVenta ?? it.monto ?? 0),
+                }));
+
+                return (
+                  <>
+                        <div className="bg-white p-4 rounded-xl shadow border border-gray-100">
+                      <h4 className="text-md font-semibold mb-2">Resumen rápido</h4>
+                      <p className="text-sm text-gray-700">Selecciona o deselecciona días para enfocarte en horarios concretos.</p>
+                      <p className="text-sm text-gray-500 mt-2">Los picos se calculan sumando las ventas por hora para los días seleccionados.</p>
+                    </div>
+
+                    
+                    {/* {mappedDaily && mappedDaily.length > 0 ? (
+                      <LineChartCard
+                        title="Ventas Diarias"
+                        data={mappedDaily}
+                        dataKey="total"
+                        xLabel="fecha"
+                        yLabel="Total ($)"
+                      />
+                    ) : (
+                      <div className="bg-white p-6 rounded-xl shadow border border-dashed border-gray-200 text-gray-500">
+                        <p className="font-medium">No hay datos diarios disponibles para las fechas seleccionadas.</p>
+                        <p className="text-sm mt-2">Revisa el rango de fechas o presiona 'Actualizar Reporte' para recargar los datos.</p>
+                      </div>
+                    )} */}
+
+                    {/* DEBUG VISIBLE: primeros elementos de ventas diarios para inspección rápida
+                    {rawDaily && rawDaily.length > 0 && (
+                      <div className="bg-white p-4 rounded-xl shadow border border-gray-100 mt-4 text-sm text-gray-700">
+                        <div className="font-medium mb-2">Datos diarios (primeros 5 registros)</div>
+                        <pre className="text-xs max-h-48 overflow-auto">{JSON.stringify(rawDaily.slice(0,5), null, 2)}</pre>
+                      </div>
+                    )} */}
+                  
+                  </>
+                );
+              })()}
+</div>
+<div>
+              {/* Ventas por Hora: adaptar al periodo seleccionado */}
+              {(() => {
+                const rawFromBackend = reporteVentas.ventasPorDiaHora || [];
+                let raw = rawFromBackend;
+                const needDeriveFromDetalle = !rawFromBackend || rawFromBackend.length === 0 || rawFromBackend.every((r: any) => r.horaDia == null && r.diaSemana == null);
+                if (needDeriveFromDetalle) {
+                  const detalle = reporteVentas.detalleFacturas?.data || [];
+                  const derivedMap: Record<string, { diaSemana: number; horaDia: number; totalVentas: number }> = {};
+                  detalle.forEach((inv: any) => {
+                    const fechaHora = inv.fecha_hora_factura || inv.fechaHora || inv.fecha || null;
+                    if (!fechaHora) return;
+                    // Asegurar formato ISO aceptable: 'YYYY-MM-DD HH:MM:SS' -> 'YYYY-MM-DDTHH:MM:SS'
+                    const fechaIso = String(fechaHora).includes('T') ? fechaHora : String(fechaHora).replace(' ', 'T');
+                    const d = new Date(fechaIso);
+                    if (isNaN(d.getTime())) return;
+                    const diaSemana = d.getDay();
+                    const horaDia = d.getHours();
+                    const key = `${diaSemana}-${horaDia}`;
+                    if (!derivedMap[key]) derivedMap[key] = { diaSemana, horaDia, totalVentas: 0 };
+                    derivedMap[key].totalVentas += Number(inv.total_factura ?? inv.montoAplicado ?? inv.total ?? 0);
+                  });
+                  const derived: any[] = Object.keys(derivedMap).map((k) => {
+                    const parts = k.split('-');
+                    return { diaSemana: Number(parts[0]), horaDia: Number(parts[1]), totalVentas: derivedMap[k].totalVentas };
+                  });
+                  raw = derived;
+                }
+
+                const isSingleDay = periodo === 'day' || fechaInicio === fechaFin;
+
+                // Helper: obtener map hora -> objeto
+                const buildHoraMap = () => {
+                  const mapa: Record<string, any> = {};
+                  raw.forEach((v: any) => {
+                    const hora = typeof v.horaDia === 'number' ? v.horaDia : Number(v.horaDia);
+                    const horaLabel = `${String(hora).padStart(2, '0')}:00`;
+                    if (!mapa[horaLabel]) mapa[horaLabel] = { hora: horaLabel };
+                    // si tiene diaSemana, acumula bajo su etiqueta (usada para multi-serie)
+                    const diaKey = (typeof v.diaSemana === 'number') ? String(v.diaSemana) : String(v.diaSemana);
+                    mapa[horaLabel][diaKey] = (mapa[horaLabel][diaKey] || 0) + (v.totalVentas ?? v.total ?? 0);
+                    // acumulado total
+                    mapa[horaLabel].total = (mapa[horaLabel].total || 0) + (v.totalVentas ?? v.total ?? 0);
+                  });
+                  return mapa;
+                };
+
+                const horaMap = buildHoraMap();
+
+                // Ordenar horas asc
+                const dataByHour = Object.keys(horaMap)
+                  .sort((a, b) => Number(a.split(':')[0]) - Number(b.split(':')[0]))
+                  .map((k) => horaMap[k]);
+
+                if (isSingleDay) {
+                  // Mostrar serie única por hora (suma total)
+                  const dataSingle = dataByHour.map((r) => ({ hora: r.hora, total: r.total || 0 }));
+                  // hora pico total
+                  let pico = { hora: '', total: -1 };
+                  dataSingle.forEach((r) => { if (r.total > pico.total) pico = { hora: r.hora, total: r.total }; });
+
+                  return (
+                    <div className="mb-4 grid grid-cols-1 gap-4">
+                      <LineChartCard
+                        title={`Ventas por Hora (${periodo === 'day' ? 'día' : 'rango'})`}
+                        data={dataSingle}
+                        dataKey="total"
+                        xLabel="hora"
+                        yLabel="Total ($)"
+                      />
+                      <div className="bg-white p-4 rounded-xl shadow border border-gray-100">
+                        <h5 className="text-sm font-medium">Hora pico</h5>
+                        <div className="mt-2 text-sm text-gray-700">{pico.hora || '-'} ({pico.total >= 0 ? pico.total : 0})</div>
+                      </div>
+                    </div>
+                  );
+                }
+
+                // Si no es single day, por defecto mostrar series por día de la semana si hay diaSemana en data
+                const diasNombres: Record<string, string> = {
+                  '0': 'Dom',
+                  '1': 'Lun',
+                  '2': 'Mar',
+                  '3': 'Mie',
+                  '4': 'Jue',
+                  '5': 'Vie',
+                  '6': 'Sab',
+                };
+
+                // Determinar dias presentes (por clave numérica en cada fila)
+                const diasPresentes = new Set<string>();
+                dataByHour.forEach((row) => {
+                  Object.keys(row).forEach((k) => { if (k !== 'hora' && k !== 'total') diasPresentes.add(k); });
+                });
+
+                const series = Array.from(diasPresentes).map((d) => ({ dataKey: diasNombres[d] || `D${d}`, name: diasNombres[d] || `D${d}`, stroke: undefined, rawKey: d }));
+
+                // Mapear dataByHour a formato con keys por nombre de día
+                const dataWide = dataByHour.map((row) => {
+                  const out: any = { hora: row.hora };
+                  Array.from(diasPresentes).forEach((d) => {
+                    const name = diasNombres[d] || `D${d}`;
+                    out[name] = row[d] || 0;
+                  });
+                  return out;
+                });
+
+                // Filtrar series por diasSeleccionados (por nombre)
+                const activeSeries = series.filter(s => diasSeleccionados[s.name]);
+
+                // Calcular picos
+                const horaPicoPorDia: Record<string, { hora: string; total: number }> = {};
+                activeSeries.forEach(s => {
+                  let pico = { hora: '', total: -1 };
+                  dataWide.forEach((r) => { const val = r[s.name] || 0; if (val > pico.total) pico = { hora: r.hora, total: val }; });
+                  horaPicoPorDia[s.name] = pico;
+                });
+                let horaPicoTotal = { hora: '', total: -1 };
+                dataWide.forEach((r) => {
+                  const suma = activeSeries.reduce((acc, s) => acc + (r[s.name] || 0), 0);
+                  if (suma > horaPicoTotal.total) horaPicoTotal = { hora: r.hora, total: suma };
+                });
+
+                return (
+                  <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <LineChartCard
+                      title="Ventas por Hora (por día de la semana)"
+                      data={dataWide}
+                      series={activeSeries.map(s => ({ dataKey: s.name, name: s.name, stroke: s.stroke }))}
+                      xLabel="hora"
+                      yLabel="Total ($)"
+                    />
+
+                    <div className="bg-white p-4 rounded-xl shadow border border-gray-100">
+                      <h4 className="text-md font-semibold mb-2">Filtrar días</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {Array.from(diasPresentes).map((d) => {
+                          const name = diasNombres[d] || `D${d}`;
+                          return (
+                            <div key={d} className="flex items-center">
+                              <Checkbox
+                                label={name}
+                                checked={!!diasSeleccionados[name]}
+                                onChange={(checked: boolean) => setDiasSeleccionados(prev => ({ ...prev, [name]: checked }))}
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      <div className="mt-4">
+                        <h5 className="text-sm font-medium">Hora pico</h5>
+                        <ul className="text-sm text-gray-700 mt-2">
+                          {Object.keys(horaPicoPorDia).map((k) => (
+                            <li key={k}>{k}: {horaPicoPorDia[k].hora || '-'} ({horaPicoPorDia[k].total ?? 0})</li>
+                          ))}
+                        </ul>
+                        <div className="mt-3 text-sm font-medium">
+                          Pico total: {horaPicoTotal.hora || '-'} ({horaPicoTotal.total >= 0 ? horaPicoTotal.total : 0})
+                        </div>
+                      </div>
+                    </div>
+
+              
+                  </div>
+                );
+              })()}
+
               <PieChartCard
                 title="Ventas por Medio de Pago"
                 data={reporteVentas.ventasPorMedioPago}
