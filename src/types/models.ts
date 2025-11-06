@@ -64,6 +64,10 @@ export interface RecetaItem {
   ingrediente_id: string;
   cantidad_necesaria: number;
 }
+export interface CodigoAlternativo {
+  codigo_barras_alternativo: string;
+}
+
 export interface Producto {
   id: string;
   establecimiento_id: string;
@@ -73,6 +77,8 @@ export interface Producto {
   precio: number;
   imagen_url?: string;
   activo: boolean;
+  codigo_barras?: string;
+  codigosAlternativos?: CodigoAlternativo[];
   receta?: RecetaItem[];
   created_at?: string;
   updated_at?: string;

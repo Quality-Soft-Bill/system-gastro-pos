@@ -13,6 +13,7 @@ import { useSubidaDeImagenes } from "@/stores/subidaDeImagenes";
 import { Producto, useProductosStore } from "@/stores/productosStore";
 import Spinner from "@/components/feedback/Spinner";
 import SelectConSearch from "@/components/ui/SelectConSearch";
+import Tabs, { Tab } from "@/components/ui/Tabs";
 
 export type IReceta = {
   ingrediente_id: string;
@@ -31,6 +32,8 @@ export type IFormProductoSimple = {
   iva?: boolean;
   ic?: boolean;
   inc?: boolean;
+  codigo_barras?: string;
+  codigosAlternativos?: { codigo_barras_alternativo: string }[];
   receta: IReceta[];
   tipo: "simple";
 };
@@ -61,6 +64,8 @@ export type IFormProductoConfigurable = {
   iva?: boolean;
   ic?: boolean;
   inc?: boolean;
+  codigo_barras?: string;
+  codigosAlternativos?: { codigo_barras_alternativo: string }[];
   opciones: IOpcion[];
   tipo: "configurable";
 };
@@ -83,6 +88,8 @@ const mapProductoFromBack = (productoBack: any): IFormProducto => {
       iva: productoBack.iva,
       ic: productoBack.ic,
       inc: productoBack.inc,
+      codigo_barras: productoBack.codigo_barras ?? "",
+      codigosAlternativos: productoBack.codigosAlternativos ?? [],
       receta: productoBack.receta ?? [],
       tipo: "simple",
     };
@@ -99,6 +106,8 @@ const mapProductoFromBack = (productoBack: any): IFormProducto => {
       iva: productoBack.iva,
       ic: productoBack.ic,
       inc: productoBack.inc,
+      codigo_barras: productoBack.codigo_barras ?? "",
+      codigosAlternativos: productoBack.codigosAlternativos ?? [],
       opciones: (productoBack.opciones ?? []).map((op: any) => ({
         id: op.id,
         nombre: op.nombre,
@@ -140,6 +149,9 @@ const FormProducto: React.FC<ModalFormProps> = ({
     "SIMPLE"
   );
 
+  // Estado para controlar el tab activo
+  const [activeTab, setActiveTab] = useState<string>("basica");
+
   const [formDataSimple, setFormDataSimple] = useState<IFormProductoSimple>({
     id: "",
     categoria_id: "",
@@ -152,6 +164,8 @@ const FormProducto: React.FC<ModalFormProps> = ({
     iva: false,
     ic: false,
     inc: false,
+    codigo_barras: "",
+    codigosAlternativos: [],
     receta: [],
     tipo: "simple",
   });
@@ -169,6 +183,8 @@ const FormProducto: React.FC<ModalFormProps> = ({
       iva: false,
       ic: false,
       inc: false,
+      codigo_barras: "",
+      codigosAlternativos: [],
       opciones: [
         {
           nombre: "Tamaño",
@@ -221,6 +237,8 @@ const FormProducto: React.FC<ModalFormProps> = ({
           iva: false,
           ic: false,
           inc: false,
+          codigo_barras: "",
+          codigosAlternativos: [],
           receta: [],
           tipo: "simple",
         });
@@ -240,6 +258,8 @@ const FormProducto: React.FC<ModalFormProps> = ({
           iva: false,
           ic: false,
           inc: false,
+          codigo_barras: "",
+          codigosAlternativos: [],
           opciones: [],
           tipo: "configurable",
         });
@@ -259,6 +279,8 @@ const FormProducto: React.FC<ModalFormProps> = ({
         iva: false,
         ic: false,
         inc: false,
+        codigo_barras: "",
+        codigosAlternativos: [],
         receta: [],
         tipo: "simple",
       });
@@ -274,6 +296,8 @@ const FormProducto: React.FC<ModalFormProps> = ({
         iva: false,
         ic: false,
         inc: false,
+        codigo_barras: "",
+        codigosAlternativos: [],
         opciones: [
           {
             nombre: "Tamaño",
@@ -359,6 +383,39 @@ const FormProducto: React.FC<ModalFormProps> = ({
         toast.error("No puedes agregar ingredientes duplicados en la receta.");
         return;
       }
+    }
+
+    // Validar código de barras
+    const validateCodigoBarras = (codigo: string): boolean => {
+      if (!codigo || codigo.trim() === "") return true; // Opcional
+      const regex = /^[a-zA-Z0-9\-]{1,100}$/;
+      return regex.test(codigo);
+    };
+
+    const currentData = tipoProducto === "SIMPLE" ? formDataSimple : formDataConfigurable;
+    
+    if (currentData.codigo_barras && !validateCodigoBarras(currentData.codigo_barras)) {
+      toast.error("El código de barras solo puede contener letras, números y guiones (máx. 100 caracteres).");
+      return;
+    }
+
+    // Validar códigos alternativos
+    const codigosAlternativos = currentData.codigosAlternativos ?? [];
+    for (const codigo of codigosAlternativos) {
+      if (!validateCodigoBarras(codigo.codigo_barras_alternativo)) {
+        toast.error("Los códigos alternativos solo pueden contener letras, números y guiones (máx. 100 caracteres).");
+        return;
+      }
+    }
+
+    // Validar duplicados en códigos alternativos
+    const codigosValidos = codigosAlternativos.filter(c => c.codigo_barras_alternativo.trim() !== "");
+    const tieneDuplicadosCodigos = codigosValidos.some((c, idx) => 
+      codigosValidos.findIndex(x => x.codigo_barras_alternativo === c.codigo_barras_alternativo) !== idx
+    );
+    if (tieneDuplicadosCodigos) {
+      toast.error("No puedes agregar códigos de barras alternativos duplicados.");
+      return;
     }
 
     let imagen_url_subida: string | undefined;
@@ -469,6 +526,59 @@ const FormProducto: React.FC<ModalFormProps> = ({
     );
     if (cantidad > 0) {
       updateReceta(idx, { cantidad_necesaria: (cantidad - 1).toString() });
+    }
+  };
+
+  // Funciones para códigos de barras alternativos
+  const addCodigoAlternativo = () => {
+    if (tipoProducto === "SIMPLE") {
+      setFormDataSimple((prev) => ({
+        ...prev,
+        codigosAlternativos: [
+          ...(prev.codigosAlternativos ?? []),
+          { codigo_barras_alternativo: "" },
+        ],
+      }));
+    } else {
+      setFormDataConfigurable((prev) => ({
+        ...prev,
+        codigosAlternativos: [
+          ...(prev.codigosAlternativos ?? []),
+          { codigo_barras_alternativo: "" },
+        ],
+      }));
+    }
+  };
+
+  const removeCodigoAlternativo = (idx: number) => {
+    if (tipoProducto === "SIMPLE") {
+      setFormDataSimple((prev) => {
+        const newCodigos = [...(prev.codigosAlternativos ?? [])];
+        newCodigos.splice(idx, 1);
+        return { ...prev, codigosAlternativos: newCodigos };
+      });
+    } else {
+      setFormDataConfigurable((prev) => {
+        const newCodigos = [...(prev.codigosAlternativos ?? [])];
+        newCodigos.splice(idx, 1);
+        return { ...prev, codigosAlternativos: newCodigos };
+      });
+    }
+  };
+
+  const updateCodigoAlternativo = (idx: number, valor: string) => {
+    if (tipoProducto === "SIMPLE") {
+      setFormDataSimple((prev) => {
+        const newCodigos = [...(prev.codigosAlternativos ?? [])];
+        newCodigos[idx] = { codigo_barras_alternativo: valor };
+        return { ...prev, codigosAlternativos: newCodigos };
+      });
+    } else {
+      setFormDataConfigurable((prev) => {
+        const newCodigos = [...(prev.codigosAlternativos ?? [])];
+        newCodigos[idx] = { codigo_barras_alternativo: valor };
+        return { ...prev, codigosAlternativos: newCodigos };
+      });
     }
   };
 
@@ -593,6 +703,8 @@ const FormProducto: React.FC<ModalFormProps> = ({
       iva: false,
       ic: false,
       inc: false,
+      codigo_barras: "",
+      codigosAlternativos: [],
       receta: [],
       tipo: "simple",
     });
@@ -609,6 +721,8 @@ const FormProducto: React.FC<ModalFormProps> = ({
       iva: false,
       ic: false,
       inc: false,
+      codigo_barras: "",
+      codigosAlternativos: [],
       opciones: [
         { nombre: "Tamaño", es_multiple: false, valores: [] },
         { nombre: "Sabores", es_multiple: true, valores: [] },
@@ -644,11 +758,11 @@ const FormProducto: React.FC<ModalFormProps> = ({
       onClick={softReset}
     >
       <div
-        className="bg-white p-6 rounded-2xl shadow-lg w-full max-w-xl max-h-[90vh] overflow-y-auto"
+        className="bg-white p-6 rounded-2xl shadow-lg w-full max-w-xl max-h-[90vh] overflow-y-auto flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="flex items-center justify-between mb-6">
-          <button onClick={softReset}>
+          <button onClick={softReset} aria-label="Volver" title="Volver">
             <ArrowLeft className="w-6 h-6 text-gray-600" />
           </button>
           <h2 className="text-xl font-semibold text-gray-700">
@@ -657,85 +771,160 @@ const FormProducto: React.FC<ModalFormProps> = ({
           <div className="w-6" />
         </header>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/*!!!! ESTO ES PARA LOS PRODUCTOS COMPLETOS (FUERA DE USO ACTUALMENTE) !!!!*/}
-          {/* <div className="flex items-center gap-4">
-            <label className="text-gray-700 font-semibold">
-              Tipo de Producto:
-            </label>
-            <div className="flex items-center">
-              <input
-                type="radio"
-                id="simple"
-                name="tipoProducto"
-                value="SIMPLE"
-                checked={tipoProducto === "SIMPLE"}
-                onChange={() => setTipoProducto("SIMPLE")}
-                disabled={!!producto}
+        {/* Tabs de navegación */}
+        <Tabs
+          tabs={[
+            { id: "basica", label: "Información Básica" },
+            { id: "codigos", label: "Códigos de Barras" },
+            { id: "receta", label: "Receta e Imagen" },
+          ]}
+          activeTab={activeTab}
+          onChange={setActiveTab}
+        />
+
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1">
+          {/* Contenedor de tabs con altura fija */}
+          <div className="min-h-[450px] overflow-y-auto flex-shrink-0">
+            {activeTab === "basica" && (
+            <div className="space-y-4">
+              <SimpleSelect
+                label="Categoría"
+                options={selectCategorias || []}
+                placeholder="Seleccione una categoría"
+                value={currentFormData.categoria_id ?? ""}
+                onChange={handleCategoriaChange}
+                error={errors.categoria_id}
               />
-              <label htmlFor="simple" className="ml-2 text-gray-400">
-                Simple
-              </label>
-            </div>
-            <div className="flex items-center">
-              <input
-                type="radio"
-                id="configurable"
-                name="tipoProducto"
-                value="CONFIGURABLE"
-                checked={tipoProducto === "CONFIGURABLE"}
-                onChange={() => setTipoProducto("CONFIGURABLE")}
-                disabled={!!producto}
-              />
-              <label htmlFor="configurable" className="ml-2 text-gray-400">
-                Configurable
-              </label>
-            </div>
-          </div> */}
 
-          <SimpleSelect
-            label="Categoría"
-            options={selectCategorias || []}
-            placeholder="Seleccione una categoría"
-            value={currentFormData.categoria_id ?? ""}
-            onChange={handleCategoriaChange}
-            error={errors.categoria_id}
-          />
-
-          <InputField
-            label="Nombre"
-            name="nombre"
-            value={currentFormData.nombre ?? ""}
-            onChange={
-              tipoProducto === "SIMPLE"
-                ? handleSimpleChange
-                : handleConfigurableChange
-            }
-            error={errors.nombre}
-          />
-
-          <InputField
-            label="Descripción"
-            name="descripcion"
-            value={currentFormData.descripcion ?? ""}
-            onChange={
-              tipoProducto === "SIMPLE"
-                ? handleSimpleChange
-                : handleConfigurableChange
-            }
-            error={errors.descripcion}
-          />
-
-          {tipoProducto === "SIMPLE" ? (
-            <>
               <InputField
-                label="Precio"
-                name="precio"
-                type="number"
-                value={formDataSimple.precio ?? ""}
-                onChange={handleSimpleChange}
-                error={errors.precio}
+                label="Nombre"
+                name="nombre"
+                value={currentFormData.nombre ?? ""}
+                onChange={
+                  tipoProducto === "SIMPLE"
+                    ? handleSimpleChange
+                    : handleConfigurableChange
+                }
+                error={errors.nombre}
               />
+
+              <InputField
+                label="Descripción"
+                name="descripcion"
+                value={currentFormData.descripcion ?? ""}
+                onChange={
+                  tipoProducto === "SIMPLE"
+                    ? handleSimpleChange
+                    : handleConfigurableChange
+                }
+                error={errors.descripcion}
+              />
+
+              {tipoProducto === "SIMPLE" ? (
+                <InputField
+                  label="Precio"
+                  name="precio"
+                  type="number"
+                  value={formDataSimple.precio ?? ""}
+                  onChange={handleSimpleChange}
+                  error={errors.precio}
+                />
+              ) : (
+                <InputField
+                  label="Precio Base"
+                  name="precio_base"
+                  type="number"
+                  value={formDataConfigurable.precio_base ?? ""}
+                  onChange={handleConfigurableChange}
+                  error={errors.precio}
+                />
+              )}
+
+              <Checkbox
+                label="Activo"
+                checked={currentFormData.activo}
+                onChange={handleCheckboxChange}
+              />
+            </div>
+          )}
+
+          {activeTab === "codigos" && (
+            <div className="space-y-4">
+              {/* Código de Barras Principal */}
+              <InputField
+                label="Código de Barras Principal (Opcional)"
+                name="codigo_barras"
+                value={
+                  tipoProducto === "SIMPLE"
+                    ? formDataSimple.codigo_barras ?? ""
+                    : formDataConfigurable.codigo_barras ?? ""
+                }
+                onChange={
+                  tipoProducto === "SIMPLE"
+                    ? handleSimpleChange
+                    : handleConfigurableChange
+                }
+                placeholder="Ej: 7501234567890"
+                max="100"
+              />
+
+              {/* Códigos Alternativos */}
+              <div className="bg-gray-50 p-6 rounded-2xl shadow-inner space-y-4">
+                <div className="flex justify-between items-center">
+                  <h3 className="text-xl font-semibold text-gray-700">
+                    Códigos Alternativos (Opcional)
+                  </h3>
+                  <span className="text-sm text-gray-500">
+                    {tipoProducto === "SIMPLE"
+                      ? formDataSimple.codigosAlternativos?.length ?? 0
+                      : formDataConfigurable.codigosAlternativos?.length ?? 0}{" "}
+                    códigos
+                  </span>
+                </div>
+                {(tipoProducto === "SIMPLE"
+                  ? formDataSimple.codigosAlternativos
+                  : formDataConfigurable.codigosAlternativos
+                )?.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center gap-3 bg-white p-3 rounded-xl shadow-sm"
+                  >
+                    <input
+                      type="text"
+                      value={item.codigo_barras_alternativo}
+                      onChange={(e) =>
+                        updateCodigoAlternativo(idx, e.target.value)
+                      }
+                      placeholder="Ej: ALT001"
+                      maxLength={100}
+                      className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                      aria-label="Código de barras alternativo"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeCodigoAlternativo(idx)}
+                      className="text-[#ed4e05] hover:text-[#d44404] transition-colors"
+                      title="Eliminar código"
+                      aria-label="Eliminar código alternativo"
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={addCodigoAlternativo}
+                  className="flex items-center gap-2 text-[#ed4e05] hover:text-[#d44404] transition-colors font-medium"
+                >
+                  <PlusCircle className="w-4 h-4" /> Añadir código alternativo
+                </button>
+              </div>
+            </div>
+          )}
+
+          {activeTab === "receta" && tipoProducto === "SIMPLE" && (
+            <div className="space-y-4">
+              {/* Receta para Producto Simple */}
               <div className="bg-gray-50 p-6 rounded-2xl shadow-inner space-y-4">
                 <h3 className="text-xl font-semibold text-gray-700">Receta</h3>
                 <h3 className="text-l font-light text-gray-600">
@@ -750,14 +939,12 @@ const FormProducto: React.FC<ModalFormProps> = ({
                       "Cargando..."
                     ) : (
                       <SelectConSearch
-                        // label="Ingrediente"
                         options={ingredientes}
                         value={item.ingrediente_id ?? ""}
                         onChange={(val) =>
                           updateReceta(idx, { ingrediente_id: val })
                         }
                         onCreate={async (nuevo) => {
-                          // Creamos el ingrediente en el backend con datos por defecto
                           const creado = await crearIngrediente({
                             nombre: nuevo,
                             unidad_medida: "kilogramos",
@@ -775,8 +962,13 @@ const FormProducto: React.FC<ModalFormProps> = ({
                         placeholder="Selecciona ingrediente"
                       />
                     )}
-                    <div className="flex items-center gap-1 ">
-                      <button type="button" onClick={() => decCantidad(idx)}>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => decCantidad(idx)}
+                        aria-label="Decrementar cantidad"
+                        title="Decrementar"
+                      >
                         <MinusCircle className="text-[#ed4e05] text-xm" />
                       </button>
                       <input
@@ -789,15 +981,23 @@ const FormProducto: React.FC<ModalFormProps> = ({
                           })
                         }
                         className="w-20 text-center border rounded-[25px] border-[#ed4e05] px-2 py-1 text-gray-700"
+                        aria-label="Cantidad necesaria"
                       />
-                      <button type="button" onClick={() => incCantidad(idx)}>
+                      <button
+                        type="button"
+                        onClick={() => incCantidad(idx)}
+                        aria-label="Incrementar cantidad"
+                        title="Incrementar"
+                      >
                         <PlusCircle className="text-[#ed4e05]" />
                       </button>
                     </div>
                     <button
                       type="button"
                       onClick={() => removeIngrediente(idx)}
-                      className="text-[#ed4e05] "
+                      className="text-[#ed4e05]"
+                      aria-label="Eliminar ingrediente"
+                      title="Eliminar"
                     >
                       <X />
                     </button>
@@ -806,22 +1006,25 @@ const FormProducto: React.FC<ModalFormProps> = ({
                 <button
                   type="button"
                   onClick={addIngrediente}
-                  className="flex items-center gap-2 text-[#ed4e05] "
+                  className="flex items-center gap-2 text-[#ed4e05] hover:text-[#d44404] transition-colors font-medium"
                 >
                   <PlusCircle /> Añadir ingrediente
                 </button>
               </div>
-            </>
-          ) : (
-            <>
-              <InputField
-                label="Precio Base"
-                name="precio_base"
-                type="number"
-                value={formDataConfigurable.precio_base ?? ""}
-                onChange={handleConfigurableChange}
-                error={errors.precio}
+
+              {/* Imagen */}
+              <InputImagen
+                imagenUrl={formDataSimple.imagen_url}
+                setArchivo={(value) => {
+                  setFormDataSimple((prev) => ({ ...prev, imagen: value }));
+                }}
               />
+            </div>
+          )}
+
+          {activeTab === "receta" && tipoProducto === "CONFIGURABLE" && (
+            <div className="space-y-4">
+              {/* Opciones para Producto Configurable */}
               {formDataConfigurable.opciones?.map((opcion, opcionIndex) => (
                 <div
                   key={opcionIndex}
@@ -941,6 +1144,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
                             type="button"
                             onClick={() => addReceta(opcionIndex, valorIndex)}
                             className="flex items-center gap-2 text-[#ed4e05] mt-2"
+                            aria-label="Añadir ingrediente"
                           >
                             <PlusCircle className="w-4 h-4" /> Añadir
                             ingrediente
@@ -958,26 +1162,20 @@ const FormProducto: React.FC<ModalFormProps> = ({
                   </div>
                 </div>
               ))}
-            </>
+
+              {/* Imagen para Producto Configurable */}
+              <InputImagen
+                imagenUrl={formDataConfigurable.imagen_url}
+                setArchivo={(value) => {
+                  setFormDataConfigurable((prev) => ({ ...prev, imagen: value }));
+                }}
+              />
+            </div>
           )}
+          </div>
 
-          <InputImagen
-            imagenUrl={formDataSimple.imagen_url}
-            setArchivo={(value) => {
-              if (tipoProducto === "SIMPLE") {
-                setFormDataSimple((prev) => ({ ...prev, imagen: value }));
-              } else {
-                setFormDataConfigurable((prev) => ({ ...prev, imagen: value }));
-              }
-            }}
-          />
-
-          <Checkbox
-            label="Activo"
-            checked={currentFormData.activo}
-            onChange={handleCheckboxChange}
-          />
-          <footer className="flex justify-end space-x-3 mt-6">
+          {/* Footer con botones siempre en la misma posición */}
+          <footer className="flex justify-end space-x-3 mt-6 pt-4 border-t border-gray-200">
             <BotonRestaurante
               label="Cancelar"
               type="button"

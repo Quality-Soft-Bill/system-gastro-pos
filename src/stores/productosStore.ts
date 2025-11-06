@@ -46,6 +46,8 @@ export interface Producto {
   tipo: "simple" | "configurable";
   precio?: number | null;
   precio_base?: number | null;
+  codigo_barras?: string;
+  codigosAlternativos?: { codigo_barras_alternativo: string }[];
   receta?: {
     id: string;
     producto_id: string;
@@ -70,11 +72,29 @@ export interface Producto {
   opciones?: any[];
 }
 
+export interface PaginacionProductos {
+  total: number;
+  pagina: number;
+  limite: number;
+  totalPaginas: number;
+  data: Producto[];
+}
+
 type ProductosState = {
   loading: boolean;
   productos: Producto[];
   categorias: ISelectCategorias[];
   traerProductos: () => Promise<void>;
+  traerProductosPaginados: (
+    pagina: number, 
+    limite: number, 
+    search?: string
+  ) => Promise<PaginacionProductos | null>;
+  traerProductosPorCodigoBarras: (
+    codigoBarras: string,
+    pagina: number,
+    limite: number
+  ) => Promise<PaginacionProductos | null>;
   traerCategorias: () => Promise<void>;
   crearProducto: (data: IFormProducto) => Promise<boolean>;
   actualizarProducto: (data: IFormProducto) => Promise<boolean>;
@@ -102,6 +122,10 @@ function limpiarProductoParaEnviar(data: IFormProducto) {
     iva: data.iva,
     ic: data.ic,
     inc: data.inc,
+    codigo_barras: data.codigo_barras || undefined,
+    codigosAlternativos: data.codigosAlternativos && data.codigosAlternativos.length > 0 
+      ? data.codigosAlternativos.filter(c => c.codigo_barras_alternativo.trim() !== "")
+      : undefined,
   };
 
   if (data.tipo === "simple") {
@@ -211,6 +235,102 @@ export const useProductosStore = create<ProductosState>((set, get) => ({
       console.error(mensajeDelDev, error);
       toast.error(error.message || mensajeDelDev);
       set({ loading: false });
+    }
+  },
+
+  traerProductosPaginados: async (pagina: number, limite: number, search?: string) => {
+    set({ loading: true });
+    const token = useAuthStore.getState().token;
+
+    try {
+      // Construir la URL con los parámetros
+      let url = `${RUTA}/productos?pagina=${pagina}&limite=${limite}`;
+      if (search && search.trim() !== "") {
+        url += `&search=${encodeURIComponent(search.trim())}`;
+      }
+
+      const res = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const responseData = await res.json();
+      if (!res.ok) {
+        throw new Error(responseData.message);
+      }
+      
+      // El backend devuelve un objeto con { total, pagina, limite, totalPaginas, data }
+      const paginacionData = responseData.data;
+      
+      const productosFormateados = paginacionData.data.map((p: any) => ({
+        ...p,
+        precio: p.tipo === "simple" ? Number(p.precio) : null,
+        precio_base: p.tipo === "configurable" ? Number(p.precio_base) : null,
+      }));
+
+      set({ loading: false });
+      
+      return {
+        total: paginacionData.total,
+        pagina: paginacionData.pagina,
+        limite: paginacionData.limite,
+        totalPaginas: paginacionData.totalPaginas,
+        data: productosFormateados,
+      };
+    } catch (error: any) {
+      const mensajeDelDev = "No se pudo traer los productos paginados";
+      console.error(mensajeDelDev, error);
+      toast.error(error.message || mensajeDelDev);
+      set({ loading: false });
+      return null;
+    }
+  },
+
+  traerProductosPorCodigoBarras: async (codigoBarras: string, pagina: number, limite: number) => {
+    set({ loading: true });
+    const token = useAuthStore.getState().token;
+
+    try {
+      const url = `${RUTA}/productos/barcode/${encodeURIComponent(codigoBarras)}?pagina=${pagina}&limite=${limite}`;
+
+      const res = await fetch(url, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+      const responseData = await res.json();
+      if (!res.ok) {
+        throw new Error(responseData.message);
+      }
+      
+      // El backend devuelve un objeto con { total, pagina, limite, totalPaginas, data }
+      const paginacionData = responseData.data;
+      
+      const productosFormateados = paginacionData.data.map((p: any) => ({
+        ...p,
+        precio: p.tipo === "simple" ? Number(p.precio) : null,
+        precio_base: p.tipo === "configurable" ? Number(p.precio_base) : null,
+      }));
+
+      set({ loading: false });
+      
+      return {
+        total: paginacionData.total,
+        pagina: paginacionData.pagina,
+        limite: paginacionData.limite,
+        totalPaginas: paginacionData.totalPaginas,
+        data: productosFormateados,
+      };
+    } catch (error: any) {
+      const mensajeDelDev = "No se pudo traer los productos por código de barras";
+      console.error(mensajeDelDev, error);
+      toast.error(error.message || mensajeDelDev);
+      set({ loading: false });
+      return null;
     }
   },
 
