@@ -1,6 +1,7 @@
 import React from 'react';
 import Boton from '@/components/ui/Boton';
 import SimpleSelect from '@/components/ui/SimpleSelect';
+import Pagination from '@/components/ui/Pagination';
 import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/24/outline';
 import {
     BarChart,
@@ -107,7 +108,9 @@ export const TableWithPagination = <T extends object>({
                     </tbody>
                 </table>
             </div>
-            <div className="flex justify-between items-center mt-4">
+            
+            {/* Selector de filas por página y paginación */}
+            <div className="flex flex-col sm:flex-row justify-between items-center gap-4 mt-4">
                 <div className="flex items-center gap-2 text-sm text-gray-600">
                     <span>Filas por página:</span>
                     <SimpleSelect
@@ -117,23 +120,16 @@ export const TableWithPagination = <T extends object>({
                         onChange={(val) => onRowsPerPageChange(parseInt(val))}
                     />
                 </div>
-                <div className="flex items-center gap-2 text-sm text-gray-600">
-                    <span>Página {currentPage} de {totalPages}</span>
-                    <Boton
-                        label="Anterior"
-                        onClick={() => onPageChange(currentPage - 1)}
-                        disabled={currentPage <= 1}
-                    >
-                        <ChevronLeftIcon className="w-5 h-5" />
-                    </Boton>
-                    <Boton
-                        label="Siguiente"
-                        onClick={() => onPageChange(currentPage + 1)}
-                        disabled={currentPage >= totalPages}
-                    >
-                        <ChevronRightIcon className="w-5 h-5" />
-                    </Boton>
-                </div>
+                
+                <Pagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    totalItems={totalItems}
+                    itemsPerPage={itemsPerPage}
+                    onPageChange={onPageChange}
+                    variant="simple"
+                    showPageNumbers={false}
+                />
             </div>
         </>
     );

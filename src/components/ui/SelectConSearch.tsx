@@ -153,6 +153,11 @@ const SelectConSearch: React.FC<SelectConSearchProps> = ({
     if (!searchBarIsOpen) {
       setSearchBarIsOpen(true); // Open the select when the input gets focused
     }
+    
+    // Si hay un valor seleccionado, limpiar el searchTerm para mostrar todas las opciones
+    if (value && !searchTerm) {
+      setSearchTerm("");
+    }
 
     if (searchBarIsOpen) {
       const currentIndex = options.findIndex((option) =>
@@ -207,7 +212,7 @@ const SelectConSearch: React.FC<SelectConSearchProps> = ({
               width: "100%",
               backgroundColor: COLOR_INPUT_BG,
               boxShadow: "0 1px 2px rgba(0,0,0,0.05)",
-              cursor: "pointer",
+              cursor: "text",
               boxSizing: "border-box",
               fontFamily: "Lato, sans-serif",
             }}
@@ -240,16 +245,18 @@ const SelectConSearch: React.FC<SelectConSearchProps> = ({
           <div
             style={{
               position: "absolute",
-              zIndex: 10,
+              zIndex: 9999,
               minWidth: 160,
               width: "100%",
               background: "#fff",
               border: `1px solid ${ORANGE}`,
               borderRadius: 16,
-              maxHeight: 200,
+              maxHeight: 300,
               overflowY: "auto",
               boxShadow: "0 4px 6px rgba(0,0,0,0.1)",
               marginTop: 4,
+              top: "100%",
+              left: 0,
             }}
           >
             <ul ref={optionsListRef}>
@@ -305,7 +312,7 @@ const SelectConSearch: React.FC<SelectConSearchProps> = ({
         )}
 
         {searchTerm && filteredOptions.length === 0 && (
-          <div className="absolute z-10 w-full bg-white border rounded-xl shadow-md mt-1 overflow-hidden">
+          <div className="absolute z-[9999] w-full bg-white border rounded-xl shadow-md mt-1 overflow-hidden">
             {onCreate ? (
               <button
                 className="w-full flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors duration-150"

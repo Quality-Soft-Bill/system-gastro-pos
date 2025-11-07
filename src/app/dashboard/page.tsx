@@ -47,8 +47,7 @@ const dashboardItems = [
     label: "Registro de Compras",
     description: "Lleva un control detallado de las compras de insumos.",
     icon: ShoppingCart,
-    action: () => toast.success("Funcionalidad en desarrollo"),
-    // href: "/compras",
+    href: "/compras",
   },
   {
     label: "Inventario de Ingredientes",

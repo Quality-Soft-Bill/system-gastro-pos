@@ -4,10 +4,15 @@ import { RUTA } from "@/helpers/rutas";
 import { IProveedor, IProveedorForm } from "@/types/models";
 import { useAuthStore } from "./authStore";
 
+type TipoBusqueda = 'documento' | 'nombre';
+
 type ProveedoresState = {
   loading: boolean;
   proveedores: IProveedor[];
+  proveedoresBusqueda: IProveedor[];
+  loadingBusqueda: boolean;
   traerProveedores: () => Promise<void>;
+  buscarProveedores: (searchTerm: string, tipoBusqueda?: TipoBusqueda) => Promise<IProveedor[]>;
   crearProveedor: (data: IProveedorForm) => Promise<void>;
   actualizarProveedor: (data: IProveedorForm) => Promise<void>;
   eliminarProveedor: (id: string) => Promise<void>;
@@ -16,6 +21,8 @@ type ProveedoresState = {
 export const useProveedoresStore = create<ProveedoresState>((set, get) => ({
   loading: false,
   proveedores: [],
+  proveedoresBusqueda: [],
+  loadingBusqueda: false,
 
   traerProveedores: async () => {
     set({ loading: true });
@@ -40,6 +47,61 @@ export const useProveedoresStore = create<ProveedoresState>((set, get) => ({
       console.error(mensajeDelDev, error);
       toast.error(error.message || mensajeDelDev);
       set({ loading: false });
+    }
+  },
+
+  buscarProveedores: async (searchTerm: string, tipoBusqueda: TipoBusqueda = 'documento') => {
+    // Validación: documento requiere al menos 1 carácter, nombre al menos 2
+    const minLength = tipoBusqueda === 'documento' ? 1 : 2;
+    
+    if (!searchTerm || searchTerm.trim().length < minLength) {
+      set({ proveedoresBusqueda: [], loadingBusqueda: false });
+      return [];
+    }
+
+    set({ loadingBusqueda: true });
+    const token = useAuthStore.getState().token;
+    
+    try {
+      // Construir URL según el tipo de búsqueda
+      // - Búsqueda por documento: GET /proveedores/buscar/:searchTerm
+      //   → Busca en documento y NIT (límite: 10 resultados, usa índices únicos)
+      // - Búsqueda por nombre: GET /proveedores/buscar-nombre/:searchTerm
+      //   → Busca solo en nombre (límite: 20 resultados, ideal para autocomplete)
+      const endpoint = tipoBusqueda === 'documento' 
+        ? `${RUTA}/proveedores/buscar/${encodeURIComponent(searchTerm.trim())}`
+        : `${RUTA}/proveedores/buscar-nombre/${encodeURIComponent(searchTerm.trim())}`;
+      
+      console.log(`🌐 Llamando endpoint: ${endpoint}`);
+      
+      const res = await fetch(endpoint, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!res.ok) {
+        const errorData = await res.json();
+        console.error('❌ Error del servidor:', errorData);
+        throw new Error(errorData.message || 'Error al buscar proveedores');
+      }
+
+      const responseData = await res.json();
+      console.log(`📦 Respuesta completa del servidor:`, responseData);
+      
+      // Extraer el array de proveedores del campo "data"
+      const proveedores: IProveedor[] = responseData.data || responseData || [];
+      console.log(`✅ Proveedores extraídos:`, proveedores.length, proveedores);
+      
+      set({ proveedoresBusqueda: proveedores, loadingBusqueda: false });
+      return proveedores;
+    } catch (error: any) {
+      const mensajeDelDev = "No se pudo buscar proveedores";
+      console.error(mensajeDelDev, error);
+      set({ proveedoresBusqueda: [], loadingBusqueda: false });
+      return [];
     }
   },
 

@@ -2,6 +2,7 @@
 import { useConfirm } from "@/components/feedback/confirmModal";
 import Spinner from "@/components/feedback/Spinner";
 import BotonRestaurante from "@/components/ui/Boton";
+import Pagination from "@/components/ui/Pagination";
 import FormProducto from "@/features/Menu/FormProducto";
 import { Producto, useProductosStore } from "@/stores/productosStore";
 import React, { useState, useMemo, useEffect } from "react";
@@ -69,25 +70,30 @@ export default function Menu() {
   }, []);
 
   const cargarProductosPaginados = async () => {
+    setLoading(true);
     let resultado = null;
 
-    // Prioridad 1: Buscar por código de barras si hay al menos 2 caracteres
-    if (searchCodigo.length >= 2) {
-      resultado = await traerProductosPorCodigoBarras(searchCodigo, pagina, limite);
-    } 
-    // Prioridad 2: Buscar por descripción si hay al menos 2 caracteres
-    else if (search.length >= 2) {
-      resultado = await traerProductosPaginados(pagina, limite, search);
-    }
-    // Sin filtros: traer todos los productos paginados
-    else if (search.length === 0 && searchCodigo.length === 0) {
-      resultado = await traerProductosPaginados(pagina, limite, "");
-    }
-    
-    if (resultado) {
-      setProductosPaginados(resultado.data);
-      setTotalProductos(resultado.total);
-      setTotalPaginas(resultado.totalPaginas);
+    try {
+      // Prioridad 1: Buscar por código de barras si hay al menos 2 caracteres
+      if (searchCodigo.length >= 2) {
+        resultado = await traerProductosPorCodigoBarras(searchCodigo, pagina, limite);
+      } 
+      // Prioridad 2: Buscar por descripción si hay al menos 2 caracteres
+      else if (search.length >= 2) {
+        resultado = await traerProductosPaginados(pagina, limite, search);
+      }
+      // Sin filtros: traer todos los productos paginados
+      else if (search.length === 0 && searchCodigo.length === 0) {
+        resultado = await traerProductosPaginados(pagina, limite, "");
+      }
+      
+      if (resultado) {
+        setProductosPaginados(resultado.data);
+        setTotalProductos(resultado.total);
+        setTotalPaginas(resultado.totalPaginas);
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -246,7 +252,8 @@ export default function Menu() {
               setSearch(e.target.value);
               setPagina(1);
             }}
-            className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            className="flex-1 rounded-full px-4 py-2 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            style={{ border: `1px solid ${ORANGE}` }}
           />
 
           <input
@@ -257,7 +264,8 @@ export default function Menu() {
               setSearchCodigo(e.target.value);
               setPagina(1);
             }}
-            className="flex-1 border border-gray-300 rounded-full px-4 py-2 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            className="flex-1 rounded-full px-4 py-2 text-sm text-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-300"
+            style={{ border: `1px solid ${ORANGE}` }}
           />
 
           <SelectConSearch
@@ -298,21 +306,21 @@ export default function Menu() {
           {/* Tabla para Desktop */}
           <div className="hidden md:block overflow-x-auto rounded-lg shadow-md border border-gray-100 mb-6" style={{ backgroundColor: FONDO_COMPONENTES }}>
             <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
+              <thead className="table-header-primary">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
                     Código de Barras
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
                     Descripción
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
                     Precio
                   </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-left text-xs font-medium uppercase tracking-wider">
                     Inventario
                   </th>
-                  <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  <th className="px-6 py-3 text-center text-xs font-medium uppercase tracking-wider">
                     Acciones
                   </th>
                 </tr>
@@ -341,14 +349,14 @@ export default function Menu() {
                         <button 
                           onClick={() => router.push(`/productos/${prod.id}`)} 
                           title="Ver detalle"
-                          className="text-blue-500 hover:text-blue-700 transition-colors"
+                          className="action-button action-button-view"
                         >
                           <Eye className="w-5 h-5" />
                         </button>
                         <button 
                           onClick={() => openProductByID(prod)} 
                           title="Editar producto"
-                          className="text-gray-600 hover:text-gray-800 transition-colors"
+                          className="action-button action-button-edit"
                         >
                           <Edit className="w-5 h-5" />
                         </button>
@@ -402,7 +410,7 @@ export default function Menu() {
                     <button 
                       onClick={() => router.push(`/productos/${prod.id}`)} 
                       title="Ver detalle"
-                      className="flex-1 px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-colors flex items-center justify-center gap-2"
+                      className="mobile-action-button mobile-action-button-view"
                     >
                       <Eye className="w-4 h-4" />
                       <span className="text-sm font-medium">Ver</span>
@@ -410,7 +418,7 @@ export default function Menu() {
                     <button 
                       onClick={() => openProductByID(prod)} 
                       title="Editar producto"
-                      className="flex-1 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors flex items-center justify-center gap-2"
+                      className="mobile-action-button mobile-action-button-edit"
                     >
                       <Edit className="w-4 h-4" />
                       <span className="text-sm font-medium">Editar</span>
@@ -425,181 +433,20 @@ export default function Menu() {
 
       {/* Paginación */}
       {totalPaginas > 0 && (
-        <div className="flex flex-col items-center gap-4 mt-6 mb-4">
-          <div className="text-sm font-medium text-gray-600">
-            Mostrando <span className="font-bold text-gray-800">{productosPaginados.length}</span> de <span className="font-bold text-gray-800">{totalProductos}</span> productos
-          </div>
-          <div className="flex flex-wrap justify-center items-center gap-2">
-            {/* Primera página */}
-            <button
-              onClick={() => setPagina(1)}
-              disabled={pagina === 1}
-              className={`
-                px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200 
-                ${
-                  pagina === 1
-                    ? "bg-gray-100 text-gray-400 cursor-not-allowed opacity-50"
-                    : "bg-white border-2 border-gray-300 text-gray-700 hover:border-orange-400 hover:bg-orange-50 hover:text-orange-600 hover:shadow-md hover:scale-105 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 active:scale-95"
-                }
-              `}
-              title="Primera página"
-            >
-              «
-            </button>
-
-            {/* Anterior */}
-            <button
-              onClick={() => setPagina((p) => Math.max(p - 1, 1))}
-              disabled={pagina === 1}
-              className={`
-                px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200
-                ${
-                  pagina === 1
-                    ? "bg-gray-100 text-gray-400 cursor-not-allowed opacity-50"
-                    : "bg-white border-2 border-gray-300 text-gray-700 hover:border-orange-400 hover:bg-orange-50 hover:text-orange-600 hover:shadow-md hover:scale-105 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 active:scale-95"
-                }
-              `}
-              title="Página anterior"
-            >
-              ‹
-            </button>
-
-            {/* Páginas numeradas */}
-            <div className="flex gap-1">
-              {(() => {
-                const pages = [];
-                const maxVisible = 5;
-                let startPage = Math.max(1, pagina - Math.floor(maxVisible / 2));
-                let endPage = Math.min(totalPaginas, startPage + maxVisible - 1);
-
-                if (endPage - startPage < maxVisible - 1) {
-                  startPage = Math.max(1, endPage - maxVisible + 1);
-                }
-
-                // Primera página siempre visible si no está en el rango
-                if (startPage > 1) {
-                  pages.push(
-                    <button
-                      key={1}
-                      onClick={() => setPagina(1)}
-                      className="px-4 py-2 rounded-lg text-sm font-semibold bg-white border-2 border-gray-300 text-gray-700 hover:border-orange-400 hover:bg-orange-50 hover:text-orange-600 hover:shadow-md hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 active:scale-95"
-                    >
-                      1
-                    </button>
-                  );
-                  if (startPage > 2) {
-                    pages.push(
-                      <span key="dots1" className="px-2 py-2 text-gray-400 font-bold select-none">
-                        ...
-                      </span>
-                    );
-                  }
-                }
-
-                // Páginas del rango
-                for (let i = startPage; i <= endPage; i++) {
-                  pages.push(
-                    <button
-                      key={i}
-                      onClick={() => setPagina(i)}
-                      className={`
-                        px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200
-                        ${
-                          pagina === i
-                            ? "bg-gradient-to-r from-orange-500 to-orange-600 text-white shadow-lg border-2 border-orange-600 scale-110"
-                            : "bg-white border-2 border-gray-300 text-gray-700 hover:border-orange-400 hover:bg-orange-50 hover:text-orange-600 hover:shadow-md hover:scale-105 active:scale-95"
-                        }
-                        focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2
-                      `}
-                      style={pagina === i ? { backgroundColor: ORANGE } : {}}
-                    >
-                      {i}
-                    </button>
-                  );
-                }
-
-                // Última página siempre visible si no está en el rango
-                if (endPage < totalPaginas) {
-                  if (endPage < totalPaginas - 1) {
-                    pages.push(
-                      <span key="dots2" className="px-2 py-2 text-gray-400 font-bold select-none">
-                        ...
-                      </span>
-                    );
-                  }
-                  pages.push(
-                    <button
-                      key={totalPaginas}
-                      onClick={() => setPagina(totalPaginas)}
-                      className="px-4 py-2 rounded-lg text-sm font-semibold bg-white border-2 border-gray-300 text-gray-700 hover:border-orange-400 hover:bg-orange-50 hover:text-orange-600 hover:shadow-md hover:scale-105 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 active:scale-95"
-                    >
-                      {totalPaginas}
-                    </button>
-                  );
-                }
-
-                return pages;
-              })()}
-            </div>
-
-            {/* Siguiente */}
-            <button
-              onClick={() => setPagina((p) => Math.min(p + 1, totalPaginas))}
-              disabled={pagina === totalPaginas}
-              className={`
-                px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200
-                ${
-                  pagina === totalPaginas
-                    ? "bg-gray-100 text-gray-400 cursor-not-allowed opacity-50"
-                    : "bg-white border-2 border-gray-300 text-gray-700 hover:border-orange-400 hover:bg-orange-50 hover:text-orange-600 hover:shadow-md hover:scale-105 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 active:scale-95"
-                }
-              `}
-              title="Página siguiente"
-            >
-              ›
-            </button>
-
-            {/* Última página */}
-            <button
-              onClick={() => setPagina(totalPaginas)}
-              disabled={pagina === totalPaginas}
-              className={`
-                px-4 py-2 rounded-lg text-sm font-semibold transition-all duration-200
-                ${
-                  pagina === totalPaginas
-                    ? "bg-gray-100 text-gray-400 cursor-not-allowed opacity-50"
-                    : "bg-white border-2 border-gray-300 text-gray-700 hover:border-orange-400 hover:bg-orange-50 hover:text-orange-600 hover:shadow-md hover:scale-105 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 active:scale-95"
-                }
-              `}
-              title="Última página"
-            >
-              »
-            </button>
-
-            {/* Ir a página específica */}
-            <div className="flex items-center gap-2 ml-4 bg-white border-2 border-gray-300 rounded-lg px-3 py-1.5 hover:border-orange-400 transition-colors duration-200">
-              <span className="text-sm font-medium text-gray-600">Ir a:</span>
-              <input
-                type="number"
-                min="1"
-                max={totalPaginas}
-                value={pagina}
-                onChange={(e) => {
-                  const value = parseInt(e.target.value);
-                  if (value >= 1 && value <= totalPaginas) {
-                    setPagina(value);
-                  }
-                }}
-                placeholder="#"
-                title="Número de página"
-                className="w-14 px-2 py-1 text-sm font-semibold text-center text-gray-700 bg-transparent focus:outline-none"
-              />
-            </div>
-          </div>
-        </div>
+        <Pagination
+          currentPage={pagina}
+          totalPages={totalPaginas}
+          totalItems={totalProductos}
+          itemsPerPage={limite}
+          onPageChange={setPagina}
+          loading={loading}
+          variant="full"
+          showPageNumbers={true}
+          showFirstLast={true}
+          showPageJump={true}
+        />
       )}
 
-      {loading && <Spinner />}
       {exportando && (
         <div className="fixed inset-0 backdrop-blur-md bg-white/30 dark:bg-black/20 flex items-center justify-center z-[201] transition-all">
           <div className="w-11/12 max-w-2xl bg-white rounded-2xl p-6 shadow-xl">
