@@ -91,7 +91,7 @@ export default function DetalleProducto() {
       <div className="mb-6">
         <button
           onClick={handleVolver}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4 transition-colors"
+          className="flex items-center gap-2 text-gray-600 hover:text-orange-500 mb-4 transition-colors cursor-pointer"
         >
           <ArrowLeft className="w-5 h-5" />
           <span className="font-medium">Volver a Productos</span>
@@ -103,8 +103,7 @@ export default function DetalleProducto() {
           </h1>
           <button
             onClick={handleEditar}
-            className="flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg font-semibold text-white transition-colors duration-200 hover:opacity-90 focus:outline-none focus:opacity-80 cursor-pointer"
-            style={{ backgroundColor: ORANGE }}
+            className="btn-base btn-primary flex items-center justify-center gap-2"
           >
             <Edit className="w-4 h-4" />
             <span>Editar Producto</span>

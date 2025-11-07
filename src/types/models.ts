@@ -333,10 +333,9 @@ export interface IFactura {
 
 // Enumeraciones
 export enum EstadoFacturaProveedor {
-  PENDIENTE_PAGO = 'PENDIENTE_PAGO',  // Factura registrada pero no pagada
-  PAGADA = 'PAGADA',                  // Factura completamente pagada
-  ANULADA = 'ANULADA',                // Factura anulada/cancelada
-  REGISTRADA = 'REGISTRADA'           // Alias para compatibilidad (mapea a PENDIENTE_PAGO)
+  REGISTRADA = 'REGISTRADA',  // Estado inicial al crear
+  PAGADA = 'PAGADA',          // Factura pagada
+  ANULADA = 'ANULADA'         // Factura anulada/cancelada
 }
 
 export enum TipoItemFacturaProveedor {

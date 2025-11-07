@@ -3,6 +3,7 @@ import { useConfirm } from "@/components/feedback/confirmModal";
 import Spinner from "@/components/feedback/Spinner";
 import BotonRestaurante from "@/components/ui/Boton";
 import Pagination from "@/components/ui/Pagination";
+import BackButton from "@/components/ui/BackButton";
 import FormProducto from "@/features/Menu/FormProducto";
 import { Producto, useProductosStore } from "@/stores/productosStore";
 import React, { useState, useMemo, useEffect } from "react";
@@ -238,6 +239,9 @@ export default function Menu() {
 
   return (
     <div className="p-6 bg-gray-50 min-h-[calc(100vh-4rem)] font-lato" style={{ backgroundColor: FONDO }}>
+      {/* Botón volver al dashboard */}
+      <BackButton route="/dashboard" text="Volver al Dashboard" className="mb-4" />
+
       <header className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
         <h1 className="text-2xl md:text-3xl font-semibold text-gray-900 text-center md:text-left">
           Productos

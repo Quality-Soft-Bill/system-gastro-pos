@@ -14,6 +14,7 @@ import { Producto, useProductosStore } from "@/stores/productosStore";
 import Spinner from "@/components/feedback/Spinner";
 import SelectConSearch from "@/components/ui/SelectConSearch";
 import Tabs, { Tab } from "@/components/ui/Tabs";
+import Modal from "@/components/modals/Modal";
 
 export type IReceta = {
   ingrediente_id: string;
@@ -747,30 +748,38 @@ const FormProducto: React.FC<ModalFormProps> = ({
     resetErrors();
     onClose();
   };
-  if (!isOpen) return null;
 
   const currentFormData =
     tipoProducto === "SIMPLE" ? formDataSimple : formDataConfigurable;
 
-  return (
-    <div
-      className="fixed inset-0 backdrop-blur-md bg-white/30 dark:bg-black/20 flex items-center justify-center z-[201] transition-all"
-      onClick={softReset}
-    >
-      <div
-        className="bg-white p-6 rounded-2xl shadow-lg w-full max-w-xl max-h-[90vh] overflow-y-auto flex flex-col"
-        onClick={(e) => e.stopPropagation()}
+  // Custom header con botón de volver
+  const customHeader = (
+    <header className="flex items-center justify-between mb-6">
+      <button 
+        onClick={softReset} 
+        aria-label="Volver" 
+        title="Volver"
+        className="transition-colors cursor-pointer hover:text-orange-500"
       >
-        <header className="flex items-center justify-between mb-6">
-          <button onClick={softReset} aria-label="Volver" title="Volver">
-            <ArrowLeft className="w-6 h-6 text-gray-600" />
-          </button>
-          <h2 className="text-xl font-semibold text-gray-700">
-            {producto ? "Editar" : "Crear"} Producto
-          </h2>
-          <div className="w-6" />
-        </header>
+        <ArrowLeft className="w-6 h-6 text-gray-600 hover:text-orange-500 transition-colors" />
+      </button>
+      <h2 className="text-xl font-semibold text-gray-700">
+        {producto ? "Editar" : "Crear"} Producto
+      </h2>
+      <div className="w-6" />
+    </header>
+  );
 
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={softReset}
+      title={producto ? "Editar Producto" : "Crear Producto"}
+      customHeader={customHeader}
+      maxWidth="max-w-xl"
+      maxHeight="max-h-[90vh]"
+    >
+      <div className="flex flex-col">
         {/* Tabs de navegación */}
         <Tabs
           tabs={[
@@ -1190,7 +1199,7 @@ const FormProducto: React.FC<ModalFormProps> = ({
         </form>
         {loading && <Spinner />}
       </div>
-    </div>
+    </Modal>
   );
 };
 

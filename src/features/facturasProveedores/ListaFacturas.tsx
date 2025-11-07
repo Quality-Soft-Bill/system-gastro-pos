@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Eye, Edit, Trash2 } from 'lucide-react';
+import { Eye, Edit2, Trash2 } from 'lucide-react';
 import { useFacturasProveedoresStore, IFiltrosFacturas } from '@/stores/facturasProveedoresStore';
-import { EstadoFacturaProveedor } from '@/types/models';
+import { EstadoFacturaProveedor, IFacturaProveedorEncabezado } from '@/types/models';
 import { formatCurrency } from '@/helpers/formatCurrency';
 import { formatDateShort } from '@/helpers/formatDate';
 import { useAuthStore } from '@/stores/authStore';
 import Spinner from '@/components/feedback/Spinner';
 import Pagination from '@/components/ui/Pagination';
+import ConfirmModal from '@/components/modals/ConfirmModal';
+import ModalCambiarEstadoFactura from '@/components/modals/ModalCambiarEstadoFactura';
 import { ORANGE, FONDO_COMPONENTES } from '@/styles/colors';
 
 interface ListaFacturasProps {
@@ -30,6 +32,12 @@ const ListaFacturas: React.FC<ListaFacturasProps> = ({ filtros, onPageChange, on
     anularFactura
   } = useFacturasProveedoresStore();
 
+  // Estados para los modales
+  const [selectedFactura, setSelectedFactura] = useState<IFacturaProveedorEncabezado | null>(null);
+  const [showEstadoModal, setShowEstadoModal] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   useEffect(() => {
     listarFacturas(filtros);
   }, [filtros]);
@@ -46,36 +54,52 @@ const ListaFacturas: React.FC<ListaFacturasProps> = ({ filtros, onPageChange, on
     router.push(`/compras/detalle/${id}`);
   };
 
-  const handleMarcarComoPagada = async (id: string) => {
-    if (confirm('¿Está seguro de marcar esta factura como PAGADA?')) {
-      const success = await actualizarEstado(id, EstadoFacturaProveedor.PAGADA);
-      if (success) {
-        listarFacturas(filtros); // Recargar lista
-      }
-    }
+  // Abrir modal de cambio de estado
+  const handleOpenEstadoModal = (factura: IFacturaProveedorEncabezado) => {
+    setSelectedFactura(factura);
+    setShowEstadoModal(true);
   };
 
-  const handleAnular = async (id: string) => {
-    if (confirm('¿Está seguro de anular esta factura? Esta acción no se puede revertir.')) {
-      const success = await anularFactura(id);
-      if (success) {
-        listarFacturas(filtros); // Recargar lista
-      }
+  // Manejar cambio de estado
+  const handleEstadoChanged = async (nuevoEstado: EstadoFacturaProveedor): Promise<boolean> => {
+    if (!selectedFactura) return false;
+    
+    const success = await actualizarEstado(selectedFactura.id, nuevoEstado);
+    if (success) {
+      setShowEstadoModal(false);
+      setSelectedFactura(null);
+      listarFacturas(filtros); // Recargar lista
+    }
+    return success;
+  };
+
+  // Abrir modal de confirmación para anular
+  const handleOpenDeleteModal = (factura: IFacturaProveedorEncabezado) => {
+    setSelectedFactura(factura);
+    setShowDeleteModal(true);
+  };
+
+  // Anular factura
+  const handleAnular = async () => {
+    if (!selectedFactura) return;
+    
+    setIsDeleting(true);
+    const success = await anularFactura(selectedFactura.id);
+    setIsDeleting(false);
+    
+    if (success) {
+      setShowDeleteModal(false);
+      setSelectedFactura(null);
+      listarFacturas(filtros); // Recargar lista
     }
   };
 
   const getEstadoBadge = (estado: EstadoFacturaProveedor) => {
     const configs = {
-      PENDIENTE_PAGO: {
-        bg: 'bg-yellow-100',
-        text: 'text-yellow-800',
-        label: 'Pendiente Pago',
-        icon: '📝'
-      },
       REGISTRADA: {
-        bg: 'bg-yellow-100',
-        text: 'text-yellow-800',
-        label: 'Pendiente Pago',
+        bg: 'bg-blue-100',
+        text: 'text-blue-800',
+        label: 'Registrada',
         icon: '📝'
       },
       PAGADA: {
@@ -174,48 +198,54 @@ const ListaFacturas: React.FC<ListaFacturasProps> = ({ filtros, onPageChange, on
                     <td className="px-6 py-4 text-sm text-gray-700">
                       {formatDateShort(factura.fecha_emision)}
                     </td>
-                    <td className="px-6 py-4 text-sm font-semibold text-right" style={{ color: ORANGE }}>
+                    <td className="px-6 py-4 text-sm font-semibold text-right text-[var(--color-orange)]">
                       {formatCurrency(factura.monto_total)}
                     </td>
                     <td className="px-6 py-4 text-center">
-                      {getEstadoBadge(factura.estado || factura.estado_pago || EstadoFacturaProveedor.PENDIENTE_PAGO)}
+                      {getEstadoBadge(factura.estado || EstadoFacturaProveedor.REGISTRADA)}
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center justify-center gap-2">
                         {/* Ver Detalle */}
                         <button
                           onClick={() => handleVerDetalle(factura.id)}
-                          className="action-button action-button-view cursor-pointer"
+                          className="action-button action-button-view"
                           title="Ver detalle"
                         >
                           <Eye size={18} />
                         </button>
 
-                        {/* Marcar como Pagada */}
-                        {(factura.estado === EstadoFacturaProveedor.REGISTRADA || 
-                          factura.estado === EstadoFacturaProveedor.PENDIENTE_PAGO ||
-                          factura.estado_pago === EstadoFacturaProveedor.PENDIENTE_PAGO) && puedeActualizarEstado && (
-                          <button
-                            onClick={() => handleMarcarComoPagada(factura.id)}
-                            className="action-button action-button-success cursor-pointer"
-                            title="Marcar como pagada"
-                          >
-                            <Edit size={18} />
-                          </button>
-                        )}
+                        {/* Cambiar Estado */}
+                        <button
+                          onClick={() => handleOpenEstadoModal(factura)}
+                          disabled={factura.estado === EstadoFacturaProveedor.ANULADA}
+                          className={`action-button ${
+                            factura.estado === EstadoFacturaProveedor.ANULADA
+                              ? 'action-button-edit cursor-not-allowed opacity-40'
+                              : 'action-button-edit'
+                          }`}
+                          title={factura.estado === EstadoFacturaProveedor.ANULADA 
+                            ? 'No se puede cambiar estado de factura anulada' 
+                            : 'Cambiar estado de factura'}
+                        >
+                          <Edit2 size={18} />
+                        </button>
 
                         {/* Anular */}
-                        {(factura.estado === EstadoFacturaProveedor.REGISTRADA || 
-                          factura.estado === EstadoFacturaProveedor.PENDIENTE_PAGO ||
-                          factura.estado_pago === EstadoFacturaProveedor.PENDIENTE_PAGO) && puedeAnular && (
-                          <button
-                            onClick={() => handleAnular(factura.id)}
-                            className="action-button action-button-delete cursor-pointer"
-                            title="Anular factura"
-                          >
-                            <Trash2 size={18} />
-                          </button>
-                        )}
+                        <button
+                          onClick={() => handleOpenDeleteModal(factura)}
+                          disabled={factura.estado === EstadoFacturaProveedor.ANULADA}
+                          className={`action-button ${
+                            factura.estado === EstadoFacturaProveedor.ANULADA
+                              ? 'action-button-delete cursor-not-allowed opacity-40'
+                              : 'action-button-delete'
+                          }`}
+                          title={factura.estado === EstadoFacturaProveedor.ANULADA 
+                            ? 'Factura ya está anulada' 
+                            : 'Anular factura'}
+                        >
+                          <Trash2 size={18} />
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -241,6 +271,39 @@ const ListaFacturas: React.FC<ListaFacturasProps> = ({ filtros, onPageChange, on
           showPageJump={true}
         />
       )}
+
+      {/* Modal de Cambio de Estado */}
+      {selectedFactura && (
+        <ModalCambiarEstadoFactura
+          isOpen={showEstadoModal}
+          onClose={() => {
+            setShowEstadoModal(false);
+            setSelectedFactura(null);
+          }}
+          factura={selectedFactura}
+          onEstadoChanged={handleEstadoChanged}
+        />
+      )}
+
+      {/* Modal de Confirmación para Anular */}
+      <ConfirmModal
+        isOpen={showDeleteModal}
+        onClose={() => {
+          setShowDeleteModal(false);
+          setSelectedFactura(null);
+        }}
+        onConfirm={handleAnular}
+        title="Anular Factura"
+        message={
+          selectedFactura
+            ? `¿Está seguro de anular la factura "${selectedFactura.numero_factura_proveedor}"? Esta acción no se puede revertir.`
+            : ''
+        }
+        variant="danger"
+        confirmText={isDeleting ? "Anulando..." : "Sí, Anular"}
+        cancelText="Cancelar"
+        isLoading={isDeleting}
+      />
     </div>
   );
 };

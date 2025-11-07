@@ -7,17 +7,19 @@ import { useFacturasProveedoresStore } from "@/stores/facturasProveedoresStore";
 import { formatCurrency } from "@/helpers/formatCurrency";
 import { formatDateShort } from "@/helpers/formatDate";
 import { EstadoFacturaProveedor, TipoItemFacturaProveedor } from "@/types/models";
-import { ORANGE } from "@/styles/colors";
+import { ORANGE, FONDO } from "@/styles/colors";
 import BackButton from "@/components/ui/BackButton";
 import ConfirmModal from "@/components/modals/ConfirmModal";
+import ModalCambiarEstadoFactura from "@/components/modals/ModalCambiarEstadoFactura";
 
 export default function DetalleFacturaPage() {
   const params = useParams();
   const router = useRouter();
   const id = params.id as string;
 
-  const { facturaActual, loading, obtenerFactura, limpiarFacturaActual, anularFactura } = useFacturasProveedoresStore();
+  const { facturaActual, loading, obtenerFactura, limpiarFacturaActual, anularFactura, actualizarEstado } = useFacturasProveedoresStore();
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [showEstadoModal, setShowEstadoModal] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   useEffect(() => {
@@ -31,7 +33,12 @@ export default function DetalleFacturaPage() {
   }, [id]);
 
   const handleEdit = () => {
-    router.push(`/compras/editar/${id}`);
+    setShowEstadoModal(true);
+  };
+
+  const handleEstadoChanged = async (nuevoEstado: EstadoFacturaProveedor) => {
+    const success = await actualizarEstado(id, nuevoEstado);
+    return success;
   };
 
   const handleDelete = async () => {
@@ -57,15 +64,10 @@ export default function DetalleFacturaPage() {
 
   const getEstadoBadge = (estado: EstadoFacturaProveedor) => {
     const configs = {
-      [EstadoFacturaProveedor.PENDIENTE_PAGO]: {
-        bg: "bg-yellow-100",
-        text: "text-yellow-800",
-        label: "Pendiente Pago"
-      },
       [EstadoFacturaProveedor.REGISTRADA]: {
-        bg: "bg-yellow-100",
-        text: "text-yellow-800",
-        label: "Pendiente Pago"
+        bg: "bg-blue-100",
+        text: "text-blue-800",
+        label: "Registrada"
       },
       [EstadoFacturaProveedor.PAGADA]: {
         bg: "bg-green-100",
@@ -124,21 +126,31 @@ export default function DetalleFacturaPage() {
   const factura = facturaActual;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="mb-6 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <BackButton route="/compras" />
-          <div>
-            <h1 className="text-2xl font-bold text-gray-800">
+    <div className="p-6 max-w-7xl mx-auto" style={{ backgroundColor: FONDO }}>
+      {/* Botón Volver */}
+      <BackButton route="/compras" text="Volver a Compras" className="mb-4" />
+
+      {/* Header mejorado */}
+      <div className="bg-white rounded-xl shadow-md p-6 mb-6">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div className="flex-1">
+            <h1 className="text-3xl font-bold text-gray-800 mb-2">
               Detalle de Factura
             </h1>
-            <p className="text-sm text-gray-500">
-              Factura #{factura.numero_factura_proveedor}
-            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-lg font-semibold" style={{ color: ORANGE }}>
+                Factura #{factura.numero_factura_proveedor}
+              </p>
+              <span className="text-gray-400">•</span>
+              <p className="text-sm text-gray-600">
+                Proveedor: <span className="font-medium">{factura.proveedor?.nombre || 'N/A'}</span>
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            {getEstadoBadge(factura.estado || factura.estado_pago || EstadoFacturaProveedor.REGISTRADA)}
           </div>
         </div>
-        {getEstadoBadge(factura.estado || factura.estado_pago || EstadoFacturaProveedor.PENDIENTE_PAGO)}
       </div>
 
       {/* Información General */}
@@ -173,7 +185,7 @@ export default function DetalleFacturaPage() {
                 <Package size={16} />
                 Cantidad Total de Items:
               </span>
-              <span className="font-medium">{factura.cantidad_total_productos || 0}</span>
+              <span className="font-medium">{factura.detalles?.length || 0}</span>
             </div>
           </div>
         </div>
@@ -306,61 +318,55 @@ export default function DetalleFacturaPage() {
       </div>
 
       {/* Botones de Acción */}
-      <div className="mt-6 flex justify-between items-center">
-        <BackButton route="/compras" className="px-6 py-2.5" />
-        
+      <div className="mt-6 flex justify-end items-center">
         <div className="flex gap-3">
-          {/* Botón Editar */}
+          {/* Botón Cambiar Estado - Solo deshabilitado si está ANULADA */}
           <button
             onClick={handleEdit}
-            disabled={factura.estado === EstadoFacturaProveedor.ANULADA || factura.estado === EstadoFacturaProveedor.PAGADA}
-            className={`
-              inline-flex items-center gap-2 px-6 py-2.5 rounded-lg
-              font-medium text-sm transition-all duration-200
-              ${factura.estado === EstadoFacturaProveedor.ANULADA || factura.estado === EstadoFacturaProveedor.PAGADA
-                ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                : 'text-white hover:opacity-90 hover:shadow-lg active:scale-95 cursor-pointer'
-              }
-            `}
-            style={factura.estado === EstadoFacturaProveedor.ANULADA || factura.estado === EstadoFacturaProveedor.PAGADA
-              ? {}
-              : { backgroundColor: ORANGE }
-            }
+            disabled={factura.estado === EstadoFacturaProveedor.ANULADA}
+            className="btn-base btn-primary"
             title={
               factura.estado === EstadoFacturaProveedor.ANULADA 
-                ? 'No se puede editar una factura anulada'
+                ? 'No se puede cambiar el estado de una factura anulada'
                 : factura.estado === EstadoFacturaProveedor.PAGADA
-                ? 'No se puede editar una factura pagada'
-                : 'Editar factura'
+                ? 'Cambiar estado de factura (revertir pago o anular)'
+                : 'Cambiar estado de factura'
             }
           >
             <Edit2 size={18} />
-            <span>Editar</span>
+            <span>Cambiar Estado</span>
           </button>
 
-          {/* Botón Eliminar */}
+          {/* Botón Anular - Solo deshabilitado si ya está ANULADA */}
           <button
             onClick={() => setShowDeleteModal(true)}
-            disabled={factura.estado === EstadoFacturaProveedor.PAGADA}
-            className={`
-              inline-flex items-center gap-2 px-6 py-2.5 rounded-lg
-              font-medium text-sm transition-all duration-200
-              ${factura.estado === EstadoFacturaProveedor.PAGADA
-                ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                : 'bg-red-600 text-white hover:bg-red-700 hover:shadow-lg active:scale-95 cursor-pointer'
-              }
-            `}
+            disabled={factura.estado === EstadoFacturaProveedor.ANULADA}
+            className={`btn-base ${
+              factura.estado === EstadoFacturaProveedor.ANULADA
+                ? 'bg-gray-200 text-gray-400 border-gray-200 cursor-not-allowed'
+                : 'bg-red-600 text-white border-red-600 hover:bg-red-700 hover:border-red-700'
+            }`}
             title={
-              factura.estado === EstadoFacturaProveedor.PAGADA
-                ? 'No se puede eliminar una factura pagada'
-                : 'Eliminar factura'
+              factura.estado === EstadoFacturaProveedor.ANULADA
+                ? 'Esta factura ya está anulada'
+                : factura.estado === EstadoFacturaProveedor.PAGADA
+                ? 'Anular factura pagada (se mantendrá registro contable)'
+                : 'Anular factura'
             }
           >
             <Trash2 size={18} />
-            <span>Eliminar</span>
+            <span>Anular</span>
           </button>
         </div>
       </div>
+
+      {/* Modal de Cambio de Estado */}
+      <ModalCambiarEstadoFactura
+        isOpen={showEstadoModal}
+        onClose={() => setShowEstadoModal(false)}
+        factura={factura}
+        onEstadoChanged={handleEstadoChanged}
+      />
 
       {/* Modal de Confirmación usando componente reutilizable */}
       <ConfirmModal

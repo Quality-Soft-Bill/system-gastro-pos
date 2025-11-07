@@ -37,7 +37,8 @@ body {
 .action-button {
   padding: 0.5rem;
   border-radius: 0.5rem;
-  transition: all 0.2s;
+  transition: all 0.2s ease-in-out;
+  cursor: pointer;
 }
 
 .action-button-view {
@@ -46,7 +47,7 @@ body {
 
 .action-button-view:hover {
   background-color: #FFF7ED;
-  opacity: 0.8;
+  color: #c43d04;
 }
 
 .action-button-edit {
@@ -54,6 +55,7 @@ body {
 }
 
 .action-button-edit:hover {
+  background-color: #F3F4F6;
   color: #374151;
 }
 
@@ -63,7 +65,7 @@ body {
 
 .action-button-delete:hover {
   background-color: #FEF2F2;
-  opacity: 0.8;
+  color: #b91c1c;
 }
 
 .action-button-success {
@@ -73,6 +75,51 @@ body {
 .action-button-success:hover {
   background-color: #F0FDF4;
   opacity: 0.8;
+}
+
+/* Botones Primarios y Secundarios - Sistema Global */
+.btn-base {
+  padding: 0.625rem 1.25rem;
+  border-radius: 9999px;
+  font-weight: 500;
+  transition: all 0.2s ease-in-out;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border: 2px solid transparent;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+.btn-base:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background-color: #ED4E05;
+  color: white;
+  border-color: #ED4E05;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background-color: #c43d04;
+  border-color: #c43d04;
+}
+
+.btn-secondary {
+  background-color: white;
+  color: #ED4E05;
+  border-color: #ED4E05;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: #ED4E05;
+  color: white;
+  border-color: #ED4E05;
 }
 
 /* Botones de acción para mobile */
@@ -319,15 +366,21 @@ body {
   color: #ED4E05 !important;
 }
 
+.back-button:active {
+  background-color: #f3f4f6 !important;
+  color: #374151 !important;
+}
+
+.back-button:active svg,
+.back-button:active span {
+  color: #374151 !important;
+}
+
 .back-button:focus {
-  background-color: #ED4E05 !important;
-  color: white !important;
   outline: none;
 }
 
 .back-button:focus-visible {
-  background-color: #ED4E05 !important;
-  color: white !important;
   outline: 2px solid #ED4E05;
   outline-offset: 2px;
 }

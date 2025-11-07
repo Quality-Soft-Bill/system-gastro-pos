@@ -190,14 +190,14 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
           <button
             onClick={onClose}
             disabled={isLoading}
-            className="flex-1 px-4 py-2.5 bg-gray-200 text-gray-700 rounded-lg font-medium hover:bg-gray-300 transition-colors disabled:opacity-50 cursor-pointer"
+            className="btn-base btn-secondary flex-1"
           >
             {cancelText}
           </button>
           <button
             onClick={handleConfirm}
             disabled={isLoading}
-            className={`flex-1 px-4 py-2.5 ${config.confirmBg} text-white rounded-lg font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer`}
+            className={`btn-base flex-1 ${config.confirmBg} text-white disabled:opacity-50 disabled:cursor-not-allowed`}
           >
             {isLoading ? (
               <span className="flex items-center justify-center gap-2">
