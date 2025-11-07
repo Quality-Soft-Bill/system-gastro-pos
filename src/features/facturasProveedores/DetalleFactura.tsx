@@ -46,8 +46,7 @@ const DetalleFactura: React.FC<IDetalleFacturaProps> = ({ facturaId }) => {
 
   const getEstadoBadge = (estado: EstadoFacturaProveedor) => {
     const configs = {
-      PENDIENTE_PAGO: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pendiente Pago', icon: '📝' },
-      REGISTRADA: { bg: 'bg-yellow-100', text: 'text-yellow-800', label: 'Pendiente Pago', icon: '📝' },
+      REGISTRADA: { bg: 'bg-blue-100', text: 'text-blue-800', label: 'Registrada', icon: '📝' },
       PAGADA: { bg: 'bg-green-100', text: 'text-green-800', label: 'Pagada', icon: '✅' },
       ANULADA: { bg: 'bg-red-100', text: 'text-red-800', label: 'Anulada', icon: '❌' }
     };
@@ -68,11 +67,11 @@ const DetalleFactura: React.FC<IDetalleFacturaProps> = ({ facturaId }) => {
     );
   }
 
-  const estadoActual = facturaActual.estado || facturaActual.estado_pago || EstadoFacturaProveedor.PENDIENTE_PAGO;
+  const estadoActual = facturaActual.estado || facturaActual.estado_pago || EstadoFacturaProveedor.REGISTRADA;
   const puedeMarcarComoPagada = ['ADMIN', 'SUPERVISOR'].includes(user?.rol || '') && 
-    (estadoActual === EstadoFacturaProveedor.REGISTRADA || estadoActual === EstadoFacturaProveedor.PENDIENTE_PAGO);
+    estadoActual === EstadoFacturaProveedor.REGISTRADA;
   const puedeAnular = user?.rol === 'ADMIN' && 
-    (estadoActual === EstadoFacturaProveedor.REGISTRADA || estadoActual === EstadoFacturaProveedor.PENDIENTE_PAGO);
+    estadoActual === EstadoFacturaProveedor.REGISTRADA;
 
   return (
     <div className="space-y-6">

@@ -88,8 +88,8 @@ export const useFacturasProveedoresStore = create<IFacturasProveedoresStore>((se
         monto_subtotal: typeof factura.monto_subtotal === 'string' ? parseFloat(factura.monto_subtotal) : factura.monto_subtotal,
         monto_iva: typeof factura.monto_iva === 'string' ? parseFloat(factura.monto_iva) : factura.monto_iva,
         monto_total: typeof factura.monto_total === 'string' ? parseFloat(factura.monto_total) : factura.monto_total,
-        estado: factura.estado || factura.estado_pago || EstadoFacturaProveedor.PENDIENTE_PAGO,
-        estado_pago: factura.estado || factura.estado_pago || EstadoFacturaProveedor.PENDIENTE_PAGO,
+        estado: factura.estado || factura.estado_pago || EstadoFacturaProveedor.REGISTRADA,
+        estado_pago: factura.estado || factura.estado_pago || EstadoFacturaProveedor.REGISTRADA,
         fecha_registro: factura.fecha_registro || factura.created_at,
         usuario_registro_id: factura.usuario_registro_id || factura.registrado_por_usuario_id,
         cantidad_total_productos: factura.cantidad_total_productos || 0
@@ -197,8 +197,8 @@ export const useFacturasProveedoresStore = create<IFacturasProveedoresStore>((se
         monto_subtotal,
         monto_iva,
         monto_total,
-        estado: facturaData.estado || facturaData.estado_pago || EstadoFacturaProveedor.PENDIENTE_PAGO,
-        estado_pago: facturaData.estado || facturaData.estado_pago || EstadoFacturaProveedor.PENDIENTE_PAGO,
+        estado: facturaData.estado || facturaData.estado_pago || EstadoFacturaProveedor.REGISTRADA,
+        estado_pago: facturaData.estado || facturaData.estado_pago || EstadoFacturaProveedor.REGISTRADA,
         fecha_registro: facturaData.fecha_registro || facturaData.created_at,
         usuario_registro_id: facturaData.usuario_registro_id || facturaData.registrado_por_usuario_id,
         cantidad_total_productos: facturaData.cantidad_total_productos || 

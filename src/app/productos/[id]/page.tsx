@@ -157,17 +157,15 @@ export default function DetalleProducto() {
                 </div>
 
                 {/* Código de Barras */}
-                {producto.codigo_barras && (
-                  <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
-                    <Barcode className="w-5 h-5 text-gray-500" />
-                    <div>
-                      <p className="text-xs text-gray-500 font-medium">Código de Barras</p>
-                      <p className="text-sm font-semibold text-gray-900 font-mono">
-                        {producto.codigo_barras}
-                      </p>
-                    </div>
+                <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                  <Barcode className="w-5 h-5 text-gray-500" />
+                  <div>
+                    <p className="text-xs text-gray-500 font-medium">Código de Barras</p>
+                    <p className={`text-sm font-semibold ${producto.codigo_barras ? 'text-gray-900 font-mono' : 'text-gray-400 italic'}`}>
+                      {producto.codigo_barras || '-- No registrado --'}
+                    </p>
                   </div>
-                )}
+                </div>
 
                 {/* Tipo */}
                 <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">

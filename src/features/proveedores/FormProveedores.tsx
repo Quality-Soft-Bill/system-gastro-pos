@@ -111,7 +111,7 @@ const FormProveedores: React.FC<ModalFormProps> = ({
     const newErrors: Errors = {
       nombre: formData.nombre.trim() === "",
       contacto: formData.contacto.trim() === "",
-      nit: formData.nit.trim() === "",
+      nit: (formData.nit || '').trim() === "",
       telefono: formData.telefono.trim() === "",
       email: formData.email.trim() === "" || !emailRegex.test(formData.email),
     };
@@ -182,7 +182,7 @@ const FormProveedores: React.FC<ModalFormProps> = ({
           <InputField
             label="NIT"
             name="nit"
-            value={formData.nit}
+            value={formData.nit || ''}
             onChange={handleChange}
             error={errors.nit}
           />
